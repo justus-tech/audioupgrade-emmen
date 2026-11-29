@@ -8,6 +8,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { BRAND, LICHT, PALETTE, cssThema } from '../src/data/brand.js';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { KLEUREN, STANDAARD, kleurVan, metKleur } from '../src/lib/kleuren.js';
 
 /** Zet #rrggbb om naar de relatieve helderheid volgens WCAG. */
@@ -111,6 +114,97 @@ describe('leesbaarheid (WCAG)', () => {
   test('tekst op een oranje knop is leesbaar', () => {
     assert.ok(contrast(BRAND.accentInk, BRAND.accent) >= eis);
     assert.ok(contrast(LICHT.accentInk, LICHT.accent) >= eis);
+  });
+});
+
+/**
+ * GEEN LOSSE KLEURCODE IN EEN .CSS OF .ASTRO — DE CONTROLE UIT CLAUDE.MD.
+ *
+ * Die regel stond in CLAUDE.md met het zoekcommando erbij, maar niets draaide
+ * hem. En er was van afgeweken: het aluminiumverloop van de kentekenplaat
+ * stond met de hand uitgeschreven op drie plekken — bij het invoerveld van de
+ * kenteken-check in global.css, bij de grote plaat in
+ * components/Kentekenplaat.astro, en bij de plaat op een modelpagina in
+ * pages/audio-upgrade/[slug].astro. Drie kopieën van één voorwerp, plus twee
+ * keer dezelfde donkere inkt voor de letters.
+ *
+ * Ze waren nog gelijk, maar dat is geen verdienste: wie de plaat een tint
+ * anders wil, moet het op drie plekken raden. De kleuren staan nu in
+ * brand.js als --plaat-inkt, --plaat-geslepen en --plaat-metaal.
+ *
+ * Deze test is dat zoekcommando, nu automatisch. Een kleurcode in de uitleg
+ * bovenaan global.css mag blijven staan: dat is commentaar en dat gebruikt
+ * geen browser.
+ */
+describe('geen losse kleurcodes buiten brand.js', () => {
+  const WORTEL = fileURLToPath(new URL('../src/', import.meta.url));
+
+  const bestanden = [];
+  (function loop(map) {
+    for (const naam of readdirSync(map)) {
+      const pad = join(map, naam);
+      if (statSync(pad).isDirectory()) loop(pad);
+      else if (/\.(css|astro)$/.test(naam)) bestanden.push(pad);
+    }
+  })(WORTEL);
+
+  /* Commentaar eruit: /* … *\/ in css en astro, en // tot het regeleinde. */
+  const zonderUitleg = (tekst) => tekst
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
+
+  test('er zijn .css- en .astro-bestanden om te controleren', () => {
+    /* Zonder dit blijft de test hieronder groen op de dag dat de zoeker
+       niets meer vindt omdat de bestanden ergens anders staan. */
+    assert.ok(bestanden.length > 20, `maar ${bestanden.length} bestanden gevonden`);
+  });
+
+  test('geen enkel bestand zet een kleurcode los in de opmaak', () => {
+    const gevonden = [];
+    for (const pad of bestanden) {
+      const tekst = zonderUitleg(readFileSync(pad, 'utf8'));
+      for (const m of tekst.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
+        /* Een id-verwijzing (#plaat) of een anker is geen kleur: alleen
+           codes die uit louter hex-tekens bestaan en 3, 4, 6 of 8 lang zijn. */
+        const code = m[0].slice(1);
+        if (![3, 4, 6, 8].includes(code.length)) continue;
+        if (!/^[0-9a-fA-F]+$/.test(code)) continue;
+        /* "#deface" zou een kleur kunnen zijn maar ook een id. Kijk of er een
+           css-eigenschap aan vooraf gaat. */
+        const voor = tekst.slice(Math.max(0, m.index - 60), m.index);
+        if (!/[:,(]\s*$|[:,(]\s*[^;{}]*$/.test(voor)) continue;
+        gevonden.push(`${relative(WORTEL, pad)}: ${m[0]}`);
+      }
+    }
+    assert.deepEqual(gevonden, [],
+      'zet deze kleur in src/data/brand.js met een duidelijke naam en gebruik var(--...)');
+  });
+
+  test('de kentekenplaat haalt zijn kleuren uit brand.js', () => {
+    for (const naam of ['--plaat-inkt', '--plaat-geslepen', '--plaat-metaal']) {
+      assert.match(cssThema, new RegExp(`${naam}:`), `${naam} staat niet in de uitgestuurde css`);
+    }
+    /* Een plaat is een voorwerp, niet een vlak van de site: in de lichte en
+       de donkere stand hetzelfde. */
+    const waarden = (naam) => [...cssThema.matchAll(new RegExp(`${naam}: ([^;}]+)`, 'g'))].map((m) => m[1].trim());
+    for (const naam of ['--plaat-inkt', '--plaat-geslepen', '--plaat-metaal']) {
+      const alle = waarden(naam);
+      assert.ok(alle.length >= 2, `${naam} komt maar ${alle.length}x voor`);
+      assert.equal(new Set(alle).size, 1, `${naam} verschilt per stand: ${[...new Set(alle)].join(' / ')}`);
+    }
+  });
+
+  test('en de drie platen gebruiken die variabelen ook echt', () => {
+    const plekken = [
+      'styles/global.css',
+      'components/Kentekenplaat.astro',
+      'pages/audio-upgrade/[slug].astro',
+    ];
+    for (const plek of plekken) {
+      const tekst = readFileSync(join(WORTEL, plek), 'utf8');
+      assert.match(tekst, /var\(--plaat-metaal\)/, `${plek} tekent de plaat niet met var(--plaat-metaal)`);
+      assert.match(tekst, /var\(--plaat-geslepen\)/, `${plek} mist het geslepen metaal`);
+    }
   });
 });
 

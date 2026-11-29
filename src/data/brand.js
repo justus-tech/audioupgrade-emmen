@@ -149,12 +149,39 @@ export const LICHT = {
 export const LINES = { line: BRAND.line, lineStrong: BRAND.lineStrong };
 
 /**
- * De AUE-plaat gebruikt gewoon het huisstijloranje en een aluminiumverloop
- * in CSS. De Nederlandse geel/blauw hebben we losgelaten: die was wel
- * herkenbaar maar vloekte met de rest van de site. De herkenning komt nu uit
- * de vórm van de plaat en de gekleurde band links. De plaat blijft in beide
- * standen zilver — het is een fysiek voorwerp, geen vlak van de site.
+ * DE KENTEKENPLAAT — een bewuste uitzondering, en nu ook maar op één plek.
+ *
+ * De AUE-plaat gebruikt gewoon het huisstijloranje en een aluminiumverloop.
+ * De Nederlandse geel/blauw hebben we losgelaten: die was wel herkenbaar maar
+ * vloekte met de rest van de site. De herkenning komt nu uit de vórm van de
+ * plaat en de gekleurde band links. De plaat blijft in beide standen zilver —
+ * het is een fysiek voorwerp, geen vlak van de site, dus deze kleuren staan
+ * niet per stand maar één keer.
+ *
+ * WAAROM ZE HIERHEEN ZIJN VERHUISD
+ * Dit verloop stond met de hand uitgeschreven op drie plekken: in
+ * global.css bij het invoerveld van de kenteken-check, in
+ * components/Kentekenplaat.astro bij de grote plaat, en in
+ * pages/audio-upgrade/[slug].astro bij de plaat op een modelpagina. Drie
+ * kopieën van één voorwerp. Ze waren nog gelijk, maar dat is geen
+ * verdienste: wie de plaat een tint anders wil, moet het nu op drie plekken
+ * raden, en zoiets loopt uit elkaar. Precies waar de regel in CLAUDE.md over
+ * gaat — en de controle daar (`grep -rnoE "#[0-9a-fA-F]{3,6}\b" src/`) wees
+ * ze alle drie aan.
+ *
+ * De banen zijn een geborsteld-aluminiumeffect: lichte en donkere lijnen over
+ * elkaar geven de indruk van geslepen metaal zonder dat er een foto aan te
+ * pas komt.
  */
+const PLAAT = {
+  inkt: '#16181a', // de donkere letters op de plaat
+  geslepen: 'repeating-linear-gradient(180deg, '
+    + 'rgba(255,255,255,.5) 0px, rgba(255,255,255,0) 1px, '
+    + 'rgba(0,0,0,.035) 2px, rgba(0,0,0,0) 3px)',
+  metaal: 'linear-gradient(180deg, '
+    + '#fafafa 0%, #dcdcdc 16%, #ffffff 40%, '
+    + '#c6c6c6 56%, #eeeeee 78%, #b4b4b4 100%)',
+};
 
 /** Zet één set kleuren om naar CSS-variabelen. */
 function naarVariabelen(set) {
@@ -182,6 +209,10 @@ function naarVariabelen(set) {
     `--kabel-remote: ${set.kabelRemote}`,
     `--kabel-signaal: ${set.kabelSignaal}`,
     `--kabel-speaker: ${set.kabelSpeaker}`,
+    /* De plaat is in beide standen hetzelfde voorwerp, dus niet uit `set`. */
+    `--plaat-inkt: ${PLAAT.inkt}`,
+    `--plaat-geslepen: ${PLAAT.geslepen}`,
+    `--plaat-metaal: ${PLAAT.metaal}`,
   ].join('; ');
 }
 
