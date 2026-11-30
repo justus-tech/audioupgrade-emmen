@@ -5234,3 +5234,127 @@ describe('de klantenlijst', alsGebouwd, () => {
     await pagina.close();
   });
 });
+
+/**
+ * DE VERSTUURKNOP MOET BIJ ELKE SCHRIJFWIJZE VAN EEN NUMMER UITKOMEN.
+ *
+ * "Pdf & versturen" opent na het delen WhatsApp met het gesprek van de klant.
+ * Dat nummer werd hier met de hand omgezet: cijfers eruit, en begint het met
+ * een nul, dan die nul vervangen door 31. In de app nagemeten met de oude
+ * code, met het deelvenster uitgezet zodat je bij de WhatsApp-link uitkomt:
+ *
+ *   0612345678           31612345678       goed
+ *   0031 6 44 37 98 44   31031644379844    ongeldig nummer
+ *   0049 171 1234567     310491711234567   een Duits nummer met 31 ervoor
+ *   612345678            er opende niets
+ *
+ * De laatste viel onder de ondergrens van elf cijfers, en dan gebeurde er na
+ * het delen van de pdf dus niets meer — zonder melding. kaalNummer() uit
+ * klanten.js kende deze schrijfwijzen al; de WhatsApp-knop van de
+ * luistersessie gebruikt die functie, deze knop niet.
+ *
+ * Deze test kijkt naar wat de knop echt opent. De tegenhangers staan erbij:
+ * de drie schrijfwijzen die het al goed deden mogen niet verschuiven, en
+ * zonder nummer moet er nog steeds niets opengaan.
+ */
+describe('de verstuurknop en het telefoonnummer', alsGebouwd, () => {
+  const telefoonOpzet = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  async function verstuur(telefoon) {
+    const pagina = await browser.newPage(telefoonOpzet);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.addInitScript(() => {
+      window.__geopend = [];
+      window.open = (adres) => { window.__geopend.push(adres); return null; };
+      /* Geen deelvenster, zoals op een computer: dan valt de knop door naar
+         de WhatsApp-link, en dat is het stuk dat we willen zien. */
+      navigator.canShare = () => false;
+      navigator.share = undefined;
+      /* De pdf's gaan anders als download de map in. */
+      HTMLAnchorElement.prototype.click = function () {
+        window.__gedownload = (window.__gedownload || 0) + 1;
+      };
+    });
+    await pagina.goto(`${paginaUrl('headroom')}?tab=offerte`);
+    await pagina.evaluate((tel) => {
+      const s = JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}');
+      s.offertes = [];
+      s.concept = {
+        id: 'o1', nummer: '2026-040', status: 'concept', datum: '2026-11-30T00:00:00.000Z',
+        klant: { naam: 'Mark de Vries', telefoon: tel },
+        auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX' },
+        regels: [{ id: 'r1', omschrijving: 'Composet voor', aantal: 1, vastExclCent: 50000, toebehoren: [] }],
+      };
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, telefoon);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(400);
+    await pagina.click('#wb-pdf');
+    await pagina.waitForTimeout(900);
+    const uit = await pagina.evaluate(() => ({
+      geopend: window.__geopend,
+      gedownload: window.__gedownload || 0,
+    }));
+    await pagina.close();
+    const adres = uit.geopend[0] || '';
+    return {
+      nummer: adres.startsWith('https://wa.me/') ? adres.split('wa.me/')[1].split('?')[0] : '',
+      adres,
+      gedownload: uit.gedownload,
+      fouten,
+    };
+  }
+
+  test('een 06-nummer opent het gesprek van de klant', async () => {
+    const uit = await verstuur('0612345678');
+    assert.equal(uit.nummer, '31612345678', `er opende ${uit.adres || 'niets'}`);
+    assert.ok(uit.gedownload >= 1, 'de pdf is niet eens gemaakt');
+    assert.deepEqual(uit.fouten, []);
+  });
+
+  test('met 0031 ervoor ook', async () => {
+    const uit = await verstuur('0031 6 44 37 98 44');
+    assert.equal(uit.nummer, '31644379844', `er opende ${uit.adres || 'niets'}`);
+    assert.deepEqual(uit.fouten, []);
+  });
+
+  test('een Duits nummer blijft Duits', async () => {
+    /* Emmen ligt een kwartier van de grens; 0049 is hier geen uitzondering. */
+    const uit = await verstuur('0049 171 1234567');
+    assert.equal(uit.nummer, '491711234567', `er opende ${uit.adres || 'niets'}`);
+    assert.deepEqual(uit.fouten, []);
+  });
+
+  test('zonder nul vooraan gaat er toch iets open', async () => {
+    const uit = await verstuur('612345678');
+    assert.equal(uit.nummer, '31612345678', `er opende ${uit.adres || 'niets'}`);
+    assert.deepEqual(uit.fouten, []);
+  });
+
+  test('de schrijfwijzen die het al goed deden verschuiven niet', async () => {
+    assert.equal((await verstuur('+49 171 1234567')).nummer, '491711234567');
+    assert.equal((await verstuur('0591 61 23 45')).nummer, '31591612345');
+  });
+
+  test('zonder nummer gaat er geen gesprek open', async () => {
+    /* Anders zou "altijd maar wa.me openen" ook groen staan, en dan komt
+       Justus in een leeg WhatsApp-venster terecht. */
+    const uit = await verstuur('');
+    assert.equal(uit.adres, '', `er opende ${uit.adres}`);
+    assert.ok(uit.gedownload >= 1, 'de pdf hoort er wél te zijn');
+    assert.deepEqual(uit.fouten, []);
+  });
+
+  test('alle Nederlandse schrijfwijzen komen op hetzelfde gesprek uit', async () => {
+    /* Eén klant, één gesprek. Lopen ze uiteen, dan staat de offerte in een
+       ander gesprek dan waar de klant in de klantenlijst bij hoort. */
+    const nummers = [];
+    for (const schrijfwijze of ['06 44 37 98 44', '0644379844', '+31 6 44 37 98 44', '0031644379844']) {
+      nummers.push((await verstuur(schrijfwijze)).nummer);
+    }
+    assert.deepEqual([...new Set(nummers)], ['31644379844']);
+  });
+});

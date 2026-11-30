@@ -999,7 +999,7 @@ import { APP } from '../data/app.js';
     SYSTEEM_MAX,
   } from '../lib/headroom/meetrapport.js';
   import { MODELS } from '../data/models.js';
-  import { klantenUit, klantPast, zoekKlant } from '../lib/headroom/klanten.js';
+  import { klantenUit, klantPast, zoekKlant, kaalNummer } from '../lib/headroom/klanten.js';
   import {
     STATUSSEN as BD_STATUSSEN, SOORTEN_COMPONENT, KABELSOORT_NAAM, planUitOfferte, bouwPlan, nieuwComponent,
     verdeelAansturing, stuurders, stroomSchema, audioSchema, zoekDing, bedradingHtml, komma,
@@ -3790,10 +3790,32 @@ import { APP } from '../data/app.js';
        hoeft WhatsApp hieronder niet nog eens open. */
     if (gedeeld.length) return;
 
-    const nummer = String(offerte.klant?.telefoon || '').replace(/[^0-9]/g, '');
-    /* 0612... wordt 31612...: wa.me wil het landnummer en geen nul vooraan. */
-    const internationaal = nummer.startsWith('0') ? `31${nummer.slice(1)}` : nummer;
-    if (internationaal.length >= 11) {
+    /**
+     * HETZELFDE NUMMER ALS WAAROP DE KLANTENLIJST HERKENT.
+     *
+     * Hier stond een eigen omzetting: cijfers eruit, en begint het met een
+     * nul, dan die nul vervangen door 31. Dat klopt voor 06-nummers en voor
+     * een vast nummer, en voor de rest niet:
+     *
+     *   0031 6 44 37 98 44   werd 31031644379844
+     *   0049 171 1234567     werd 310491711234567   (een Duits nummer!)
+     *   612345678            opende helemaal niets
+     *
+     * De eerste twee leveren een nummer op waar WhatsApp "ongeldig nummer"
+     * van maakt; de derde viel onder de ondergrens van elf cijfers en dan
+     * gebeurde er na het delen simpelweg niets. Emmen ligt een kwartier van
+     * de grens en de site staat ook in het Duits, dus 0049 is geen
+     * uitzondering.
+     *
+     * kaalNummer() uit klanten.js doet dit al goed: die haalt een 00 eraf,
+     * vertrouwt een +, en zet een Nederlands nummer om naar 31. Dezelfde
+     * functie gebruikt de WhatsApp-knop van de luistersessie al, en daar
+     * staat dezelfde uitleg bij. Nu staat de omzetting dus op één plek en
+     * herkent deze knop precies de nummers die ook in de klantenlijst bij
+     * elkaar horen.
+     */
+    const internationaal = kaalNummer(offerte.klant?.telefoon);
+    if (internationaal) {
       window.open(`https://wa.me/${internationaal}?text=${encodeURIComponent(bericht)}`, '_blank');
     }
   });
