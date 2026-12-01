@@ -15,6 +15,8 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   inkoopUitLijst, inkoopVanStuklijst, margeFactor, ondergrenzen, netteprijsBoven,
   netteprijsOnder, btwTerugrekenen, splitsExact, toets, prijsvoorstel, euroKort,
@@ -226,5 +228,52 @@ describe('wat hier niet in hoort', () => {
     const negeer = readFileSync(fileURLToPath(new URL('../.gitignore', import.meta.url)), 'utf8');
     assert.ok(/^prijsinstellingen\.json$/m.test(negeer),
       'prijsinstellingen.json hoort in .gitignore te staan');
+  });
+});
+
+/**
+ * HET REKENHULPJE LEEST EEN BEDRAG ZOALS DE APP HET LEEST.
+ *
+ * `npm run prijs -- --prijs 1595` toetst een bedrag dat je al in gedachten
+ * hebt. Dat bedrag werd gelezen met een eigen kopie van naarCent() in het
+ * script, en die kopie kende de Nederlandse schrijfwijze zonder centen niet.
+ * Nagemeten met het voorbeeldbestand:
+ *
+ *   --prijs 1.595   werd € 1,60       en dan meldt het hulpje dat het bedrag
+ *                                     onder elke ondergrens ligt
+ *   --prijs 1595    werd € 1.595,00   en dat haalt het ruim
+ *
+ * Hetzelfde bedrag, twee antwoorden, puur door de punt. Een eigen kopie van
+ * een rekenregel loopt vroeg of laat uiteen met het origineel; daarom gaat
+ * dit nu door dezelfde functie als de app.
+ */
+describe('een bedrag toetsen op de opdrachtregel', () => {
+  const script = fileURLToPath(new URL('../scripts/offerteprijs.mjs', import.meta.url));
+
+  /* Met opzet het voorbeeldbestand, niet Justus' eigen prijsinstellingen:
+     die staan niet in deze map, en een test die afhangt van een bestand dat
+     er misschien niet is, valt op de ene computer om en op de andere niet. */
+  const voorbeeld = fileURLToPath(new URL('../prijsinstellingen.voorbeeld.json', import.meta.url));
+  const draai = (...argumenten) => execFileSync(process.execPath, [script, ...argumenten], {
+    encoding: 'utf8',
+    env: { ...process.env, OFFERTEPRIJS_INSTELLINGEN: voorbeeld },
+  });
+
+  test('1.595 en 1595 zijn hetzelfde bedrag', () => {
+    const metPunt = draai('--uren', '8', '--prijs', '1.595', 'vast:400');
+    const zonder = draai('--uren', '8', '--prijs', '1595', 'vast:400');
+    assert.match(metPunt, /Dit bedrag\s+€ 1\.595,00/, 'de punt wordt als decimaalteken gelezen');
+    assert.equal(
+      metPunt.split('Dit bedrag')[1],
+      zonder.split('Dit bedrag')[1],
+      'de twee schrijfwijzen geven een ander antwoord'
+    );
+  });
+
+  test('een bedrag met centen blijft gewoon werken', () => {
+    /* De tegenhanger: zou het script alle punten weggooien, dan werd
+       € 12,50 opeens € 1.250,00. */
+    assert.match(draai('--uren', '1', '--prijs', '12.50', 'vast:400'), /Dit bedrag\s+€ 12,50/);
+    assert.match(draai('--uren', '8', '--prijs', '1.595,00', 'vast:400'), /Dit bedrag\s+€ 1\.595,00/);
   });
 });

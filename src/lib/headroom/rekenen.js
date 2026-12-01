@@ -69,7 +69,7 @@ export function euro(cent) {
  * inkoopprijs. Daarom zegt deze functie "ik kon er geen getal in lezen", en
  * kiest de aanroeper zelf wat er dan moet gebeuren.
  *
- * Slikt "1.234,56", "1234.56", "€ 89,-", "21%" en "60 %".
+ * Slikt "1.234,56", "1234.56", "1.095", "€ 89,-", "21%" en "60 %".
  */
 export function getalOfNiets(invoer) {
   if (typeof invoer === 'number') return Number.isFinite(invoer) ? invoer : null;
@@ -83,10 +83,43 @@ export function getalOfNiets(invoer) {
   if (negatief) t = `-${t}`;
   const laatsteKomma = t.lastIndexOf(',');
   const laatstePunt = t.lastIndexOf('.');
-  // Welk teken het laatst staat, is het decimaalteken. De ander scheidt
-  // duizendtallen en mag weg. Zo gaat "1.234,56" én "1,234.56" goed.
-  if (laatsteKomma > laatstePunt) t = t.replace(/\./g, '').replace(',', '.');
-  else t = t.replace(/,/g, '');
+  if (laatsteKomma > laatstePunt) {
+    // De komma staat achteraan, dus die is het decimaalteken. De punten
+    // scheiden duizendtallen en mogen weg: "1.234,56" wordt 1234.56.
+    t = t.replace(/\./g, '').replace(',', '.');
+  } else if (laatsteKomma > -1) {
+    // Beide tekens staan erin en de punt staat achteraan: Engelse notatie.
+    // Dan zijn de komma's de duizendtallen. "1,234.56" wordt 1234.56.
+    t = t.replace(/,/g, '');
+  } else if (/^-?\d{1,3}(?:\.\d{3})+$/.test(t)) {
+    /**
+     * ALLEEN PUNTEN, IN GROEPJES VAN DRIE: DAT ZIJN DUIZENDTALLEN.
+     *
+     * Zonder deze regel werd de punt als decimaalteken gelezen, en dat gaat
+     * mis bij de Nederlandse schrijfwijze zonder centen. Een bedrag dat je
+     * van de site van een leverancier plakt, wordt dan duizend keer te laag.
+     * Nagemeten in de app, met het bedrag in het prijsveld van een regel:
+     *
+     *   getypt          werd         hoort te zijn
+     *   1.095           EUR 1,10     EUR 1.095,00
+     *   EUR 1.095       EUR 1,10     EUR 1.095,00
+     *   2.500           EUR 2,50     EUR 2.500,00
+     *   1.234.567       EUR 0,00     EUR 1.234.567,00   (Number() las NaN)
+     *
+     * In een ingelezen prijslijst is dat erger dan in een veld: daar zie je
+     * het bedrag niet staan. "1.095" als inkoopprijs werd 110 cent, zonder
+     * melding, want er was wél een getal gelezen. Met die inkoop erbij
+     * stelt de app een verkoopprijs van een paar euro voor, en dan gaat er
+     * een offerte de deur uit die honderden euro's te laag is.
+     *
+     * Waarom dit veilig te onderscheiden is: een punt met precies drie
+     * cijfers erachter en geen komma in het hele bedrag is nooit een
+     * decimaalteken. Geld heeft twee cijfers achter de komma, dus "12.50"
+     * en "0.75" blijven gewoon € 12,50 en € 0,75. Pas vanaf vier cijfers in
+     * totaal valt er iets te scheiden, en dan is het een duizendtal.
+     */
+    t = t.replace(/\./g, '');
+  }
   const n = Number(t);
   return Number.isFinite(n) ? n : null;
 }

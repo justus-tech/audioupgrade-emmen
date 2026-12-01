@@ -34,6 +34,9 @@ import { fileURLToPath } from 'node:url';
 import {
   inkoopUitLijst, ondergrenzen, prijsvoorstel, toets, netteprijsBoven, euroKort,
 } from '../src/lib/headroom/prijsbepaling.js';
+/* Bedragen leest de app ook met deze functie. Hier stond een eigen kopie, en
+   die liep uiteen: zie de uitleg bij de aanroep hieronder. */
+import { naarCent } from '../src/lib/headroom/rekenen.js';
 
 const WORTEL = fileURLToPath(new URL('../', import.meta.url));
 
@@ -47,18 +50,6 @@ const vlag = (naam) => {
   return i === -1 ? null : argumenten[i + 1] ?? '';
 };
 const heeft = (naam) => argumenten.includes(`--${naam}`);
-
-/** "1.245,50", "1245.5" en "1245" leveren allemaal het juiste aantal centen. */
-function naarCent(tekst) {
-  let t = String(tekst ?? '').replace(/[^0-9,.-]/g, '').trim();
-  if (!t) return 0;
-  const komma = t.lastIndexOf(',');
-  const punt = t.lastIndexOf('.');
-  if (komma > punt) t = t.replace(/\./g, '').replace(',', '.');
-  else t = t.replace(/,/g, '');
-  const n = Number(t);
-  return Number.isFinite(n) ? Math.round(n * 100) : 0;
-}
 
 function instellingen() {
   const eigen = vlag('instellingen')
@@ -253,6 +244,19 @@ function main() {
 
   const opgegeven = vlag('prijs');
   if (opgegeven != null && opgegeven !== '') {
+    /**
+     * HET BEDRAG LEZEN ZOALS DE APP HET LEEST.
+     *
+     * Hier stond een eigen kopie van naarCent(), en die kende de
+     * Nederlandse schrijfwijze zonder centen niet. Nagemeten:
+     *
+     *   --prijs 1.595   werd € 1,60     en dan zegt dit hulpje dat het
+     *                                   bedrag onder elke ondergrens ligt
+     *   --prijs 1595    werd € 1.595,00
+     *
+     * Hetzelfde bedrag, twee antwoorden, puur door de punt. Nu gaat het
+     * door dezelfde functie als de app, dus kan dat niet meer uiteenlopen.
+     */
     toonToets(toets({ ...gemeen, prijsCent: naarCent(opgegeven) }), 'Dit bedrag');
     const v = prijsvoorstel(gemeen);
     if (naarCent(opgegeven) < v.ondergrensCent) {

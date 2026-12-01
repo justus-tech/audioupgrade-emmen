@@ -86,6 +86,51 @@ describe('bedragen lezen en schrijven', () => {
     assert.equal(naarCent('89,-'), 8900);
   });
 
+  test('de Nederlandse schrijfwijze zonder centen is een duizendtal', () => {
+    /**
+     * EEN PUNT MET DRIE CIJFERS ERACHTER IS GEEN DECIMAALTEKEN.
+     *
+     * De punt werd altijd als decimaalteken gelezen. Dat gaat goed bij
+     * "12.50" en mis bij een bedrag dat je van de site van een leverancier
+     * plakt. Nagemeten in de app, in het prijsveld van een offerteregel:
+     *
+     *   getypt      werd        hoort te zijn
+     *   1.095       € 1,10      € 1.095,00
+     *   € 1.095     € 1,10      € 1.095,00
+     *   2.500       € 2,50      € 2.500,00
+     *   1.234.567   € 0,00      € 1.234.567,00   (Number() las er NaN in)
+     *
+     * In een ingelezen prijslijst is het erger: daar zie je het bedrag niet
+     * staan, en er kwam geen melding omdat er wél een getal was gelezen.
+     */
+    assert.equal(naarCent('1.095'), 109500);
+    assert.equal(naarCent('€ 1.095'), 109500);
+    assert.equal(naarCent('2.500'), 250000);
+    assert.equal(naarCent('1.234'), 123400);
+    assert.equal(naarCent('1.234.567'), 123456700);
+    assert.equal(naarCent('-1.500'), -150000);
+    /* En de Nederlandse schrijfwijzen van hetzelfde bedrag komen uit op
+       hetzelfde aantal centen. */
+    for (const vorm of ['1.095', '1.095,00', '1095', '1095,00', '€ 1.095,-']) {
+      assert.equal(naarCent(vorm), 109500, `${vorm} werd iets anders`);
+    }
+  });
+
+  test('een punt met twee cijfers erachter blijft het decimaalteken', () => {
+    /**
+     * De tegenhanger van de test hierboven. Zonder deze zou "alle punten
+     * eruit" ook groen staan, en dan wordt € 12,50 opeens € 1.250,00 —
+     * precies de fout die we net hebben weggehaald, maar andersom.
+     */
+    assert.equal(naarCent('12.50'), 1250);
+    assert.equal(naarCent('0.75'), 75);
+    assert.equal(naarCent('1.5'), 150);
+    assert.equal(naarCent('1234.56'), 123456);
+    assert.equal(naarCent('1.2345'), 123);
+    assert.equal(naarCent('1.234,56'), 123456);
+    assert.equal(naarCent('1,234.56'), 123456);
+  });
+
   test('onzin levert nul op in plaats van een foutmelding', () => {
     for (const invoer of ['', '   ', 'abc', null, undefined]) {
       assert.equal(naarCent(invoer), 0);

@@ -4451,6 +4451,46 @@ describe('een prijslijst inlezen', alsGebouwd, () => {
     assert.match(gemeld, /kon ik niet lezen/);
     await pagina.close();
   });
+
+  test('een bedrag met een punt als duizendtal komt heel binnen', async () => {
+    /**
+     * EEN PRIJSLIJST MET DE NEDERLANDSE SCHRIJFWIJZE ZONDER CENTEN.
+     *
+     * De punt werd als decimaalteken gelezen, dus een inkoopprijs van
+     * "1.095" werd 110 cent. Gemeten in de app, met deze lijst ingelezen:
+     *
+     *   in het bestand   inkoopCent werd   hoort te zijn
+     *   "1.095"          110               109500
+     *   "€ 2.500"        250               250000
+     *
+     * Dit is erger dan hetzelfde bedrag in een veld intikken, want hier zie
+     * je het niet staan, en er kwam geen melding: er was wél een getal
+     * gelezen. Met zo'n inkoopprijs stelt de app een verkoopprijs van een
+     * paar euro voor, en dan gaat er een offerte de deur uit die honderden
+     * euro's te laag is.
+     */
+    const { pagina, fouten } = await open();
+    await pagina.click('[data-tab="catalogus"]');
+    await lees(pagina, {
+      catalogus: [
+        { omschrijving: 'Mosconi Pico 6|8 DSP', soort: 'dsp', inkoopCent: '1.095', uren: 0, toebehoren: [] },
+        { omschrijving: 'JL Audio VX1000/5i', soort: 'versterker', inkoopCent: '\u20ac 2.500', uren: 0, toebehoren: [] },
+        /* De tegenhangers: een bedrag met centen en een kaal aantal centen
+           mogen niet opeens duizend keer zo hoog worden. */
+        { omschrijving: 'Kabelschoen', soort: 'kabels', inkoopCent: '12.50', uren: 0, toebehoren: [] },
+        { omschrijving: 'STEG MSS 6', soort: 'speakers-voor', inkoopCent: 32182, uren: 0, toebehoren: [] },
+      ],
+    });
+    const na = await opslag(pagina);
+    const prijs = (naam) => na.catalogus.find((o) => o.omschrijving === naam)?.inkoopCent;
+    assert.equal(prijs('Mosconi Pico 6|8 DSP'), 109500, 'duizend keer te laag ingelezen');
+    assert.equal(prijs('JL Audio VX1000/5i'), 250000, 'duizend keer te laag ingelezen');
+    assert.equal(prijs('Kabelschoen'), 1250, 'een bedrag met centen is opgeblazen');
+    assert.equal(prijs('STEG MSS 6'), 32182, 'een kaal aantal centen is veranderd');
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
 });
 
 /**
