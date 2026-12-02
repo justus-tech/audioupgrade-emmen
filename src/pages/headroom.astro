@@ -1453,8 +1453,28 @@ import { APP } from '../data/app.js';
    */
   const bedragIn = (waarde) => Math.max(0, naarCent(waarde));
 
-  /** Een ingetikt aantal uren, nooit onder nul. */
-  const urenIn = (waarde) => Math.max(0, Number(String(waarde).replace(',', '.')) || 0);
+  /**
+   * EEN INGETIKT AANTAL UREN, NOOIT ONDER NUL.
+   *
+   * Hier stond `Number(String(waarde).replace(',', '.')) || 0`, en die leest
+   * alleen een kaal getal. Zet je de eenheid erbij — en dat doe je in een
+   * veld dat "uren" heet nogal snel — dan las Number() er NaN in, werd het
+   * stilletjes 0, en was het veld na het invullen weer leeg. Gemeten in de
+   * app, op een regel van € 200 inkoop:
+   *
+   *   getypt      uren   totaal van de offerte
+   *   8           8      € 1.113,20
+   *   8 uur       0      € 387,20     het hele arbeidsloon weg
+   *   1,5 uur     0      € 387,20
+   *
+   * In de catalogus is het erger: daar blijft "2 uur" als 0 uren in je lijst
+   * staan, en dan mist het arbeidsloon bij élke offerte waarin dat onderdeel
+   * voorkomt.
+   *
+   * getalOfNiets() uit rekenen.js haalt de letters er netjes af en kent ook
+   * de komma. Zie de uitleg daar.
+   */
+  const urenIn = (waarde) => Math.max(0, getalOfNiets(waarde) ?? 0);
 
   /* ================= TABBLADEN ================= */
   /**
@@ -2426,8 +2446,11 @@ import { APP } from '../data/app.js';
         zetEnTeken('inkoopCent', bedragIn(e.target.value));
       });
       rij.querySelector('.wb-d-marge').addEventListener('change', (e) => {
-        const n = Number(String(e.target.value).replace(',', '.'));
-        zetEnTeken('margePct', Number.isFinite(n) && e.target.value !== '' ? n : undefined);
+        /* "40%" in een margeveld is de normaalste invoer die er is, en
+           Number() las daar NaN in. Leeg betekent nog steeds: de marge uit
+           de instellingen. */
+        const n = getalOfNiets(e.target.value);
+        zetEnTeken('margePct', n === null ? undefined : n);
       });
       rij.querySelector('.wb-d-uren').addEventListener('change', (e) => {
         zetEnTeken('uren', urenIn(e.target.value));
@@ -2511,7 +2534,26 @@ import { APP } from '../data/app.js';
   function huidigPercentage() {
     const ingetypt = $('#wb-aanbetaling-pct').value.trim();
     if (ingetypt === '') return staat.instellingen.aanbetalingPct;
-    return Number(ingetypt.replace(',', '.')) || 0;
+    /**
+     * HET PROCENTTEKEN MAG ERIN STAAN.
+     *
+     * Hier stond `Number(...) || 0`, en dat gaf bij alles wat geen kaal
+     * getal is een aanbetaling van nul procent. Gemeten in de app, bij een
+     * offerte van € 1.113,20:
+     *
+     *   getypt     Klant betaalt nu
+     *   30         € 333,96
+     *   30%        € 0,00
+     *   30 %       € 0,00
+     *
+     * Een factuur die om € 0,00 vraagt. In een veld met "Percentage" erboven
+     * is een procentteken intikken juist het eerste wat je doet.
+     *
+     * Staat er iets wat helemaal geen getal is, dan valt hij nu terug op het
+     * percentage uit de instellingen en niet op nul: dat is wat hij ook doet
+     * als het veld leeg is, en nul is hier het gevaarlijkste antwoord.
+     */
+    return getalOfNiets(ingetypt) ?? staat.instellingen.aanbetalingPct;
   }
 
   /** Welke factuur je wilt maken: aanbetaling, eindfactuur of alles ineens. */
@@ -2773,7 +2815,11 @@ import { APP } from '../data/app.js';
       artikelnummer: $('#wb-o-artikelnummer').value.trim(),
       leverancier: $('#wb-o-leverancier').value.trim(),
       inkoopCent: bedragIn($('#wb-o-inkoop').value),
-      margePct: margeIn === '' ? undefined : Number(margeIn.replace(',', '.')),
+      /* Ook hier mag het procentteken erin staan. Zonder getalOfNiets()
+         werd "40%" een NaN, en die staat na het bewaren als null in je
+         lijst: het onderdeel rekent dan stilletjes met de standaardmarge
+         in plaats van met de 40 die je hebt ingetikt. */
+      margePct: margeIn === '' ? undefined : (getalOfNiets(margeIn) ?? undefined),
       uren: urenIn($('#wb-o-uren').value),
       /* Een kopie, geen verwijzing: anders wijzigt het volgende onderdeel dat
          je bewerkt stilletjes de toebehoren van het vorige mee. */
@@ -3156,8 +3202,8 @@ import { APP } from '../data/app.js';
     /* Uren mogen met een komma: "3,5" is drieënhalf uur. */
     onderdeel.uren = urenIn(rauw.uren);
     if (rauw.margePct !== undefined && rauw.margePct !== null && rauw.margePct !== '') {
-      const marge = Number(String(rauw.margePct).replace(',', '.'));
-      if (Number.isFinite(marge)) onderdeel.margePct = marge;
+      const marge = getalOfNiets(rauw.margePct);
+      if (marge !== null) onderdeel.margePct = marge;
     }
 
     /* Wat er verplicht bij hoort telt mee in de inkoop, dus dat gaat langs
@@ -4910,9 +4956,11 @@ import { APP } from '../data/app.js';
     const id = e.target.dataset.lengte;
     if (!id) return;
     const plan = huidigPlan();
-    const n = Number(String(e.target.value).replace(',', '.'));
+    /* Met de eenheid erbij ("3,5 m") las Number() hier NaN, en dan viel de
+       lengte terug op de schatting zonder dat je dat zag. */
+    const n = getalOfNiets(e.target.value);
     plan.lengtes = { ...(plan.lengtes || {}) };
-    if (Number.isFinite(n) && n > 0) plan.lengtes[id] = Math.min(30, n);
+    if (n !== null && n > 0) plan.lengtes[id] = Math.min(30, n);
     else delete plan.lengtes[id];
     bdWijzig();
   });
@@ -4951,9 +4999,11 @@ import { APP } from '../data/app.js';
     if (e.target.id !== 'bd-popup-lengte' || !bdOpen) return;
     const id = bdOpen.split(':')[1];
     const plan = huidigPlan();
-    const n = Number(String(e.target.value).replace(',', '.'));
+    /* Met de eenheid erbij ("3,5 m") las Number() hier NaN, en dan viel de
+       lengte terug op de schatting zonder dat je dat zag. */
+    const n = getalOfNiets(e.target.value);
     plan.lengtes = { ...(plan.lengtes || {}) };
-    if (Number.isFinite(n) && n > 0) plan.lengtes[id] = Math.min(30, n);
+    if (n !== null && n > 0) plan.lengtes[id] = Math.min(30, n);
     else delete plan.lengtes[id];
     bdWijzig();
   });

@@ -4491,6 +4491,38 @@ describe('een prijslijst inlezen', alsGebouwd, () => {
     await pagina.close();
   });
 
+
+  test('uren en marge met hun eenheid erbij komen heel binnen', async () => {
+    /**
+     * Een lijst van een leverancier is met de hand gemaakt, dus daar staat
+     * "2 uur" en "40%" net zo goed in als een kaal getal. Gemeten vóór de
+     * aanpassing: uren werden 0 en de marge werd NaN — en NaN staat na het
+     * bewaren als null in je lijst. Dan mist bij elke offerte met dat
+     * onderdeel het arbeidsloon, en rekent het met de standaardmarge.
+     */
+    const { pagina, fouten } = await open();
+    await pagina.click('[data-tab="catalogus"]');
+    await lees(pagina, {
+      catalogus: [
+        { omschrijving: 'Deurdemping per deur', soort: 'demping',
+          inkoopCent: '45,00', uren: '2 uur', margePct: '40%', toebehoren: [] },
+        /* De tegenhanger: kale getallen mogen niet verschuiven. */
+        { omschrijving: 'STEG MSS 6', soort: 'speakers-voor',
+          inkoopCent: 32182, uren: 1.5, margePct: 60, toebehoren: [] },
+      ],
+    });
+    const na = await opslag(pagina);
+    const demping = na.catalogus.find((o) => o.omschrijving === 'Deurdemping per deur');
+    assert.equal(demping.uren, 2, `er staat ${JSON.stringify(demping.uren)} uur in je lijst`);
+    assert.equal(demping.margePct, 40, `er staat ${JSON.stringify(demping.margePct)} als marge`);
+    const steg = na.catalogus.find((o) => o.omschrijving === 'STEG MSS 6');
+    assert.equal(steg.uren, 1.5);
+    assert.equal(steg.margePct, 60);
+    assert.equal(steg.inkoopCent, 32182);
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
 });
 
 /**
@@ -5396,5 +5428,139 @@ describe('de verstuurknop en het telefoonnummer', alsGebouwd, () => {
       nummers.push((await verstuur(schrijfwijze)).nummer);
     }
     assert.deepEqual([...new Set(nummers)], ['31644379844']);
+  });
+});
+
+/**
+ * DE EENHEID ERBIJ TIKKEN MAG EEN BEDRAG OF EEN AANTAL NIET WISSEN.
+ *
+ * Vier velden in de app lazen hun getal met `Number(tekst.replace(',', '.'))`.
+ * Dat leest alleen een kaal getal. Zet je de eenheid of het procentteken
+ * erbij — en in een veld dat "uren" of "Percentage" heet doe je dat nogal
+ * snel — dan las Number() er NaN in. Gemeten in de app, op een offerte met
+ * één regel van € 200 inkoop:
+ *
+ *   veld            getypt      werd                  hoort te zijn
+ *   uren            8 uur       0 uur, € 387,20       8 uur, € 1.113,20
+ *   uren            1,5 uur     0 uur, € 387,20       1,5 uur, € 523,33
+ *   marge           40%         de standaardmarge     40%
+ *   percentage      30%         "betaalt nu € 0,00"   30% van het totaal
+ *
+ * Het urenveld was het ergste: dat liep leeg na het invullen, en in de
+ * catalogus bleef "2 uur" als 0 uren staan — dan mist het arbeidsloon bij
+ * elke offerte waarin dat onderdeel voorkomt.
+ *
+ * Alle vier lezen nu met getalOfNiets() uit rekenen.js, dezelfde functie als
+ * de bedragen. De tegenhangers staan erbij: een kaal getal mag niet
+ * verschuiven, een leeg margeveld moet nog steeds "de marge uit de
+ * instellingen" betekenen, en onzin in het percentageveld mag geen factuur
+ * van € 0,00 opleveren.
+ */
+describe('een eenheid in een getalveld', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  async function open() {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.goto(`${paginaUrl('headroom')}?tab=offerte`);
+    await pagina.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}');
+      s.offertes = [];
+      s.concept = {
+        id: 'o1', nummer: '2026-041', status: 'concept', datum: '2026-12-02T00:00:00.000Z',
+        klant: { naam: 'Mark de Vries' },
+        auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX' },
+        regels: [{ id: 'r1', omschrijving: 'Inbouw', aantal: 1, inkoopCent: 20000, uren: 0, open: true, toebehoren: [] }],
+      };
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    });
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(400);
+    return { pagina, fouten };
+  }
+
+  /** Vult één veld en geeft het totaal van de offerte terug. */
+  async function metVeld(kies, waarde) {
+    const { pagina, fouten } = await open();
+    await pagina.fill(kies, waarde);
+    await pagina.locator(kies).dispatchEvent('change');
+    await pagina.waitForTimeout(300);
+    const uit = await pagina.evaluate(() => ({
+      totaal: document.querySelector('#wb-totaal')?.textContent.trim(),
+      aanbetaling: (document.querySelector('#wb-aanbetaling')?.textContent || '')
+        .replace(/\s+/g, ' ').trim(),
+    }));
+    await pagina.close();
+    return { ...uit, fouten };
+  }
+
+  test('"8 uur" is acht uur en geen nul', async () => {
+    const met = await metVeld('.wb-d-uren', '8 uur');
+    const zonder = await metVeld('.wb-d-uren', '8');
+    assert.equal(met.totaal, zonder.totaal, `"8 uur" geeft ${met.totaal} en "8" geeft ${zonder.totaal}`);
+    assert.notEqual(met.totaal, '€ 387,20', 'het arbeidsloon is weggevallen');
+    assert.deepEqual(met.fouten, []);
+  });
+
+  test('"1,5 uur" ook', async () => {
+    const met = await metVeld('.wb-d-uren', '1,5 uur');
+    const zonder = await metVeld('.wb-d-uren', '1,5');
+    assert.equal(met.totaal, zonder.totaal);
+  });
+
+  test('"40%" in het margeveld is veertig procent', async () => {
+    const met = await metVeld('.wb-d-marge', '40%');
+    const zonder = await metVeld('.wb-d-marge', '40');
+    assert.equal(met.totaal, zonder.totaal, `"40%" geeft ${met.totaal} en "40" geeft ${zonder.totaal}`);
+  });
+
+  test('een leeg margeveld betekent nog steeds de marge uit de instellingen', async () => {
+    /* Tegenhanger: zou leeg opeens 0% gaan betekenen, dan verkoop je alles
+       voor de inkoopprijs. */
+    const leeg = await metVeld('.wb-d-marge', '');
+    const standaard = await metVeld('.wb-d-toelichting', 'niets met geld');
+    assert.equal(leeg.totaal, standaard.totaal, 'een leeg margeveld verandert de prijs');
+  });
+
+  test('"30%" bij de aanbetaling vraagt niet om nul euro', async () => {
+    const met = await metVeld('#wb-aanbetaling-pct', '30%');
+    const zonder = await metVeld('#wb-aanbetaling-pct', '30');
+    /* 30% van € 387,20 is € 116,16. Een vast bedrag erbij, anders zou
+       "allebei nul" ook groen staan. */
+    assert.match(zonder.aanbetaling, /€ 116,16/, `er staat: ${zonder.aanbetaling.slice(0, 80)}`);
+    assert.equal(met.aanbetaling, zonder.aanbetaling, `"30%" geeft iets anders: ${met.aanbetaling.slice(0, 80)}`);
+    assert.doesNotMatch(met.aanbetaling, /betaalt nu\s*€ 0,00/);
+  });
+
+  test('onleesbare onzin valt terug op het percentage uit de instellingen', async () => {
+    /* Nul is hier het gevaarlijkste antwoord: een factuur die om € 0,00
+       vraagt. Terugvallen op de instelling is wat een leeg veld ook doet. */
+    const onzin = await metVeld('#wb-aanbetaling-pct', 'dertig');
+    const leeg = await metVeld('#wb-aanbetaling-pct', '');
+    assert.equal(onzin.aanbetaling, leeg.aanbetaling);
+    assert.doesNotMatch(onzin.aanbetaling, /betaalt nu\s*€ 0,00/);
+  });
+
+  test('in de catalogus blijven de uren en de marge staan zoals je ze intikt', async () => {
+    /* Hier is het erger dan op een regel: wat hier verkeerd in je lijst komt
+       te staan, mist daarna bij élke offerte met dit onderdeel. */
+    const { pagina, fouten } = await open();
+    await pagina.click('[data-tab="catalogus"]');
+    await pagina.fill('#wb-o-naam', 'Proefonderdeel');
+    await pagina.fill('#wb-o-inkoop', '200,00');
+    await pagina.fill('#wb-o-marge', '40%');
+    await pagina.fill('#wb-o-uren', '2 uur');
+    await pagina.click('#wb-o-bewaar');
+    await pagina.waitForTimeout(300);
+    const bewaard = await pagina.evaluate(() => JSON.parse(localStorage.getItem('aue-werkbak-v1'))
+      .catalogus.find((o) => o.omschrijving === 'Proefonderdeel'));
+    assert.equal(bewaard.uren, 2, `er staat ${JSON.stringify(bewaard.uren)} uur in je lijst`);
+    assert.equal(bewaard.margePct, 40, `er staat ${JSON.stringify(bewaard.margePct)} als marge in je lijst`);
+    assert.equal(bewaard.inkoopCent, 20000);
+    assert.deepEqual(fouten, []);
+    await pagina.close();
   });
 });
