@@ -5564,3 +5564,144 @@ describe('een eenheid in een getalveld', alsGebouwd, () => {
     await pagina.close();
   });
 });
+
+/**
+ * EEN KNOP DIE OP SLOT ZIT, MOET ER OOK ZO UITZIEN.
+ *
+ * Er stond nergens in dit project opmaak voor een uitgeschakelde knop. Er zijn
+ * er twee in Headroom: "Rapport afdrukken" zolang het meetrapport niet
+ * compleet is, en "+ Regel erbij" zodra er vijf systeemregels staan. Gemeten
+ * in de app op 390 pixels, vóór de aanpassing:
+ *
+ *                        uitgeschakeld        een knop die het wél doet
+ *   achtergrond          rgb(255, 94, 31)     rgb(255, 94, 31)
+ *   tekstkleur           rgb(18, 18, 18)      rgb(18, 18, 18)
+ *   dekking              1                    1
+ *
+ * Precies dezelfde knop dus, met het signatuuroranje en al. Het verschil zat
+ * alleen in het `disabled`-kenmerk, en dat zie je niet: je tikt erop, er
+ * gebeurt niets, en de app lijkt stuk. Op een telefoon is dat erger dan op
+ * een computer, want daar wijst de muisaanwijzer het nog aan.
+ *
+ * Bij "+ Regel erbij" stond er bovendien nergens wát er aan de hand was.
+ */
+describe('een uitgeschakelde knop', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  /** Het contrast tussen twee kleuren, zoals WCAG het rekent. */
+  function contrast(a, b) {
+    const lum = (kleur) => {
+      const [r, g, bl] = kleur.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+      const kanaal = (c) => {
+        const v = c / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * kanaal(r) + 0.7152 * kanaal(g) + 0.0722 * kanaal(bl);
+    };
+    const [licht, donker] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (licht + 0.05) / (donker + 0.05);
+  }
+
+  async function opMeting(systeemregels = 0) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.goto(`${paginaUrl('headroom')}?tab=meting`);
+    await pagina.evaluate((aantal) => {
+      localStorage.clear();
+      if (!aantal) return;
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify({
+        meting: {
+          soort: 'geluid', nummer: '2026-M001', datum: '2026-12-03',
+          klant: 'Mark de Vries', auto: 'Volkswagen Golf', kenteken: 'XX99XX',
+          systeem: Array.from({ length: aantal }, (x, i) => ({
+            wat: `Onderdeel ${i + 1}`, merk: 'Alpine', type: 'X',
+          })),
+        },
+      }));
+    }, systeemregels);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(400);
+    return { pagina, fouten };
+  }
+
+  const opmaakVan = (pagina, kies) => pagina.evaluate((k) => {
+    const el = document.querySelector(k);
+    if (!el) return null;
+    const s = getComputedStyle(el);
+    /* Doorzichtig? Dan is de achtergrond van de kaart eronder wat je ziet. */
+    let achter = s.backgroundColor;
+    let ouder = el.parentElement;
+    while (achter === 'rgba(0, 0, 0, 0)' && ouder) {
+      achter = getComputedStyle(ouder).backgroundColor;
+      ouder = ouder.parentElement;
+    }
+    return { uit: !!el.disabled, achtergrond: achter, kleur: s.color, cursor: s.cursor, dekking: s.opacity };
+  }, kies);
+
+  test('de afdrukknop draagt het signatuuroranje niet meer als hij op slot zit', async () => {
+    const { pagina, fouten } = await opMeting();
+    const uit = await opmaakVan(pagina, '#mr-print');
+    assert.equal(uit.uit, true, 'de knop staat niet op slot; dan meet deze test niets');
+    assert.notEqual(uit.achtergrond, 'rgb(255, 94, 31)', 'hij ziet er nog uit als de hoofdknop');
+    assert.equal(uit.cursor, 'not-allowed');
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('en de tekst blijft leesbaar: minstens 3 op 1', async () => {
+    /* Tegenhanger van "maak hem maar doorzichtig": met dekking .42 zakte de
+       tekst naar ongeveer 1,6 op 1 weg, en dat lees je op een telefoon in een
+       werkplaats niet meer. */
+    const { pagina } = await opMeting();
+    const uit = await opmaakVan(pagina, '#mr-print');
+    const ratio = contrast(uit.kleur, uit.achtergrond);
+    assert.ok(ratio >= 3, `het contrast is ${ratio.toFixed(2)} op 1 (${uit.kleur} op ${uit.achtergrond})`);
+    assert.equal(uit.dekking, '1', 'de knop is doorzichtig gemaakt in plaats van omgekleurd');
+    await pagina.close();
+  });
+
+  test('een knop die het wél doet houdt zijn oranje', async () => {
+    /* Zonder deze zou "alle knoppen grijs" ook groen staan. */
+    const { pagina } = await opMeting();
+    await pagina.click('[data-tab="offerte"]');
+    await pagina.waitForTimeout(200);
+    const aan = await opmaakVan(pagina, '#wb-pdf');
+    assert.equal(aan.uit, false);
+    assert.equal(aan.achtergrond, 'rgb(255, 94, 31)', 'de hoofdknop is zijn kleur kwijt');
+    assert.equal(aan.cursor, 'pointer');
+    await pagina.close();
+  });
+
+  test('bij vijf systeemregels zegt de app waarom "+ Regel erbij" stopt', async () => {
+    const { pagina, fouten } = await opMeting(5);
+    const uit = await pagina.evaluate(() => {
+      const knop = document.querySelector('#mr-systeem-erbij');
+      const melding = document.querySelector('#mr-systeem-max');
+      return {
+        opSlot: !!knop.disabled,
+        melding: melding && !melding.hidden ? melding.textContent.trim() : '',
+        breed: document.documentElement.scrollWidth,
+      };
+    });
+    assert.equal(uit.opSlot, true);
+    assert.match(uit.melding, /5 regels/, `er staat: "${uit.melding}"`);
+    assert.match(uit.melding, /haal dan eerst een regel weg/);
+    assert.equal(uit.breed, 390, 'de melding duwt de pagina zijwaarts');
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('met vier regels staat die melding er niet', async () => {
+    const { pagina } = await opMeting(4);
+    const uit = await pagina.evaluate(() => ({
+      opSlot: !!document.querySelector('#mr-systeem-erbij').disabled,
+      zichtbaar: !document.querySelector('#mr-systeem-max').hidden,
+    }));
+    assert.equal(uit.opSlot, false, 'de knop zit al op slot terwijl er nog een regel bij kan');
+    assert.equal(uit.zichtbaar, false, 'de melding staat er terwijl er nog ruimte is');
+    await pagina.close();
+  });
+});

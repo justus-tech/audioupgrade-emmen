@@ -214,13 +214,46 @@ section.alt { background: var(--bg-alt); }
   color: var(--accent-ink);
 }
 
+/* EEN KNOP DIE JE NIET KUNT GEBRUIKEN, MOET ER OOK NIET UITZIEN ALS EEN KNOP
+   DIE HET DOET.
+
+   Er stond nergens in dit project opmaak voor een uitgeschakelde knop. In
+   Headroom zijn er twee: "Rapport afdrukken" zolang het meetrapport niet
+   compleet is, en "+ Regel erbij" zodra er vijf regels staan. Nagemeten in de
+   app, op een telefoon van 390 pixels: de uitgeschakelde afdrukknop had
+   precies dezelfde opmaak als een knop die het wél doet — dezelfde vulling in
+   het neonoranje uit brand.js, dezelfde tekstkleur, dekking 1. Het verschil
+   zat uitsluitend in het `disabled`-kenmerk, en dat zie je niet.
+
+   Dus tik je erop, gebeurt er niets, en lijkt de app stuk. Op een telefoon is
+   dat erger dan op een computer: daar wijst de muisaanwijzer het nog aan.
+
+   Geen nieuwe kleur, en geen lage dekking over de hele knop heen: dan blijft
+   het oranje er doorheen schemeren en zakt de tekst naar ongeveer 1,6 op 1
+   weg — op een telefoon in een werkplaats lees je dat niet meer. In plaats
+   daarvan verdwijnt het signatuuroranje helemaal en blijft de knop staan in
+   het grijs en de lijnkleur die er al zijn. Dat is het duidelijkste signaal
+   dat er is: de kleur van "hier moet je op drukken" is weg. */
+.btn:disabled,
+button:disabled {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--text-dim);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
 /* Hover-effecten alleen op apparaten die écht een muisaanwijzer hebben.
    Op een telefoon blijft :hover na een tik "plakken", waardoor een knop er
-   daarna uitziet alsof hij leeg of uitgeschakeld is. */
+   daarna uitziet alsof hij leeg of uitgeschakeld is.
+
+   En een uitgeschakelde knop reageert nergens op: zou hij op hover wél
+   veranderen, dan zie je beweging en gebeurt er alsnog niets. */
 @media (hover: hover) {
-  .btn:hover { background: var(--text); color: var(--bg); transform: translateY(-2px); }
-  .btn.solid:hover,
-  .btn.wa:hover {
+  .btn:hover:not(:disabled) { background: var(--text); color: var(--bg); transform: translateY(-2px); }
+  .btn.solid:hover:not(:disabled),
+  .btn.wa:hover:not(:disabled) {
     background: transparent;
     color: var(--accent-text);
     border-color: var(--accent);

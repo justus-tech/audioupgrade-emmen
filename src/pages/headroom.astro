@@ -755,6 +755,9 @@ import { APP } from '../data/app.js';
       </p>
       <div id="mr-systeem"></div>
       <button type="button" class="wb-link" id="mr-systeem-erbij">+ Regel erbij</button>
+      {/* Bij vijf regels gaat de knop op slot. Zonder deze regel erbij tik je
+          erop en gebeurt er niets, zonder te weten waarom. */}
+      <p class="wb-uitleg" id="mr-systeem-max" hidden></p>
     </div>
 
     <div class="wb-kaart" data-voor="geluid">
@@ -4108,7 +4111,22 @@ import { APP } from '../data/app.js';
         tekenSysteem();
       });
     });
-    $('#mr-systeem-erbij').disabled = meting.systeem.length >= SYSTEEM_MAX;
+    /**
+     * DE KNOP OP SLOT, MET DE REDEN ERBIJ.
+     *
+     * Het rapport drukt hoogstens SYSTEEM_MAX regels af, dus bij vijf gaat de
+     * knop uit. Dat stond er alleen niet bij: je tikte op "+ Regel erbij" en
+     * er gebeurde niets. Nu zegt hij hoeveel er passen, en de uitgeschakelde
+     * knop is ook te zien aan zijn opmaak (zie global.css).
+     */
+    const vol = meting.systeem.length >= SYSTEEM_MAX;
+    $('#mr-systeem-erbij').disabled = vol;
+    const melding = $('#mr-systeem-max');
+    melding.hidden = !vol;
+    melding.textContent = vol
+      ? `Er passen ${SYSTEEM_MAX} regels op het rapport. Wil je er iets anders in zetten, `
+        + 'haal dan eerst een regel weg.'
+      : '';
   }
 
   /** De accumetingen: per regel een waarde voor en een waarde na. */
