@@ -5529,6 +5529,23 @@ import { APP } from '../data/app.js';
   .wb-regel { border-bottom: 1px solid var(--line); padding: 12px 0; }
   .wb-regel:last-of-type { border-bottom: 0; }
   .wb-regel-kop { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  /**
+   * HET LINKERDEEL MOET KUNNEN KRIMPEN.
+   *
+   * In een flexrij mag een vak standaard niet smaller worden dan de inhoud
+   * zelf nodig heeft. Staat er dan één lang woord zonder spatie in — een
+   * e-mailadres dat als naam is ingevuld, of een artikelnummer uit een
+   * prijslijst — dan duwt dat vak het bedrag ernaast de bladzijde uit.
+   * Nagemeten op een telefoon van 390 pixels, met een bewaarde offerte op
+   * naam van een e-mailadres: het bedrag liep tot 395 pixels en de hele
+   * pagina ging zijwaarts schuiven.
+   *
+   * `min-width: 0` haalt die ondergrens weg; dan pakt `overflow-wrap` uit
+   * global.css het woord op en breekt het netjes af. Dezelfde regel staat al
+   * bij de klantenlijst en bij het bedradingsplan — hier ontbrak hij.
+   */
+  .wb-regel-kop > span,
+  .wb-regel-kop > input { min-width: 0; }
   .wb-regel-kop small { display: block; font-size: .72rem; color: var(--text-dim); }
   .wb-regel-kop strong {
     font-family: 'Oswald', sans-serif;

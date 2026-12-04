@@ -5705,3 +5705,209 @@ describe('een uitgeschakelde knop', alsGebouwd, () => {
     await pagina.close();
   });
 });
+
+/**
+ * EEN BREDE VEEG DOOR DE HELE APP.
+ *
+ * De tests hiernaast kijken allemaal naar één ding dat een keer is misgegaan.
+ * Deze twee kijken juist breed: ze tikken alles aan en vullen alles in, en
+ * letten op de twee dingen die overal fout kunnen gaan en die je op een
+ * telefoon pas merkt als het al verstuurd is.
+ *
+ * 1. Een knop die een fout gooit doet niets meer, zonder melding. In een app
+ *    van één bestand van zesduizend regels is dat het makkelijkst te maken
+ *    foutje dat er is: één veld dat er niet is, en de hele knop valt stil.
+ *
+ * 2. Een pagina die zijwaarts gaat schuiven. CLAUDE.md noemt dat met zoveel
+ *    woorden: 99 van de 100 bezoekers zit op een telefoon, en een lang woord
+ *    zonder spatie — een artikelnummer, een e-mailadres, een dubbele
+ *    achternaam — is precies wat een vak uit elkaar duwt.
+ *
+ * De app staat hier vol: instellingen met rekeningnummer, drie onderdelen in
+ * de catalogus, een offerte met drie regels, twee bewaarde offertes met een
+ * factuur, een luistersessie, een autodossier en een meetrapport. Leeg vindt
+ * een veegproef namelijk niets: de helft van de knoppen staat er dan niet.
+ *
+ * En met opzet staan er lange woorden zónder spatie in die gegevens: een
+ * e-mailadres dat als klantnaam is ingevuld, en een artikelnummer uit een
+ * prijslijst als omschrijving. Dat is precies wat deze veeg vond: in de lijst
+ * met bewaarde offertes kon het linkervak niet krimpen, waardoor het bedrag
+ * ernaast tot 395 pixels liep en de hele pagina zijwaarts ging schuiven op
+ * een telefoon van 390.
+ */
+describe('een brede veeg door de app', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+  const TABS = ['offerte', 'klanten', 'bedrading', 'agenda', 'rapport', 'catalogus', 'autos', 'meting', 'instellingen'];
+
+  const STAAT = {
+    instellingen: {
+      uurtariefCent: 7500, margePct: 60, btwPct: 21, geldigDagen: 30,
+      volgnummer: 12, factuurVolgnummer: 5, rapportVolgnummer: 3, aanbetalingPct: 30,
+      bedrijf: 'Audio Upgrade Emmen', iban: 'NL91 KNAB 0417 1643 00',
+      kvk: '96356723', btwNummer: 'NL005205204B66', bestelDagen: 14,
+    },
+    catalogus: [
+      { id: 'c1', omschrijving: 'Mosconi Pico 6|8 DSP', soort: 'dsp', merk: 'Mosconi', inkoopCent: 54500, uren: 3, margePct: 55, toebehoren: [] },
+      { id: 'c2', omschrijving: 'MOSCONI-PICO-6-8-DSP-ACHTKANAALS-PROCESSOR-MET-BLUETOOTH', soort: 'speakers-voor', merk: 'Gladen', inkoopCent: 23900, uren: 4, toebehoren: [] },
+      { id: 'c3', omschrijving: 'Deurdemping per deur', soort: 'demping', inkoopCent: 4500, uren: 2, toebehoren: [] },
+    ],
+    concept: {
+      id: 'o9', nummer: '2026-012', status: 'concept', datum: '2026-12-04T00:00:00.000Z',
+      zakelijk: false,
+      klant: { naam: 'Mark de Vries', telefoon: '0612345678', email: 'mark@example.nl', adres: 'Hoofdstraat 1', postcode: '7811 AA', plaats: 'Emmen' },
+      auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX', bouwjaar: '2018' },
+      regels: [
+        { id: 'r1', omschrijving: 'Mosconi Pico 6|8 DSP', soort: 'dsp', aantal: 1, inkoopCent: 54500, uren: 3, margePct: 55, toebehoren: [] },
+        { id: 'r2', omschrijving: 'MOSCONI-PICO-6-8-DSP-ACHTKANAALS-PROCESSOR-MET-BLUETOOTH', soort: 'speakers-voor', aantal: 1, inkoopCent: 23900, uren: 4, toebehoren: [] },
+        { id: 'r3', omschrijving: 'Deurdemping per deur', soort: 'demping', aantal: 4, inkoopCent: 4500, uren: 2, toebehoren: [] },
+      ],
+    },
+    offertes: [
+      { id: 'o1', nummer: '2026-010', status: 'verstuurd', datum: '2026-11-20T00:00:00.000Z',
+        klant: { naam: 'sanne.jansen.van.der.heijden@een-heel-lang-bedrijfsdomein.nl', telefoon: '0611111111' },
+        auto: { merk: 'Saab', model: '9-3', kenteken: '92DJHG', bouwjaar: '1999' },
+        regels: [{ id: 'a1', omschrijving: 'Composet voor', aantal: 1, vastExclCent: 50000, toebehoren: [] }],
+        facturen: [{ nummer: '2026-F004', soort: 'aanbetaling', inclCent: 18150, datum: '2026-11-21T00:00:00.000Z' }] },
+      { id: 'o2', nummer: '2026-011', status: 'betaald', datum: '2026-11-25T00:00:00.000Z',
+        klant: { naam: 'Henk de Vries', telefoon: '0622222222' },
+        auto: { merk: 'BMW', model: '320i', kenteken: 'ZZ11ZZ', bouwjaar: '2012' },
+        regels: [{ id: 'b1', omschrijving: 'Subwoofer onder de stoel', aantal: 1, vastExclCent: 80000, toebehoren: [] }],
+        facturen: [] },
+    ],
+    sessies: [
+      { id: 's1', voornaam: 'Mark', kenteken: 'XX99XX', telefoon: '0612345678', datum: '2026-12-10', tijd: '10:00', duurMinuten: 45 },
+    ],
+    dossiers: [
+      { sleutel: 'volkswagen-golf', naam: 'MOSCONI-PICO-6-8-DSP-ACHTKANAALS-PROCESSOR-MET-BLUETOOTH', vanJaar: '2013', totJaar: '2020', chassis: 'VII', pastVoor: 'Gladen ONE 165', bron: 'eigen werk' },
+    ],
+    meting: {
+      soort: 'geluid', nummer: '26-003', datum: '2026-12-04',
+      klant: 'sanne.jansen.van.der.heijden@een-heel-lang-bedrijfsdomein.nl', auto: 'MOSCONI-PICO-6-8-DSP-ACHTKANAALS-PROCESSOR-MET-BLUETOOTH', kenteken: 'XX99XX', bouwjaar: '2018',
+      meetpositie: 'Oorhoogte bestuurder, deuren dicht',
+      systeem: [{ wat: 'DSP', merk: 'Mosconi', type: 'Pico 6|8' }, { wat: 'Voor', merk: 'Gladen', type: 'RS 165.2' }],
+      kort: [], voorBeeld: '', naBeeld: '', faseVoor: '', faseNa: '',
+      responsToelichting: 'Vlakker gemaakt tussen 80 en 4000 Hz.',
+      faseToelichting: '', accu: { type: 'AGM', metingen: {} }, accuToelichting: '', nazorg: {},
+    },
+    rapporten: [
+      { id: 'rp1', nummer: '26-002', datum: '2026-11-28', soort: 'geluid', klant: 'Sanne Jansen', kenteken: '92DJHG' },
+    ],
+  };
+
+  async function gevuldeApp(tab) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.addInitScript(() => {
+      /* Niets echt versturen, niets downloaden, geen printvenster. */
+      window.open = () => null;
+      navigator.canShare = () => false;
+      navigator.share = undefined;
+      HTMLAnchorElement.prototype.click = function () {};
+      window.print = () => {};
+    });
+    /* De RDW wordt hier niet gebeld: dat is een test op zichzelf. */
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=${tab}`);
+    await pagina.evaluate((s) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, STAAT);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(350);
+    return { pagina, fouten };
+  }
+
+  test('elke knop is aan te tikken zonder dat er iets omvalt', async () => {
+    const gevallen = [];
+    for (const tab of TABS) {
+      const { pagina, fouten } = await gevuldeApp(tab);
+      const aantal = await pagina.evaluate(() => [...document.querySelectorAll('button')]
+        .filter((b) => b.offsetParent !== null && !b.dataset.tab && !b.disabled).length);
+      for (let i = 0; i < aantal; i += 1) {
+        await pagina.evaluate((n) => {
+          const knoppen = [...document.querySelectorAll('button')]
+            .filter((b) => b.offsetParent !== null && !b.dataset.tab && !b.disabled);
+          knoppen[n]?.click();
+        }, i);
+        await pagina.waitForTimeout(60);
+      }
+      await pagina.waitForTimeout(300);
+      const breed = await pagina.evaluate(() => document.documentElement.scrollWidth);
+      if (fouten.length) gevallen.push(`${tab}: ${[...new Set(fouten)].join(' | ').slice(0, 200)}`);
+      if (breed > 390) gevallen.push(`${tab}: de pagina is ${breed}px breed geworden`);
+      await pagina.close();
+    }
+    assert.deepEqual(gevallen, [], `\n${gevallen.join('\n')}`);
+  });
+
+  test('een lang woord zonder spatie duwt geen enkele pagina zijwaarts', async () => {
+    /* Wat mensen echt intikken en waar geen spatie in zit. */
+    const LANG = [
+      'ALPINE-ILX-F905D-9INCH-FLOATING-DISPLAY-MET-CARPLAY-2026',
+      'mark.de.vries.van.der.heijden.junior@een-heel-lang-bedrijfsdomein.nl',
+    ];
+    const gevallen = [];
+    for (const tab of TABS) {
+      for (const waarde of LANG) {
+        const { pagina, fouten } = await gevuldeApp(tab);
+        await pagina.evaluate((tekst) => {
+          const velden = [...document.querySelectorAll(
+            'input[type=text], input:not([type]), input[type=email], input[type=tel], textarea'
+          )].filter((el) => el.offsetParent !== null);
+          for (const el of velden) {
+            el.value = tekst;
+            for (const soort of ['input', 'change', 'blur']) {
+              el.dispatchEvent(new Event(soort, { bubbles: true }));
+            }
+          }
+        }, waarde);
+        await pagina.waitForTimeout(500);
+        const uit = await pagina.evaluate(() => {
+          const breed = document.documentElement.scrollWidth;
+          if (breed <= 390) return { breed, schuldig: '' };
+          /* Wie steekt eruit? Alleen elementen zonder kinderen, anders wijst
+             hij de hele pagina aan. */
+          for (const el of document.querySelectorAll('body *')) {
+            const r = el.getBoundingClientRect();
+            if (r.width && r.right > 391 && !el.children.length) {
+              return { breed, schuldig: `${el.tagName}${el.id ? '#' + el.id : '.' + String(el.className).split(' ')[0]} tot ${Math.round(r.right)}px` };
+            }
+          }
+          return { breed, schuldig: 'geen los element aan te wijzen' };
+        });
+        if (uit.breed > 390) gevallen.push(`${tab}: ${uit.breed}px breed — ${uit.schuldig}`);
+        if (fouten.length) gevallen.push(`${tab}: ${[...new Set(fouten)].join(' | ').slice(0, 160)}`);
+        await pagina.close();
+      }
+    }
+    assert.deepEqual(gevallen, [], `\n${gevallen.join('\n')}`);
+  });
+
+  test('een lang woord in de lijst met bewaarde offertes duwt het bedrag niet weg', async () => {
+    /**
+     * De bevinding waar deze veeg mee begon, apart vastgelegd zodat je in de
+     * uitslag meteen ziet wáár het misging. In een flexrij mag een vak
+     * standaard niet smaller worden dan zijn inhoud nodig heeft; met één lang
+     * woord zonder spatie erin duwt dat het bedrag de bladzijde uit.
+     */
+    const { pagina, fouten } = await gevuldeApp('offerte');
+    const uit = await pagina.evaluate(() => {
+      const kop = document.querySelector('#wb-bewaard .wb-regel-kop');
+      const bedrag = kop?.querySelector('strong');
+      return {
+        breed: document.documentElement.scrollWidth,
+        rechts: bedrag ? Math.round(bedrag.getBoundingClientRect().right) : null,
+        bedrag: bedrag ? bedrag.textContent.trim() : '',
+      };
+    });
+    assert.notEqual(uit.rechts, null, 'er staat geen bewaarde offerte in de lijst');
+    assert.ok(uit.rechts <= 390, `het bedrag ${uit.bedrag} loopt tot ${uit.rechts}px`);
+    assert.equal(uit.breed, 390, 'de pagina schuift zijwaarts');
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+});
