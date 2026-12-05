@@ -4567,7 +4567,39 @@ import { APP } from '../data/app.js';
    */
   function haalWerkTerug() {
     if (heeftInhoud(staat.concept)) {
-      offerte = { ...staat.concept, datum: new Date(staat.concept.datum) };
+      /**
+       * DE BEWAARDE OFFERTE OP EEN VOLLEDIG ONDERSTEL ZETTEN.
+       *
+       * Hier stond `{ ...staat.concept, datum: ... }`, en dat neemt alleen
+       * over wat er ín staat. Ontbreekt er een veld, dan ontbreekt het ook in
+       * de offerte waarmee de app verder werkt — en één regel verderop leest
+       * vulAutoVelden() `offerte.auto.merk`.
+       *
+       * Nagespeeld met een bewaarde offerte zonder `auto`, zoals die uit een
+       * oudere reservekopie kan komen: "Cannot read properties of undefined
+       * (reading 'merk')", gegooid tijdens het opstarten. Alles ná die regel
+       * werd dus niet meer uitgevoerd, op elk tabblad. Je opent Headroom en
+       * je krijgt een lege pagina, zonder melding, met je werk nog gewoon in
+       * de opslag.
+       *
+       * Nu komt er eerst een lege offerte met alle velden erin, en daar gaat
+       * het bewaarde werk overheen. Wat erin staat wint; wat ontbreekt is er
+       * toch. Precies wat het meetrapport hieronder al deed met leegRapport().
+       */
+      const bewaard = staat.concept;
+      const dag = new Date(bewaard.datum);
+      offerte = {
+        ...nieuweOfferte(),
+        ...bewaard,
+        /* Een onleesbare of ontbrekende datum wordt vandaag: zonder datum
+           staat er straks geen datum op de offerte die de klant krijgt. */
+        datum: Number.isNaN(dag.getTime()) ? new Date() : dag,
+        /* Deze drie moeten van de juiste soort zijn, ook als er `null` staat:
+           de app typt er rechtstreeks in. */
+        klant: bewaard.klant && typeof bewaard.klant === 'object' ? bewaard.klant : {},
+        auto: bewaard.auto && typeof bewaard.auto === 'object' ? bewaard.auto : {},
+        regels: Array.isArray(bewaard.regels) ? bewaard.regels : [],
+      };
     } else {
       offerte = nieuweOfferte();
     }

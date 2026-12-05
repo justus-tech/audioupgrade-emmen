@@ -5911,3 +5911,142 @@ describe('een brede veeg door de app', alsGebouwd, () => {
     await pagina.close();
   });
 });
+
+/**
+ * EEN BEWAARDE OFFERTE UIT EEN OUDERE VERSIE MAG DE APP NIET SLOPEN.
+ *
+ * Bij het opstarten haalt Headroom de offerte terug waar je mee bezig was.
+ * Dat gebeurde met `{ ...staat.concept }`: alleen overnemen wat erin staat.
+ * Ontbreekt er een veld, dan ontbreekt het ook in de offerte waarmee de app
+ * verder werkt — en één regel verderop leest vulAutoVelden() `offerte.auto.merk`.
+ *
+ * Nagespeeld met een bewaarde offerte zonder `auto`, zoals die uit een oudere
+ * reservekopie kan komen. Gemeten op alle negen tabbladen:
+ *
+ *   "Cannot read properties of undefined (reading 'merk')"
+ *
+ * Gegooid tijdens het opstarten, dus alles daarna werd niet meer uitgevoerd.
+ * Je opent Headroom en krijgt een lege pagina, zonder melding, met je werk
+ * nog gewoon in de opslag. Dat is het ergste wat deze app kan doen: hij lijkt
+ * je werk kwijt te zijn terwijl het er nog staat.
+ *
+ * De bewaarde offerte gaat nu over een volledige lege offerte heen: wat erin
+ * staat wint, wat ontbreekt is er toch — net als het meetrapport al deed.
+ */
+describe('een bewaarde offerte met ontbrekende velden', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  async function metConcept(concept, tab = 'offerte') {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=${tab}`);
+    await pagina.evaluate((c) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify({ concept: c }));
+    }, concept);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(450);
+    const uit = await pagina.evaluate(() => ({
+      naam: document.querySelector('#wb-naam')?.value ?? null,
+      /* Staat er überhaupt nog iets op het scherm? Bij een fout tijdens het
+         opstarten blijft de helft van de app leeg. */
+      tekens: (document.querySelector('[data-paneel]:not([hidden])')?.textContent || '')
+        .replace(/\s+/g, ' ').trim().length,
+      totaal: document.querySelector('#wb-totaal')?.textContent.trim() || '',
+    }));
+    return { pagina, fouten, ...uit };
+  }
+
+  const MET_WERK = {
+    id: 'o1', nummer: '2026-001',
+    klant: { naam: 'Mark de Vries' },
+    regels: [{ id: 'r1', omschrijving: 'Composet voor', aantal: 1, vastExclCent: 50000, toebehoren: [] }],
+  };
+
+  test('zonder het veld auto start de app gewoon op', async () => {
+    const uit = await metConcept(MET_WERK);
+    assert.deepEqual(uit.fouten, [], `de app gooit een fout: ${uit.fouten.join(' | ')}`);
+    assert.equal(uit.naam, 'Mark de Vries', 'je werk is niet teruggehaald');
+    assert.ok(uit.tekens > 200, `het scherm is bijna leeg (${uit.tekens} tekens)`);
+    assert.equal(uit.totaal, '€ 605,00', `het totaal klopt niet: ${uit.totaal}`);
+    await uit.pagina.close();
+  });
+
+  test('en ook op de andere tabbladen', async () => {
+    /* De fout zat in het opstarten, dus hij sloeg elk tabblad plat. */
+    for (const tab of ['agenda', 'meting', 'instellingen']) {
+      const uit = await metConcept(MET_WERK, tab);
+      assert.deepEqual(uit.fouten, [], `${tab}: ${uit.fouten.join(' | ')}`);
+      assert.ok(uit.tekens > 200, `${tab}: het scherm is bijna leeg (${uit.tekens} tekens)`);
+      await uit.pagina.close();
+    }
+  });
+
+  test('met null in plaats van de klant, de auto en de regels ook', async () => {
+    const uit = await metConcept({ id: 'o1', nummer: '2026-001', klant: null, auto: null, regels: null,
+      opmerking: 'iets' });
+    assert.deepEqual(uit.fouten, []);
+    assert.ok(uit.tekens > 200, `het scherm is bijna leeg (${uit.tekens} tekens)`);
+    await uit.pagina.close();
+  });
+
+  test('en als er tekst staat waar een vak hoort te staan', async () => {
+    const uit = await metConcept({ id: 'o1', nummer: '2026-001', klant: 'Mark', auto: 'Golf', regels: 'twee' });
+    assert.deepEqual(uit.fouten, []);
+    assert.ok(uit.tekens > 200, `het scherm is bijna leeg (${uit.tekens} tekens)`);
+    await uit.pagina.close();
+  });
+
+  test('een offerte die wél compleet is verandert niet', async () => {
+    /**
+     * De tegenhanger. Zou de lege offerte over het bewaarde werk heen gaan in
+     * plaats van eronder, dan ben je bij elke keer opstarten je klant, je
+     * regels en je offertenummer kwijt — veel erger dan de fout zelf.
+     */
+    const compleet = {
+      ...MET_WERK, nummer: '2026-077', datum: '2026-03-04T00:00:00.000Z',
+      zakelijk: true, opmerking: 'Afgesproken bij de balie',
+      klant: { naam: 'Sanne Jansen', telefoon: '0611111111' },
+      auto: { merk: 'Saab', model: '9-3', kenteken: '92DJHG', bouwjaar: '1999' },
+      regels: [
+        { id: 'r1', omschrijving: 'Composet voor', aantal: 1, vastExclCent: 50000, toebehoren: [] },
+        { id: 'r2', omschrijving: 'Subwoofer', aantal: 2, vastExclCent: 20000, toebehoren: [] },
+      ],
+    };
+    const uit = await metConcept(compleet);
+    assert.deepEqual(uit.fouten, []);
+    assert.equal(uit.naam, 'Sanne Jansen');
+    /* Zakelijk, dus zonder btw: 500 + 2 x 200 = 900. */
+    assert.equal(uit.totaal, '€ 900,00', `het totaal klopt niet: ${uit.totaal}`);
+    await uit.pagina.fill('#wb-naam', 'Sanne Jansen-Bakker');
+    await uit.pagina.locator('#wb-naam').blur();
+    await uit.pagina.waitForTimeout(600);
+    const bewaard = await uit.pagina.evaluate(() =>
+      JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}').concept);
+    assert.equal(bewaard.nummer, '2026-077', 'het offertenummer is veranderd');
+    assert.equal(bewaard.id, 'o1', 'het kenmerk van de offerte is veranderd');
+    assert.equal(bewaard.regels.length, 2, 'er zijn regels verdwenen');
+    assert.equal(bewaard.auto.kenteken, '92DJHG');
+    assert.equal(bewaard.zakelijk, true);
+    assert.match(bewaard.datum, /^2026-03-04/, `de datum is ${bewaard.datum} geworden`);
+    await uit.pagina.close();
+  });
+
+  test('zonder datum staat er toch een datum op de offerte', async () => {
+    /* Anders komt er straks een offerte bij de klant zonder datum erop, en
+       dan weet niemand meer tot wanneer hij geldig was. */
+    const uit = await metConcept({ ...MET_WERK, datum: undefined });
+    await uit.pagina.fill('#wb-naam', 'Mark de Vries-Jansen');
+    await uit.pagina.locator('#wb-naam').blur();
+    await uit.pagina.waitForTimeout(600);
+    const bewaard = await uit.pagina.evaluate(() =>
+      JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}').concept);
+    assert.match(String(bewaard.datum), /^\d{4}-\d{2}-\d{2}/, `de datum is ${bewaard.datum}`);
+    await uit.pagina.close();
+  });
+});
