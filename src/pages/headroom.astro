@@ -1422,6 +1422,55 @@ import { APP } from '../data/app.js';
     afgevinkt: [],
   });
 
+  /**
+   * EEN BEWAARDE OFFERTE KLAARZETTEN OM AAN TE WERKEN.
+   *
+   * Op drie plekken stond hiervoor `{ ...eerder, datum: new Date(...) }`: in
+   * de lijst met bewaarde offertes, in de agenda en bij het terughalen van je
+   * werk na het opstarten. Allemaal met dezelfde twee gaten erin.
+   *
+   * GAT 1 — WAT ONTBREEKT, BLIJFT ONTBREKEN
+   * Een spread neemt alleen over wat erín staat. Een offerte uit een oudere
+   * versie zonder `auto` leverde daardoor een offerte zonder `auto` op, en
+   * vulFormulierUitOfferte() leest `offerte.auto.merk`. Nagemeten door zo'n
+   * offerte te openen uit de lijst:
+   *
+   *   "Cannot read properties of undefined (reading 'merk')"
+   *   op het scherm: de klantnaam ingevuld, en een totaal van EUR 0,00
+   *   terwijl er een regel van EUR 605,00 in staat
+   *
+   * De fout valt namelijk vóór tekenAlles(), dus de regels worden niet meer
+   * getekend. Dat is erger dan een lege pagina: het ziet eruit als een
+   * kloppende offerte waar niets op staat.
+   *
+   * GAT 2 — JE WIJZIGT DE BEWAARDE OFFERTE MEE
+   * Een spread is een óppervlakkige kopie: `offerte.klant` is hetzelfde vak
+   * als `staat.offertes[i].klant`. Verander je de naam, dan verandert de
+   * bewaarde offerte mee — ook als je niet bewaart. Nagemeten: offerte
+   * 2026-011 openen, de naam veranderen, niets bewaren, en daarna een
+   * uurtarief aanpassen (dat schrijft de opslag weg). In de lijst stond
+   * daarna de nieuwe naam bij een offerte die allang de deur uit was.
+   *
+   * Dus: eerst een eigen kopie, dan over een volledige lege offerte heen.
+   * Wat erin staat wint, wat ontbreekt is er toch.
+   */
+  function offerteUitBewaard(bewaard) {
+    const kopie = JSON.parse(JSON.stringify(bewaard ?? {}));
+    const dag = new Date(kopie.datum);
+    return {
+      ...nieuweOfferte(),
+      ...kopie,
+      /* Een onleesbare of ontbrekende datum wordt vandaag: zonder datum staat
+         er straks geen datum op de offerte die de klant krijgt. */
+      datum: Number.isNaN(dag.getTime()) ? new Date() : dag,
+      /* Deze drie moeten van de juiste soort zijn, ook als er `null` of een
+         stuk tekst staat: de app typt er rechtstreeks in. */
+      klant: kopie.klant && typeof kopie.klant === 'object' ? kopie.klant : {},
+      auto: kopie.auto && typeof kopie.auto === 'object' ? kopie.auto : {},
+      regels: Array.isArray(kopie.regels) ? kopie.regels : [],
+    };
+  }
+
   let offerte = nieuweOfferte();
   let voorkeuren = new Set();
   /**
@@ -1619,9 +1668,13 @@ import { APP } from '../data/app.js';
   const toonAutoVelden = (aan) => { $('#wb-auto-velden').hidden = !aan; };
 
   function vulAutoVelden() {
-    $('#wb-merk').value = offerte.auto.merk || '';
-    $('#wb-model').value = offerte.auto.model || '';
-    $('#wb-bouwjaar').value = offerte.auto.bouwjaar || '';
+    /* offerteUitBewaard() zorgt dat `auto` er altijd is. Dit is het vangnet
+       eronder: hier viel de hele app over om, en een leeg veld is een stuk
+       goedkoper dan een app die niet opstart. */
+    const auto = offerte.auto || {};
+    $('#wb-merk').value = auto.merk || '';
+    $('#wb-model').value = auto.model || '';
+    $('#wb-bouwjaar').value = auto.bouwjaar || '';
   }
 
   $('#wb-auto-handmatig').addEventListener('click', () => toonAutoVelden(true));
@@ -1956,7 +2009,7 @@ import { APP } from '../data/app.js';
     kaart.querySelector('.wb-open').addEventListener('click', () => {
       const eerder = staat.offertes.find((o) => o.nummer === item.nummer);
       if (!eerder) return;
-      offerte = { ...eerder, datum: new Date(eerder.datum) };
+      offerte = offerteUitBewaard(eerder);
       vulFormulierUitOfferte();
       tekenAlles();
       toonTab('offerte', { inGeschiedenis: true });
@@ -3738,7 +3791,7 @@ import { APP } from '../data/app.js';
         tekenOpgeslagen();
       });
       rij.querySelector('.wb-open-offerte').addEventListener('click', () => {
-        offerte = { ...eerder, datum: new Date(eerder.datum) };
+        offerte = offerteUitBewaard(eerder);
         vulFormulierUitOfferte();
         tekenAlles();
         window.scrollTo({ top: 0 });
@@ -4567,39 +4620,9 @@ import { APP } from '../data/app.js';
    */
   function haalWerkTerug() {
     if (heeftInhoud(staat.concept)) {
-      /**
-       * DE BEWAARDE OFFERTE OP EEN VOLLEDIG ONDERSTEL ZETTEN.
-       *
-       * Hier stond `{ ...staat.concept, datum: ... }`, en dat neemt alleen
-       * over wat er ín staat. Ontbreekt er een veld, dan ontbreekt het ook in
-       * de offerte waarmee de app verder werkt — en één regel verderop leest
-       * vulAutoVelden() `offerte.auto.merk`.
-       *
-       * Nagespeeld met een bewaarde offerte zonder `auto`, zoals die uit een
-       * oudere reservekopie kan komen: "Cannot read properties of undefined
-       * (reading 'merk')", gegooid tijdens het opstarten. Alles ná die regel
-       * werd dus niet meer uitgevoerd, op elk tabblad. Je opent Headroom en
-       * je krijgt een lege pagina, zonder melding, met je werk nog gewoon in
-       * de opslag.
-       *
-       * Nu komt er eerst een lege offerte met alle velden erin, en daar gaat
-       * het bewaarde werk overheen. Wat erin staat wint; wat ontbreekt is er
-       * toch. Precies wat het meetrapport hieronder al deed met leegRapport().
-       */
-      const bewaard = staat.concept;
-      const dag = new Date(bewaard.datum);
-      offerte = {
-        ...nieuweOfferte(),
-        ...bewaard,
-        /* Een onleesbare of ontbrekende datum wordt vandaag: zonder datum
-           staat er straks geen datum op de offerte die de klant krijgt. */
-        datum: Number.isNaN(dag.getTime()) ? new Date() : dag,
-        /* Deze drie moeten van de juiste soort zijn, ook als er `null` staat:
-           de app typt er rechtstreeks in. */
-        klant: bewaard.klant && typeof bewaard.klant === 'object' ? bewaard.klant : {},
-        auto: bewaard.auto && typeof bewaard.auto === 'object' ? bewaard.auto : {},
-        regels: Array.isArray(bewaard.regels) ? bewaard.regels : [],
-      };
+      /* Dezelfde behandeling als een offerte die je uit de lijst opent: op
+         een volledig onderstel, en als eigen kopie. Zie offerteUitBewaard. */
+      offerte = offerteUitBewaard(staat.concept);
     } else {
       offerte = nieuweOfferte();
     }
@@ -4649,8 +4672,7 @@ import { APP } from '../data/app.js';
       );
       if (!weg) return;
     }
-    const kopie = JSON.parse(JSON.stringify(eerder));
-    offerte = { ...kopie, datum: new Date(kopie.datum) };
+    offerte = offerteUitBewaard(eerder);
     voorkeuren = new Set(soortenIn(offerte.regels || []));
     $$('#wb-voorkeuren .wb-chip').forEach((c) => c.classList.toggle('aan', voorkeuren.has(c.dataset.soort)));
     vulFormulierUitOfferte();

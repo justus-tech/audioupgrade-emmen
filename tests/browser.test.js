@@ -6050,3 +6050,156 @@ describe('een bewaarde offerte met ontbrekende velden', alsGebouwd, () => {
     await uit.pagina.close();
   });
 });
+
+/**
+ * EEN BEWAARDE OFFERTE OPENEN — DRIE WEGEN, DEZELFDE TWEE GATEN.
+ *
+ * Je kunt een bewaarde offerte op drie plekken openen: in de lijst eronder,
+ * vanuit de klantenlijst en vanuit de agenda. Alle drie deden dat met
+ * `{ ...eerder, datum: new Date(...) }`, en dat heeft twee gaten.
+ *
+ * WAT ONTBREEKT, BLIJFT ONTBREKEN. Een offerte uit een oudere versie zonder
+ * `auto` gaf "Cannot read properties of undefined (reading 'merk')". Die fout
+ * valt vóór tekenAlles(), dus de regels worden niet meer getekend. Gemeten na
+ * het openen van een offerte met één regel van € 605,00:
+ *
+ *   op het scherm:  klant "Mark de Vries", totaal € 0,00
+ *
+ * Een offerte die er compleet uitziet en waar niets op staat is erger dan een
+ * lege pagina — je ziet niet dat er iets mis is.
+ *
+ * JE WIJZIGT DE BEWAARDE OFFERTE MEE. Een spread kopieert alleen de
+ * buitenkant: `offerte.klant` is hetzelfde vak als in je lijst. Gemeten:
+ * offerte 2026-011 openen, de naam veranderen, niets bewaren, en daarna een
+ * uurtarief aanpassen (dat schrijft de opslag weg). In de lijst stond daarna
+ * de nieuwe naam bij een offerte die allang de deur uit was.
+ */
+describe('een bewaarde offerte openen', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  /** Zoals een offerte eruitzag voordat er een autoveld bestond. */
+  const ZONDER_AUTO = {
+    id: 'o1', nummer: '2026-010', status: 'verstuurd', datum: '2026-11-20T00:00:00.000Z',
+    klant: { naam: 'Mark de Vries', telefoon: '0612345678' },
+    regels: [{ id: 'r1', omschrijving: 'Composet voor', aantal: 1, vastExclCent: 50000, toebehoren: [] }],
+  };
+  const COMPLEET = {
+    ...ZONDER_AUTO, id: 'o2', nummer: '2026-011',
+    klant: { naam: 'Sanne Jansen' },
+    auto: { merk: 'Saab', model: '9-3', kenteken: '92DJHG', bouwjaar: '1999' },
+  };
+
+  async function metOffertes(tab, offertes) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=${tab}`);
+    await pagina.evaluate((lijst) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify({ offertes: lijst }));
+    }, offertes);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(450);
+    return { pagina, fouten };
+  }
+
+  const opScherm = (pagina) => pagina.evaluate(() => ({
+    naam: document.querySelector('#wb-naam')?.value ?? null,
+    kenteken: document.querySelector('#wb-kenteken')?.value ?? null,
+    totaal: document.querySelector('#wb-totaal')?.textContent.trim() || '',
+  }));
+
+  test('uit de lijst eronder, ook zonder autoveld', async () => {
+    const { pagina, fouten } = await metOffertes('offerte', [ZONDER_AUTO]);
+    await pagina.click('#wb-bewaard .wb-open-offerte');
+    await pagina.waitForTimeout(500);
+    const uit = await opScherm(pagina);
+    assert.deepEqual(fouten, [], `de app gooit een fout: ${fouten.join(' | ')}`);
+    assert.equal(uit.naam, 'Mark de Vries');
+    assert.equal(uit.totaal, '€ 605,00', `de regels zijn niet getekend: totaal ${uit.totaal}`);
+    await pagina.close();
+  });
+
+  test('vanuit de klantenlijst ook', async () => {
+    const { pagina, fouten } = await metOffertes('klanten', [ZONDER_AUTO]);
+    await pagina.click('#kl-lijst-vak .kl-rij');
+    await pagina.waitForTimeout(300);
+    await pagina.click('[data-kltab="offertes"]');
+    await pagina.click('#kl-inhoud [data-naar="offerte"]');
+    await pagina.waitForTimeout(500);
+    const uit = await opScherm(pagina);
+    assert.deepEqual(fouten, [], `de app gooit een fout: ${fouten.join(' | ')}`);
+    assert.equal(uit.naam, 'Mark de Vries');
+    await pagina.close();
+  });
+
+  test('en vanuit de agenda ook', async () => {
+    const { pagina, fouten } = await metOffertes('agenda',
+      [{ ...ZONDER_AUTO, inbouwdatum: '2026-12-20', inbouwtijd: '09:00' }]);
+    await pagina.click('.wb-open');
+    await pagina.waitForTimeout(500);
+    const uit = await opScherm(pagina);
+    assert.deepEqual(fouten, [], `de app gooit een fout: ${fouten.join(' | ')}`);
+    assert.equal(uit.naam, 'Mark de Vries');
+    await pagina.close();
+  });
+
+  test('een offerte die je opent en niet bewaart, verandert niet in je lijst', async () => {
+    const { pagina, fouten } = await metOffertes('offerte', [COMPLEET]);
+    await pagina.click('#wb-bewaard .wb-open-offerte');
+    await pagina.waitForTimeout(400);
+    await pagina.fill('#wb-naam', 'IEMAND HEEL ANDERS');
+    await pagina.locator('#wb-naam').blur();
+    await pagina.waitForTimeout(300);
+    /* Niets bewaren, maar wel iets anders doen dat de opslag wegschrijft. */
+    await pagina.click('[data-tab="instellingen"]');
+    await pagina.fill('#wb-i-uurtarief', '82,50');
+    await pagina.locator('#wb-i-uurtarief').blur();
+    await pagina.waitForTimeout(600);
+    const bewaard = await pagina.evaluate(() =>
+      JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}').offertes[0]);
+    assert.equal(bewaard.klant.naam, 'Sanne Jansen',
+      `de bewaarde offerte heet nu "${bewaard.klant.naam}"`);
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('maar bewaren verandert hem natuurlijk wél', async () => {
+    /**
+     * De tegenhanger bij de test hierboven. Een kopie die zó los staat dat
+     * bewaren niet meer aankomt, is erger dan het probleem: dan ben je elke
+     * wijziging kwijt die je wél wilde vastleggen.
+     */
+    const { pagina, fouten } = await metOffertes('offerte', [COMPLEET]);
+    await pagina.click('#wb-bewaard .wb-open-offerte');
+    await pagina.waitForTimeout(400);
+    await pagina.fill('#wb-naam', 'Sanne Jansen-Bakker');
+    await pagina.locator('#wb-naam').blur();
+    await pagina.click('#wb-bewaar');
+    await pagina.waitForTimeout(600);
+    const na = await pagina.evaluate(() =>
+      JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}').offertes);
+    assert.equal(na.length, 1, `er staan nu ${na.length} offertes in de lijst`);
+    assert.equal(na[0].klant.naam, 'Sanne Jansen-Bakker', 'het bewaren is niet aangekomen');
+    assert.equal(na[0].nummer, '2026-011', 'het offertenummer is veranderd');
+    assert.equal(na[0].auto.kenteken, '92DJHG');
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('een complete offerte komt ongewijzigd op het scherm', async () => {
+    /* Tegenhanger: het lege onderstel mag niet over je eigen gegevens heen. */
+    const { pagina } = await metOffertes('offerte', [COMPLEET]);
+    await pagina.click('#wb-bewaard .wb-open-offerte');
+    await pagina.waitForTimeout(500);
+    const uit = await opScherm(pagina);
+    assert.equal(uit.naam, 'Sanne Jansen');
+    assert.equal(uit.kenteken, '92DJHG');
+    assert.equal(uit.totaal, '€ 605,00');
+    await pagina.close();
+  });
+});
