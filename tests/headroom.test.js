@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import {
   euro, naarCent, getalOfNiets, regelPrijs, totalen, marge, offertenummer, datumNl, geldigTot,
   stuklijst, soortenIn, aanbetaling, eindafrekening, kortingNaarExcl, factuurnummer,
-  STANDAARD_INSTELLINGEN, SOORTEN, BTW_PCT, btwVan, datumVeld,
+  STANDAARD_INSTELLINGEN, SOORTEN, BTW_PCT, btwVan, datumVeld, toebehorenVan,
 } from '../src/lib/headroom/rekenen.js';
 import { nieuwPdf, naarPdfTekens, breedteVan, breekAf, A4 } from '../src/lib/headroom/pdf.js';
 import { ONDERGRENS } from '../src/lib/headroom/opmaak.js';
@@ -4084,5 +4084,209 @@ describe('het agendabestand', () => {
       datum: '2026-10-25', tijd: '14:00', duurMinuten: 45,
     });
     assert.deepEqual(keur(ics), []);
+  });
+});
+
+/**
+ * DE REKENSOM, GETOETST MET TWINTIGDUIZEND WILLEKEURIGE OFFERTES.
+ *
+ * De tests hierboven rekenen elk één geval na. Deze gooit er willekeurige
+ * offertes in — van nul tot negen regels, met en zonder vaste prijs, met
+ * kortingen in euro's en in procenten, bij 0, 9 en 21 procent btw — en kijkt
+ * alleen of de regels die altijd moeten gelden ook altijd gelden. Dat vindt
+ * randgevallen die je met de hand niet bedenkt.
+ *
+ * De helft van de rondes krijgt expres rommel mee: tekst waar een bedrag
+ * hoort, null, een vakje, een min. Zo komt het namelijk echt uit een
+ * teruggezette reservekopie of een bestand dat met de hand is aangepast.
+ * Alles gaat eerst door JSON heen en weer, precies zoals de opslag het ook
+ * doet — dan kan er geen Infinity of NaN in zitten, want die overleven JSON
+ * niet, en meet je geen fouten die nooit kunnen gebeuren.
+ *
+ * Wat deze proef vond toen hij voor het eerst draaide:
+ *
+ *   toebehoren: "ja"        de rekensom gooide `.reduce is not a function`
+ *   vastExclCent: "abc"     de regel werd NaN, en euro() maakt daar € 0,00
+ *                           van — dus een gratis regel op de offerte
+ *
+ * Eén ding toetst hij met opzet niet: bedragen in de orde van tien miljard
+ * euro. Dan loopt de centenrekening buiten het bereik waarin JavaScript nog
+ * met hele getallen werkt. Dat is geen fout om op te lossen maar een grens
+ * om te kennen; een offerte van een werkplaats komt er niet in de buurt.
+ */
+describe('de rekensom met willekeurige offertes', () => {
+  /* Een eigen dobbelsteen met een vast zaad: valt er iets om, dan valt het
+     morgen op precies dezelfde manier om. */
+  function dobbel(zaad) {
+    let n = zaad;
+    const rnd = () => { n = (n * 1103515245 + 12345) % 2147483648; return n / 2147483648; };
+    const tussen = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    return { rnd, tussen, kies: (l) => l[tussen(0, l.length - 1)] };
+  }
+
+  /* Waarden die uit een bestand kunnen komen. Geen Infinity of NaN: die
+     overleven JSON niet. */
+  const ROMMEL = [undefined, null, '', 'abc', '12,50', '  ', -1, -2500, '1e3', true, false, {}, [], 0.5];
+
+  test('de bedragen kloppen in zichzelf en bij elkaar op', () => {
+    const { rnd, tussen, kies } = dobbel(20261207);
+    const fouten = [];
+    const meld = (wat, extra) => { if (fouten.length < 5) fouten.push(`${wat} — ${JSON.stringify(extra)}`); };
+
+    for (let i = 0; i < 20000; i += 1) {
+      const rommelig = i % 2 === 1;
+      const misschien = (gewoon) => (rommelig && rnd() < 0.35 ? kies(ROMMEL) : gewoon);
+      const inst = {
+        ...STANDAARD_INSTELLINGEN,
+        btwPct: kies([21, 21, 21, 9, 0]),
+        uurtariefCent: tussen(0, 15000),
+        margePct: tussen(0, 200),
+      };
+      const regels = JSON.parse(JSON.stringify(
+        Array.from({ length: tussen(0, 9) }, () => ({
+          id: `r${tussen(1, 9999)}`,
+          omschrijving: 'Iets',
+          aantal: misschien(kies([1, 1, 1, 2, 3, 4, 7, 12])),
+          inkoopCent: misschien(tussen(0, 250000)),
+          uren: misschien(kies([0, 0, 0.5, 1, 1.5, 2, 3.25, 8])),
+          margePct: rnd() < 0.4 ? misschien(tussen(0, 300)) : undefined,
+          vastExclCent: rnd() < 0.3 ? misschien(tussen(0, 400000)) : undefined,
+          toebehoren: rommelig && rnd() < 0.2 ? kies(ROMMEL)
+            : Array.from({ length: tussen(0, 3) }, () => ({
+              inkoopCent: misschien(tussen(0, 20000)), aantal: misschien(tussen(1, 4)),
+            })),
+        }))
+      ));
+      const zakelijk = rnd() < 0.3;
+      const t0 = totalen(regels, inst, 0);
+      const kortingTekst = kies(['', '', '10%', '100%', '5', '50,00', '1000000', '0', '-20', '33,33%']);
+      const korting = kortingNaarExcl(kortingTekst, t0.exclCent, zakelijk, btwVan(inst));
+      const t = totalen(regels, inst, korting);
+      const pct = kies([0, 1, 30, 50, 99, 100, 33.33]);
+      const a = aanbetaling(regels, inst, pct, korting);
+      const e = eindafrekening(regels, inst, korting, a.inclCent);
+      const wat = { ronde: i, btwPct: inst.btwPct, kortingTekst, pct, regels: regels.length };
+
+      const stukken = [
+        ['totaal', t.exclCent, t.btwCent, t.inclCent],
+        ['aanbetaling', a.exclCent, a.btwCent, a.inclCent],
+        ['eindfactuur', e.teBetalenExclCent, e.teBetalenBtwCent, e.teBetalenInclCent],
+        ['al betaald', e.reedsBetaaldExclCent, e.reedsBetaaldBtwCent, e.reedsBetaaldInclCent],
+      ];
+      for (const [naam, excl, btw, incl] of stukken) {
+        if (excl + btw !== incl) meld(`${naam}: ${excl} + ${btw} is niet ${incl}`, wat);
+        if (excl < 0 || btw < 0 || incl < 0) meld(`${naam} is negatief`, wat);
+        if (![excl, btw, incl].every(Number.isSafeInteger)) meld(`${naam} is geen heel aantal centen`, wat);
+      }
+      /* Aanbetaling plus eindfactuur is precies het totaal, tot de cent. */
+      if (a.inclCent + e.teBetalenInclCent !== t.inclCent) meld('aanbetaling + eindfactuur is niet het totaal', wat);
+      if (a.exclCent + e.teBetalenExclCent !== t.exclCent) meld('zonder btw klopt de optelling niet', wat);
+      if (a.btwCent + e.teBetalenBtwCent !== t.btwCent) meld('de btw klopt niet op', wat);
+      if (a.restInclCent !== e.teBetalenInclCent) meld('het restant is niet de eindfactuur', wat);
+      /* 0% vraagt niets, 100% vraagt alles, alles betaald laat niets over. */
+      if (aanbetaling(regels, inst, 0, korting).inclCent !== 0) meld('0% aanbetaling vraagt toch geld', wat);
+      if (aanbetaling(regels, inst, 100, korting).inclCent !== t.inclCent) meld('100% aanbetaling is niet het totaal', wat);
+      const alles = eindafrekening(regels, inst, korting, t.inclCent);
+      if (alles.teBetalenInclCent !== 0 || alles.teBetalenExclCent !== 0 || alles.teBetalenBtwCent !== 0) {
+        meld('alles betaald en er blijft toch iets staan', wat);
+      }
+      /* De regels bij elkaar, min de korting, is het totaal. */
+      const som = regels.reduce((x, r) => x + regelPrijs(r, inst).exclCent, 0);
+      if (som - Math.min(som, korting) !== t.exclCent) meld('regels min korting is niet het totaal', wat);
+    }
+    assert.deepEqual(fouten, [], `\n${fouten.join('\n')}`);
+  });
+});
+
+/**
+ * TOEBEHOREN DIE GEEN LIJST ZIJN.
+ *
+ * `(regel.toebehoren || []).reduce(...)` vangt alleen null en undefined op.
+ * Staat er een stuk tekst, een vakje of een getal, dan gooit het
+ * `.reduce is not a function` en valt de hele rekensom om. Gemeten in de app
+ * met één bewaarde offerte waarvan de regel `toebehoren: "ja"` heeft: in de
+ * lijst stond "Eerder bewaard (1):" en daaronder niets.
+ *
+ * Een ingelezen prijslijst is met de hand gemaakt, en
+ * `"toebehoren": "ringen en kabels"` is precies wat iemand erin typt.
+ */
+describe('toebehoren die geen lijst zijn', () => {
+  test('alles wat geen lijst is telt als geen toebehoren', () => {
+    for (const waarde of ['ja', 'ringen en kabels', {}, 3, true, null, undefined, '']) {
+      assert.deepEqual(toebehorenVan({ toebehoren: waarde }), [],
+        `${JSON.stringify(waarde)} levert geen lege lijst op`);
+    }
+    assert.deepEqual(toebehorenVan(null), []);
+    assert.deepEqual(toebehorenVan(undefined), []);
+  });
+
+  test('en binnen de lijst tellen alleen de echte vakjes mee', () => {
+    const lijst = [{ inkoopCent: 100, aantal: 1 }, 'kabel', null, 7, ['nee'], { inkoopCent: 200, aantal: 2 }];
+    assert.equal(toebehorenVan({ toebehoren: lijst }).length, 2);
+  });
+
+  test('een echte lijst blijft gewoon staan en telt mee in de prijs', () => {
+    /* Tegenhanger: zou alles als leeg gelden, dan verdwijnen de ringen en
+       kabels uit je inkoop en lijkt je marge hoger dan hij is. */
+    const regel = {
+      id: 'r1', aantal: 1, inkoopCent: 20000, uren: 0,
+      toebehoren: [{ inkoopCent: 5000, aantal: 2 }],
+    };
+    assert.equal(toebehorenVan(regel).length, 1);
+    const metToebehoren = regelPrijs(regel, { ...STANDAARD_INSTELLINGEN, margePct: 0 });
+    const zonder = regelPrijs({ ...regel, toebehoren: [] }, { ...STANDAARD_INSTELLINGEN, margePct: 0 });
+    assert.equal(metToebehoren.exclCent - zonder.exclCent, 10000, 'de toebehoren tellen niet mee');
+  });
+
+  test('de rekensom valt er niet over om', () => {
+    for (const waarde of ['ja', {}, 3, true]) {
+      const regels = [{ id: 'r1', aantal: 1, vastExclCent: 50000, toebehoren: waarde }];
+      assert.doesNotThrow(() => totalen(regels, STANDAARD_INSTELLINGEN, 0),
+        `${JSON.stringify(waarde)} laat de rekensom omvallen`);
+      assert.equal(totalen(regels, STANDAARD_INSTELLINGEN, 0).exclCent, 50000);
+    }
+  });
+});
+
+/**
+ * EEN VASTE PRIJS DIE GEEN GETAL IS.
+ *
+ * Dit was de enige lezing in regelPrijs() zonder vangnet: `Math.max(0,
+ * Math.round(Number(regel.vastExclCent)))`. Number() geeft NaN, Math.max(0,
+ * NaN) is óók NaN, en euro() maakt daar € 0,00 van. Je ziet dus geen
+ * foutmelding maar een regel die gratis is, en die gaat zo de deur uit.
+ * Nagerekend met een regel van € 200 inkoop en 2 uur:
+ *
+ *   vastExclCent    regel        totaal van de offerte
+ *   50000           € 500,00     € 605,00
+ *   "abc"           € 0,00       € 0,00
+ *   "1095,00"       € 0,00       € 0,00
+ *   null            € 470,00     € 568,70   (gewoon uitgerekend, 60% marge)
+ *
+ * Zo'n waarde komt niet uit de app zelf — die stuurt altijd centen — maar
+ * wel uit een teruggezette reservekopie of een bestand dat met de hand is
+ * aangepast.
+ */
+describe('een vaste prijs die geen getal is', () => {
+  const INST = { ...STANDAARD_INSTELLINGEN, margePct: 100, uurtariefCent: 7500, btwPct: 21 };
+  const regel = (vast) => ({ id: 'r1', aantal: 1, inkoopCent: 20000, uren: 2, vastExclCent: vast, toebehoren: [] });
+
+  test('onleesbaar betekent: gewoon uitrekenen, niet nul', () => {
+    const uitgerekend = regelPrijs(regel(null), INST).exclCent;
+    /* € 200 inkoop met 100% marge is € 400, plus 2 uur à € 75 is € 550. */
+    assert.equal(uitgerekend, 55000, 'de gewone rekensom klopt niet meer');
+    for (const vast of ['abc', '', '   ', true, {}, [], 'geen prijs']) {
+      assert.equal(regelPrijs(regel(vast), INST).exclCent, uitgerekend,
+        `${JSON.stringify(vast)} levert iets anders op dan de gewone rekensom`);
+    }
+  });
+
+  test('een echte vaste prijs overrulet de rekensom nog steeds', () => {
+    /* Tegenhanger: zou alles als "onleesbaar" gelden, dan is elke vaste
+       prijs op elke offerte opeens weg. */
+    assert.equal(regelPrijs(regel(50000), INST).exclCent, 50000);
+    assert.equal(regelPrijs(regel('50000'), INST).exclCent, 50000);
+    assert.equal(regelPrijs(regel(0), INST).exclCent, 0, 'een vaste prijs van nul is een keuze');
+    assert.equal(regelPrijs(regel(-500), INST).exclCent, 0, 'een min wordt nul, niet negatief');
   });
 });

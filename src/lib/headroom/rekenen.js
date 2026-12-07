@@ -125,6 +125,36 @@ export function getalOfNiets(invoer) {
 }
 
 /**
+ * DE TOEBEHOREN VAN EEN REGEL, ALTIJD ALS LIJST.
+ *
+ * Hier stond overal `(regel.toebehoren || []).reduce(...)`, en dat vangt
+ * alleen `null` en `undefined` op. Staat er iets anders — een stuk tekst, een
+ * vakje, een getal — dan gooit `.reduce is not a function`, en daar valt de
+ * hele rekensom over om.
+ *
+ * Dat is geen verzonnen geval. Een ingelezen prijslijst is met de hand
+ * gemaakt, en `"toebehoren": "ringen en kabels"` is precies wat iemand erin
+ * typt. Nagemeten: zo'n waarde komt ongewijzigd in de catalogus terecht. En
+ * in een bewaarde offerte uit een reservekopie net zo goed. Gemeten in de
+ * app, met één bewaarde offerte waarvan de regel `toebehoren: "ja"` heeft:
+ *
+ *   in de lijst stond "Eerder bewaard (1):" en daaronder niets
+ *
+ * Je offerte is dus van het scherm verdwenen terwijl hij gewoon in de opslag
+ * staat. JSON kan geen Infinity of NaN dragen, dus die hoeven we hier niet
+ * te vangen; tekst, vakjes en getallen wél.
+ *
+ * Binnen de lijst kijken we ook nog: een los getal tussen de toebehoren
+ * heeft geen inkoopprijs en geen aantal, en hoort er dus niet in mee te
+ * tellen.
+ */
+export function toebehorenVan(regel) {
+  const lijst = regel?.toebehoren;
+  if (!Array.isArray(lijst)) return [];
+  return lijst.filter((stuk) => stuk && typeof stuk === 'object' && !Array.isArray(stuk));
+}
+
+/**
  * Euro als tekst → centen. Slikt wat iemand op een telefoon intypt:
  * "1.234,56", "1234.56", "€ 89,-" en "89" leveren allemaal het juiste getal.
  * Staat er niets leesbaars, dan is het 0 — bij een bedrag mag dat.
@@ -243,7 +273,7 @@ export function regelPrijs(regel, inst = STANDAARD_INSTELLINGEN) {
    * Op de werkbon staan ze wél allemaal apart — daar moet elk kabeltje
    * kloppen, want daar werk je mee.
    */
-  const toebehorenCent = (regel.toebehoren || []).reduce(
+  const toebehorenCent = toebehorenVan(regel).reduce(
     (som, t) => som + Math.max(0, Math.round(Number(t.inkoopCent) || 0)) * Math.max(1, Math.round(Number(t.aantal) || 1)),
     0
   );
@@ -258,11 +288,37 @@ export function regelPrijs(regel, inst = STANDAARD_INSTELLINGEN) {
   const onderdeelCent = Math.round(inkoopCent * (1 + margePct / 100));
   const arbeidCent = Math.round(uren * uurtariefCent);
 
-  /* Een vaste prijs overrulet de rekensom, maar de inkoop blijft wél staan:
-     anders lijkt een pakket in het marge-overzicht gratis ingekocht. */
-  const perStukExcl = regel.vastExclCent != null
-    ? Math.max(0, Math.round(Number(regel.vastExclCent)))
-    : onderdeelCent + arbeidCent;
+  /**
+   * EEN VASTE PRIJS OVERRULET DE REKENSOM.
+   *
+   * De inkoop blijft wél staan, anders lijkt een pakket in het
+   * marge-overzicht gratis ingekocht.
+   *
+   * Hier stond `regel.vastExclCent != null ? Math.max(0, Math.round(Number(
+   * regel.vastExclCent))) : ...`, en dat is de enige lezing in deze functie
+   * zonder vangnet. Staat er iets wat geen getal is, dan geeft Number() NaN,
+   * en Math.max(0, NaN) is óók NaN. euro() maakt daar € 0,00 van, dus je ziet
+   * geen foutmelding — je ziet een regel die gratis is. Nagerekend met een
+   * regel van € 200 inkoop en 2 uur:
+   *
+   *   vastExclCent    regel        totaal van de offerte
+   *   50000           € 500,00     € 605,00
+   *   "abc"           € 0,00       € 0,00
+   *   "1095,00"       € 0,00       € 0,00
+   *   null            € 470,00     € 568,70   (gewoon uitgerekend)
+   *
+   * Zo'n waarde komt niet uit de app zelf — die stuurt altijd centen — maar
+   * wel uit een teruggezette reservekopie of een bestand dat met de hand is
+   * aangepast. En dan gaat er een offerte de deur uit met een regel van nul
+   * euro erop.
+   *
+   * Is de vaste prijs niet te lezen, dan rekenen we de regel gewoon uit. Dat
+   * geeft een bedrag dat mogelijk niet klopt; nul is gegarandeerd fout.
+   */
+  const vast = getalOfNiets(regel.vastExclCent);
+  const perStukExcl = vast === null
+    ? onderdeelCent + arbeidCent
+    : Math.max(0, Math.round(vast));
 
   const exclCent = perStukExcl * aantal;
   const btwCent = Math.round((exclCent * btwPct) / 100);
@@ -400,7 +456,7 @@ export function stuklijst(regels = []) {
       aantal,
       hoofd: true,
     });
-    for (const toebehoren of regel.toebehoren || []) {
+    for (const toebehoren of toebehorenVan(regel)) {
       uit.push({
         omschrijving: toebehoren.omschrijving || 'Onbenoemd artikel',
         artikelnummer: toebehoren.artikelnummer || '',

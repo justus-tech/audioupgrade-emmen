@@ -969,7 +969,8 @@ import { APP } from '../data/app.js';
   import { BRAND } from '../data/brand.js';
   import { APP, TABBLADEN } from '../data/app.js';
   import {
-    SOORTEN, STANDAARD_INSTELLINGEN, euro, naarCent, getalOfNiets, regelPrijs, totalen, marge,
+    SOORTEN, STANDAARD_INSTELLINGEN, euro, naarCent, getalOfNiets, toebehorenVan,
+    regelPrijs, totalen, marge,
     offertenummer, geldigTot, stuklijst, aanbetaling, eindafrekening,
     factuurnummer, kortingNaarExcl, datumNl, datumVeld, soortenIn,
   } from '../lib/headroom/rekenen.js';
@@ -2765,7 +2766,7 @@ import { APP } from '../data/app.js';
         $('#wb-o-merk').value = onderdeel.merk || '';
         $('#wb-o-artikelnummer').value = onderdeel.artikelnummer || '';
         $('#wb-o-leverancier').value = onderdeel.leverancier || '';
-        toebehorenNu = (onderdeel.toebehoren || []).map((t) => ({ ...t }));
+        toebehorenNu = toebehorenVan(onderdeel).map((t) => ({ ...t }));
         tekenToebehoren();
         $('#wb-o-inkoop').value = (onderdeel.inkoopCent / 100).toFixed(2).replace('.', ',');
         $('#wb-o-marge').value = onderdeel.margePct ?? '';
@@ -2886,7 +2887,7 @@ import { APP } from '../data/app.js';
   function toonVoorbeeld() {
     const onderdeel = leesOnderdeelFormulier();
     const prijs = regelPrijs(onderdeel, staat.instellingen);
-    const stukken = onderdeel.toebehoren.length;
+    const stukken = toebehorenVan(onderdeel).length;
     $('#wb-o-voorbeeld').innerHTML = onderdeel.inkoopCent || onderdeel.uren || stukken
       ? `<span>De klant betaalt</span><strong>${euro(prijs.inclCent)}</strong>
          <em>incl. btw · marge ${euro(prijs.exclCent - prijs.kostprijsCent)}` +
@@ -3264,14 +3265,15 @@ import { APP } from '../data/app.js';
 
     /* Wat er verplicht bij hoort telt mee in de inkoop, dus dat gaat langs
        dezelfde controle. */
-    if (Array.isArray(rauw.toebehoren)) {
-      onderdeel.toebehoren = rauw.toebehoren.map((t) => {
-        const uit = nagekekenOnderdeel(t);
-        if (uit.gelezen) gelezen = true;
-        if (uit.zonderPrijs) zonderPrijs = true;
-        return uit.onderdeel;
-      });
-    }
+    /* Altijd een lijst neerzetten, ook als er iets anders stond. Zonder deze
+       regel kwam `"toebehoren": "ringen en kabels"` ongewijzigd in de
+       catalogus terecht, en viel de rekensom daar later over om. */
+    onderdeel.toebehoren = toebehorenVan(rauw).map((t) => {
+      const uit = nagekekenOnderdeel(t);
+      if (uit.gelezen) gelezen = true;
+      if (uit.zonderPrijs) zonderPrijs = true;
+      return uit.onderdeel;
+    });
 
     return { onderdeel, gelezen, zonderPrijs };
   }

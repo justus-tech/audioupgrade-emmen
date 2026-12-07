@@ -6203,3 +6203,83 @@ describe('een bewaarde offerte openen', alsGebouwd, () => {
     await pagina.close();
   });
 });
+
+/**
+ * EEN BEWAARDE OFFERTE MET EEN VELD VAN DE VERKEERDE SOORT.
+ *
+ * Gevonden met twintigduizend willekeurige offertes door de rekensom (zie
+ * headroom.test.js). Twee velden konden de app omver duwen zodra er iets in
+ * stond wat geen getal of lijst is — zoals uit een teruggezette reservekopie
+ * of een met de hand aangepast bestand komt:
+ *
+ *   toebehoren: "ja"      `.reduce is not a function`; in de app stond er
+ *                         "Eerder bewaard (1):" en daaronder niets
+ *   vastExclCent: "abc"   de regel werd NaN, en euro() maakt daar € 0,00 van
+ *                         — dus een gratis regel op een offerte die weggaat
+ *
+ * Het eerste is zichtbaar stuk, het tweede juist niet: je ziet een nette
+ * offerte waar een regel gratis op staat.
+ */
+describe('een bewaarde offerte met een veld van de verkeerde soort', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  async function metRegel(regel) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=offerte`);
+    await pagina.evaluate((r) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify({
+        offertes: [{
+          id: 'o1', nummer: '2026-010', status: 'verstuurd', datum: '2026-11-20T00:00:00.000Z',
+          klant: { naam: 'Mark de Vries' },
+          auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX' },
+          regels: [r],
+        }],
+      }));
+    }, regel);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(450);
+    const lijst = await pagina.evaluate(() =>
+      (document.querySelector('#wb-bewaard')?.textContent || '').replace(/\s+/g, ' ').trim());
+    return { pagina, fouten, lijst };
+  }
+
+  test('toebehoren die geen lijst is laat je offerte niet verdwijnen', async () => {
+    for (const waarde of ['ja', {}, 3]) {
+      const uit = await metRegel({
+        id: 'r1', omschrijving: 'Composet', aantal: 1, vastExclCent: 50000, toebehoren: waarde,
+      });
+      assert.deepEqual(uit.fouten, [], `${JSON.stringify(waarde)}: ${uit.fouten.join(' | ')}`);
+      assert.match(uit.lijst, /2026-010/, `je offerte staat niet in de lijst: "${uit.lijst}"`);
+      assert.match(uit.lijst, /Mark de Vries/);
+      await uit.pagina.close();
+    }
+  });
+
+  test('een vaste prijs die geen getal is maakt de regel niet gratis', async () => {
+    const uit = await metRegel({
+      id: 'r1', omschrijving: 'Composet', aantal: 1,
+      inkoopCent: 20000, uren: 2, vastExclCent: 'abc', toebehoren: [],
+    });
+    assert.deepEqual(uit.fouten, []);
+    assert.doesNotMatch(uit.lijst, /€ 0,00/, `er staat een gratis offerte in de lijst: "${uit.lijst}"`);
+    await uit.pagina.close();
+  });
+
+  test('en een gewone offerte staat er gewoon met het juiste bedrag', async () => {
+    /* Tegenhanger: het bedrag mag niet veranderd zijn door al dit vangnet. */
+    const uit = await metRegel({
+      id: 'r1', omschrijving: 'Composet', aantal: 1, vastExclCent: 50000,
+      toebehoren: [{ inkoopCent: 2500, aantal: 2 }],
+    });
+    assert.deepEqual(uit.fouten, []);
+    assert.match(uit.lijst, /€ 605,00/, `er staat: "${uit.lijst}"`);
+    await uit.pagina.close();
+  });
+});
