@@ -42,7 +42,9 @@ import {
   luistersessieItems, whatsappBericht, googleLinkLuistersessie,
 } from '../src/lib/headroom/luistersessie.js';
 import { SITE, ADRES } from '../src/data/site.js';
-import { kaalNummer } from '../src/lib/headroom/klanten.js';
+import { kaalNummer, klantenUit } from '../src/lib/headroom/klanten.js';
+import { herroepingPdf, herroepingBestandsnaam, hoortErBij } from '../src/lib/headroom/herroeping.js';
+import { planUitOfferte, bouwPlan, bedradingHtml } from '../src/lib/headroom/bedrading.js';
 import { autoNaam } from '../src/lib/headroom/autos.js';
 import {
   RAPPORT_SOORTEN, ACCU_METINGEN, KORTE_PUNTEN, NAZORG_TIPS, MEETKOP,
@@ -4288,5 +4290,155 @@ describe('een vaste prijs die geen getal is', () => {
     assert.equal(regelPrijs(regel('50000'), INST).exclCent, 50000);
     assert.equal(regelPrijs(regel(0), INST).exclCent, 0, 'een vaste prijs van nul is een keuze');
     assert.equal(regelPrijs(regel(-500), INST).exclCent, 0, 'een min wordt nul, niet negatief');
+  });
+});
+
+/**
+ * ELK DOCUMENT MOET TE MAKEN ZIJN VAN ELKE OFFERTE DIE ECHT KAN BESTAAN.
+ *
+ * Losse tests kijken naar één document met één offerte. Deze gooit er
+ * driehonderd willekeurige offertes in en maakt er álles van: de offerte, de
+ * drie soorten facturen, de werkbon, het modelformulier voor herroeping, het
+ * kwartaalrapport, het bedradingsplan, de agendabestanden, de stuklijst en de
+ * werkinstructie. Er mag niets omvallen, en er moet een bruikbare pdf
+ * uitkomen: begint met %PDF, eindigt op %%EOF, minstens één bladzijde.
+ *
+ * WAT HIER WEL EN NIET IN GAAT
+ * De velden zijn van de juiste soort — lijsten zijn lijsten, bedragen zijn
+ * getallen — maar de wáárden staan aan de randen: leeg, vierhonderd tekens
+ * lang, nul euro, een miljoen, een min, een datum op 29 februari, een tijd
+ * van "7:5", twintig stuks van hetzelfde, vijfhonderd uur werk.
+ *
+ * Dat is met opzet. Rommel van de verkeerde soort komt niet tot hier: laden()
+ * gooit er bij het inlezen alles uit wat geen vak of geen lijst is, en zet
+ * een kapotte regellijst terug op leeg. Een proef die zulke rommel toch door
+ * deze functies duwt, meet fouten die in de app nooit kunnen gebeuren — en
+ * dan ga je iets repareren wat niet stuk is.
+ *
+ * De dobbelsteen heeft een vast zaad: valt er iets om, dan valt het morgen op
+ * precies dezelfde manier om.
+ */
+describe('alle documenten van willekeurige offertes', () => {
+  const TEKSTEN = ['', 'Mark de Vries', 'Jürgen Müller-Oosterbroek', 'x'.repeat(400),
+    'MOSCONI-PICO-6-8-DSP-ACHTKANAALS-PROCESSOR-MET-BLUETOOTH', '   ', '<script>&"\'', 'é—°€'];
+  const DATUMS = ['', '2026-11-20T00:00:00.000Z', '2026-01-01T00:00:00.000Z',
+    '2026-12-31T23:59:59.000Z', '1999-02-28T00:00:00.000Z', '2026-03-29T01:30:00.000Z', 'geen datum'];
+  const DAGEN = ['', '2026-12-20', '2026-02-29', '2027-01-01', '2026-10-25', 'geen dag'];
+  const TIJDEN = ['09:00', '', '00:00', '23:59', '7:5', 'abc'];
+  const BEDRAGEN = [0, 1, 99, 100000, 999999999, -5000];
+  const UREN = [0, 0.25, 1, 8, 40, 500, -2];
+  const SOORTEN_WERK = ['dsp', 'speakers-voor', 'speakers-achter', 'subwoofer',
+    'versterker', 'demping', 'kabels', 'overig', 'carplay'];
+
+  const INST = {
+    ...STANDAARD_INSTELLINGEN,
+    bedrijf: 'Audio Upgrade Emmen', iban: 'NL91 KNAB 0417 1643 00',
+    kvk: '96356723', btwNummer: 'NL005205204B66',
+  };
+  const VANDAAG = new Date('2026-12-08T12:00:00.000Z');
+
+  test('er komt altijd een bruikbaar document uit', () => {
+    let zaad = 20261208;
+    const rnd = () => { zaad = (zaad * 1103515245 + 12345) % 2147483648; return zaad / 2147483648; };
+    const tussen = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    const kies = (l) => l[tussen(0, l.length - 1)];
+
+    const fouten = new Map();
+    const meld = (waar, boodschap, offerte) => {
+      const sleutel = `${waar}: ${boodschap}`.slice(0, 120);
+      if (!fouten.has(sleutel)) fouten.set(sleutel, JSON.stringify(offerte).slice(0, 260));
+    };
+    const keurPdf = (naam, bytes, offerte) => {
+      const rauw = Buffer.from(bytes).toString('latin1');
+      if (!rauw.startsWith('%PDF-')) meld(naam, 'begint niet met %PDF-', offerte);
+      if (!rauw.trimEnd().endsWith('%%EOF')) meld(naam, 'eindigt niet op %%EOF', offerte);
+      if (!/\/Type\s*\/Page[^s]/.test(rauw)) meld(naam, 'geen enkele bladzijde', offerte);
+      if (bytes.length < 800) meld(naam, `maar ${bytes.length} bytes`, offerte);
+    };
+
+    const maakOfferte = () => ({
+      id: `o${tussen(1, 999)}`,
+      nummer: kies(['2026-001', `2026-${String(tussen(1, 999)).padStart(3, '0')}`, '']),
+      status: kies(['concept', 'verstuurd', 'aanbetaald', 'gefactureerd', 'betaald']),
+      datum: kies(DATUMS), geldigTot: kies(DATUMS),
+      zakelijk: rnd() < 0.3,
+      opAfstand: rnd() < 0.7, startDirect: rnd() < 0.2, alleenWerk: rnd() < 0.2,
+      voorwaardenBijlage: rnd() < 0.8,
+      inbouwdatum: kies(DAGEN), inbouwtijd: kies(TIJDEN), besteld: rnd() < 0.5,
+      opmerking: kies(TEKSTEN), afgevinkt: [],
+      kortingExclCent: kies(BEDRAGEN),
+      klant: {
+        naam: kies(TEKSTEN), bedrijf: kies(TEKSTEN),
+        telefoon: kies(['', '0612345678', '+49 171 1234567']),
+        email: kies(['', 'mark@example.nl', `${'x'.repeat(80)}@example.nl`]),
+        adres: kies(TEKSTEN), postcode: kies(['', '7811 AA']), plaats: kies(TEKSTEN),
+      },
+      auto: {
+        merk: kies(TEKSTEN), model: kies(TEKSTEN),
+        kenteken: kies(['', 'XX99XX', '12-ABC-3', 'XXXXXXXXXXXX']),
+        bouwjaar: kies(['', '2018', '1899']),
+      },
+      regels: Array.from({ length: tussen(0, 9) }, () => ({
+        id: `r${tussen(1, 9999)}`,
+        omschrijving: kies(TEKSTEN), toelichting: kies(TEKSTEN),
+        soort: kies(SOORTEN_WERK), aantal: tussen(1, 20),
+        inkoopCent: kies(BEDRAGEN), uren: kies(UREN),
+        margePct: rnd() < 0.4 ? kies([0, 60, 300, -10]) : undefined,
+        vastExclCent: rnd() < 0.3 ? kies(BEDRAGEN) : undefined,
+        toebehoren: Array.from({ length: tussen(0, 3) }, () => ({
+          omschrijving: kies(TEKSTEN), inkoopCent: kies(BEDRAGEN), aantal: tussen(1, 5),
+        })),
+        vermogen: tussen(0, 2000), impedantie: kies([1, 2, 4, 8]), spoelen: kies([1, 2]),
+      })),
+      facturen: Array.from({ length: tussen(0, 2) }, (x, i) => ({
+        nummer: `2026-F00${i + 1}`, soort: kies(['aanbetaling', 'eind']),
+        inclCent: kies(BEDRAGEN), datum: kies(DATUMS),
+      })),
+    });
+
+    for (let i = 0; i < 300; i += 1) {
+      /* Door JSON heen, want zo komt een offerte ook echt uit de opslag. */
+      const offerte = JSON.parse(JSON.stringify(maakOfferte()));
+      const soortFactuur = kies(['aanbetaling', 'eind', 'volledig']);
+      const stappen = [
+        ['offertePdf', () => keurPdf('offertePdf', offertePdf(offerte, INST).naarBytes(), offerte)],
+        ['pdfBestandsnaam', () => pdfBestandsnaam(offerte)],
+        ['factuurPdf', () => keurPdf('factuurPdf', factuurPdf(offerte, INST, {
+          soort: soortFactuur, nummer: '2026-F001', datum: VANDAAG, percentage: 30,
+        }).naarBytes(), offerte)],
+        ['factuurBestandsnaam', () => factuurBestandsnaam('2026-F001', offerte)],
+        ['werkbonPdf', () => keurPdf('werkbonPdf', werkbonPdf(offerte, null, []).naarBytes(), offerte)],
+        ['werkbonBestandsnaam', () => werkbonBestandsnaam(offerte)],
+        ['hoortErBij', () => hoortErBij(offerte)],
+        ['herroepingPdf', () => keurPdf('herroepingPdf', herroepingPdf(offerte).naarBytes(), offerte)],
+        ['herroepingBestandsnaam', () => herroepingBestandsnaam(offerte)],
+        ['stuklijst', () => stuklijst(offerte.regels, INST)],
+        ['totalen', () => totalen(offerte.regels, INST, offerte.kortingExclCent)],
+        ['stappenlijst', () => stappenlijst(soortenIn(offerte.regels), {}, [])],
+        ['voorbereiding', () => voorbereidingMetWaarom(offerte)],
+        ['klantenUit', () => klantenUit([offerte], INST)],
+        ['rapportPdf', () => {
+          const r = rapport([offerte], INST, periodes(VANDAAG)[0]);
+          keurPdf('rapportPdf', rapportPdf(r, INST, VANDAAG).naarBytes(), offerte);
+          rapportBestandsnaam(r);
+        }],
+        ['agenda', () => {
+          for (const item of agenda([offerte], INST, [], VANDAAG)) {
+            icsVoorKlus(item, { voorbereiding: voorbereidingMetWaarom(offerte) });
+            googleLinksVoorKlus(item, { voorbereiding: voorbereidingMetWaarom(offerte) });
+            icsBestandsnaam(item);
+          }
+        }],
+        ['bedradingsplan', () => {
+          const plan = planUitOfferte(offerte);
+          bedradingHtml(bouwPlan(plan, { auto: offerte.auto }), plan, offerte);
+        }],
+      ];
+      for (const [naam, doen] of stappen) {
+        try { doen(); } catch (err) { meld(naam, `gooit "${err.message}"`, offerte); }
+      }
+    }
+    assert.deepEqual([...fouten].map(([k, v]) => `${k}\n      ${v}`), [],
+      `\n${[...fouten].map(([k, v]) => `${k}\n      ${v}`).join('\n')}`);
   });
 });
