@@ -173,7 +173,7 @@ export default [
         a: 'Omdat je hoog zit en je speakers laag in de deur. Met tijdcorrectie laten we de signalen samenvallen op jouw stoel.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Zie ik er iets van als ik de klep opendoe?',
         a: 'Nee. Doe je de klep open, dan zie je geen verschil: de compacte subwoofer zit onder een stoel of in de reservewielbak.',
       },
     ],
@@ -299,7 +299,7 @@ export default [
         a: 'De Akoestische Basis, € 995 all-in. Bij de Crossland doet de demping het meeste werk: die haalt het rammelen uit het harde kunststof, en de speakers voorin brengen het beeld terug naar voren.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'In een auto van dit formaat is elke liter er een. Kost dit ruimte?',
         a: 'Nee. Juist in een auto van dit formaat is bagageruimte kostbaar, dus die laten we heel. De subwoofer is compact en gaat onder een stoel of in de reservewielbak.',
       },
     ],

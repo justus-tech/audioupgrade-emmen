@@ -129,8 +129,8 @@ export default [
         a: 'De bagageruimte van een Evoque is klein en de daklijn loopt af, waardoor lage tonen zich daar minder goed opbouwen. Een compacte subwoofer onder de stoel zit dichter bij je en geeft in deze carrosserie een strakker resultaat.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
-        a: 'Nee. Wij werken met compacte subwoofers die onder de stoel verdwijnen. De laadvloer blijft vlak en volledig bruikbaar.',
+        q: 'De bagageruimte is al niet groot. Gaat daar iets vanaf?',
+        a: 'Nee. De subwoofer gaat onder een stoel, juist omdat de bagageruimte van de Evoque te klein is om lage tonen goed in op te bouwen. Je laadvloer blijft vlak en volledig bruikbaar.',
       },
       {
         q: 'Hoe lang staat mijn auto bij jullie?',

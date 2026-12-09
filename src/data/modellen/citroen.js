@@ -131,8 +131,8 @@ export default [
         a: 'Met een tweede afstemming die de hele auto bedient wel. Die kun je zelf kiezen naast de scherpe afstemming voor de bestuurdersstoel.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
-        a: 'Nee. Wij werken met compacte subwoofers die onder de stoel verdwijnen.',
+        q: 'Ik gebruik de kofferbak van de Picasso volop. Kost dit ruimte?',
+        a: 'Nee. De subwoofer is compact en gaat onder een stoel, dus de kofferruimte blijft zoals hij is — ook bij de Grand met de derde zitrij omhoog.',
       },
     ],
   },

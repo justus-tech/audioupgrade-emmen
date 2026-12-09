@@ -47,8 +47,8 @@ export default [
         a: 'Waarschijnlijk niet. Dat is meestal de achterklep die meetrilt. Het klinkt als bas maar het is resonantie, en het maskeert de echte lage tonen.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
-        a: 'Nee. Wij gebruiken compacte subwoofers die onder de stoel of in de reservewielbak verdwijnen. Je laadvloer blijft vlak.',
+        q: 'Kan ik de Qashqai straks nog net zo volladen?',
+        a: 'Ja. Een compacte subwoofer verdwijnt onder een stoel of in de reservewielbak, dus de laadvloer blijft vlak. De achterklep dempen we wel: dat meetrillen is precies de dreun zonder toon die je nu hoort.',
       },
     ],
   },
@@ -173,8 +173,8 @@ export default [
         a: 'Dat is een bijzonder systeem en daar gaan wij zorgvuldig mee om. Meestal laten we die hoofdsteunspeakers zitten en pakken we de deuren en de afstemming aan. Meld het vooraf.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
-        a: 'Nee. Wij werken met compacte subwoofers die onder de stoel verdwijnen.',
+        q: 'De Juke is achterin al klein. Waar moet een subwoofer dan heen?',
+        a: 'Onder een stoel. Onder dat lage dak is achterin weinig ruimte, dus daar halen we niets weg en blijft je kofferbak helemaal vrij.',
       },
     ],
   },

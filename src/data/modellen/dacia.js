@@ -89,7 +89,7 @@ export default [
         a: 'Juist niet. Omdat er af fabriek weinig in zit, is het verschil hier groter dan bij een auto die al een fatsoenlijk systeem heeft.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Een Duster koop je om er dingen in te leggen. Blijft dat zo?',
         a: 'Nee. Een Duster koop je om er dingen in te kunnen leggen, dus die ruimte blijft. De compacte subwoofer past onder een stoel of in de reservewielbak.',
       },
     ],

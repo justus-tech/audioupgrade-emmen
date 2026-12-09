@@ -333,7 +333,7 @@ export default [
         a: 'Ja. Met een tweede afstemming die de hele auto bedient klinkt het overal netjes, iets minder scherp vooraan. Je kunt zelf wisselen.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Waar laten jullie de subwoofer als mijn kofferbak vol moet kunnen?',
         a: 'Nee. In een Touran is de kofferruimte het halve verkoopargument, dus die blijft zoals hij is. We kijken eerst waar bij jouw indeling de ruimte echt zit en zetten daar een compacte subwoofer — onder een stoel of in de reservewielbak.',
       },
       {
@@ -379,7 +379,7 @@ export default [
         a: 'Veel hard kunststof per kubieke meter cabine. Met de juiste speakerkeuze en DSP-afstemming haal je dat eruit zonder dat het dof wordt.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'De T-Cross is achterin al krap. Kan daar nog iets bij?',
         a: 'Nee. De T-Cross is achterin al niet de ruimste, dus daar halen we niets weg: de subwoofer is compact en verdwijnt onder een stoel of in de reservewielbak.',
       },
     ],

@@ -131,7 +131,7 @@ export default [
         a: 'Ja, gerichter. Bose geeft je meer speakers en meer vermogen, maar laat de deuren ongedempt. Wij voegen dan demping en DSP-controle toe in plaats van alles te vervangen.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Blijft mijn verschuifbare achterbank gewoon werken?',
         a: 'Nee. Heeft jouw Captur een verschuifbare achterbank, dan blijft die gewoon werken: de compacte subwoofer gaat onder een stoel of in de reservewielbak.',
       },
     ],

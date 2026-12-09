@@ -380,8 +380,8 @@ export default [
         a: 'Ja. De aflopende daklijn geeft minder volume achterin, dus plaatsen wij de subwoofer daar liever vooraan, onder een stoel. Meld het vooraf, dan houden we er rekening mee.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
-        a: 'Nee. Wij gebruiken compacte subwoofers die onder de stoel of in de reservewielbak verdwijnen. Je laadvloer blijft vlak.',
+        q: 'Blijft de laadvloer vlak?',
+        a: 'Ja. De subwoofer die wij kiezen is compact genoeg voor onder een stoel of in de reservewielbak, dus je laadt de Q3 straks precies zoals nu. De grote bagageklep dempen we wel: die gaat op lage tonen meetrillen, en dat hoor je als dreun in plaats van als bas.',
       },
     ],
   },

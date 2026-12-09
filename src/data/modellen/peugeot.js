@@ -131,7 +131,7 @@ export default [
         a: 'Ja, volledig. Alles wat wij doen zit achter het dashboard en in de deuren.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Zit er onder de laadvloer ruimte, of gaat het ten koste van de kofferbak?',
         a: 'Nee. We kijken eerst wat er onder de laadvloer zit en of daar plek is; verder gaat een compacte subwoofer onder een stoel of in de reservewielbak.',
       },
     ],
@@ -215,7 +215,7 @@ export default [
         a: 'Ja, volledig. Alles wat wij doen zit achter het dashboard en in de deuren.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Merk ik achterin iets van de inbouw?',
         a: 'Nee. In de 3008 is achterin ruimte genoeg om een compacte subwoofer kwijt te raken zonder dat je er iets van merkt, onder een stoel of in de reservewielbak.',
       },
     ],

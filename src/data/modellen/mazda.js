@@ -132,7 +132,7 @@ export default [
         a: 'Ja. Alles wat wij doen zit achter het dashboard en in de deuren. De draaiknop en het scherm blijven origineel.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Hoeveel ruimte kost een subwoofer in een CX-3?',
         a: 'Nee. We kiezen de subwoofer op de ruimte die er is en niet andersom: een compact model onder een stoel of in de reservewielbak, en je laadvloer blijft zoals hij was.',
       },
     ],

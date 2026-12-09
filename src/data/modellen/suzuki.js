@@ -131,7 +131,7 @@ export default [
         a: 'De Akoestische Basis, € 995 all-in. Het lichte plaatwerk van de Vitara is hier de hoofdzaak: zodra dat stilligt draagt de bas in plaats van dat hij rammelt, en de speakers voorin tillen het beeld omhoog.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Waar komt de subwoofer bij een Vitara te zitten?',
         a: 'Nee. Je kofferbak blijft onaangeroerd. De compacte subwoofer verdwijnt onder een stoel of in de reservewielbak; bij de Vitara is dat laatste meestal de makkelijkste plek.',
       },
     ],
@@ -215,7 +215,7 @@ export default [
         a: 'De Akoestische Basis, € 995 all-in. In de SX4 begint het bij de deuren: het lichte blik stilleggen en er speakers in zetten die het beeld op ooghoogte brengen. Het rolgeluid dat over de stemmen heen zit gaat er meteen mee omlaag.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Verandert er iets aan wat ik kan inladen?',
         a: 'Nee. Wat je inlaadt verandert niet: de subwoofer is compact en gaat uit het zicht onder een stoel of in de reservewielbak.',
       },
     ],

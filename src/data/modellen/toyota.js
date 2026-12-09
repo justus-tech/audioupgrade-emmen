@@ -257,8 +257,8 @@ export default [
         a: 'Ja. Zonder motorgeluid hoor je het rolgeluid duidelijker, dus demping levert extra veel op.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
-        a: 'Nee. Wij werken met compacte subwoofers die onder de stoel verdwijnen.',
+        q: 'Waar gaat de subwoofer naartoe?',
+        a: 'Onder een stoel. Bij de C-HR is dat ook de beste plek: achterin is er door de aflopende daklijn weinig ruimte, en zo blijft je kofferbak helemaal vrij.',
       },
     ],
   },

@@ -89,7 +89,7 @@ export default [
         a: 'Verwaarloosbaar. Een audiosysteem verbruikt bij normaal luisteren een fractie van wat de aandrijving vraagt. Het effect valt weg tegen buitentemperatuur en rijstijl.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Zit de accu achterin niet in de weg?',
         a: 'Nee. Bij de Niro kijken we eerst waar de accu en de kabels achterin lopen, en zetten de compacte subwoofer daar waar hij niemand in de weg zit — onder een stoel of in de reservewielbak.',
       },
     ],
@@ -131,7 +131,7 @@ export default [
         a: 'Ja, gerichter. JBL geeft je meer speakers en meer vermogen, maar laat de deuren en de klep ongedempt. Wij voegen dan demping en DSP-controle toe.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Kan ik de laadvloer nog gebruiken zoals ik gewend ben?',
         a: 'Nee. De laadvloer blijft vlak; we gebruiken juist de ruimte eronder. Een compacte subwoofer past onder een stoel of in de reservewielbak.',
       },
     ],

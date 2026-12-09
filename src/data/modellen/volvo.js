@@ -88,8 +88,8 @@ export default [
         a: 'Ja, in je voordeel. Zonder motorgeluid hoor je elke verbetering duidelijker, maar valt het rolgeluid ook meer op. Demping levert bij een elektrische XC40 dus extra veel op.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
-        a: 'Nee. Wij gebruiken compacte subwoofers die onder de stoel of in de reservewielbak verdwijnen. Je laadvloer blijft vlak.',
+        q: 'Moet ik ruimte inleveren voor een subwoofer?',
+        a: 'Nee. Een compacte subwoofer gaat onder een stoel of in de reservewielbak, dus de bak achterin blijft zoals hij is. De achterklep is het grootste losse paneel van de XC40; die dempen we wel, want daar zit het meedreunen.',
       },
     ],
   },

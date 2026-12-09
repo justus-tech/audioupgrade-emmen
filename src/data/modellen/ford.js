@@ -172,7 +172,7 @@ export default [
         a: 'Ja, gerichter. Je hebt dan een betere speakerset, maar nog steeds ongedempte deuren en klep. Wij voegen demping en DSP-controle toe in plaats van te vervangen.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Houdt de Kuga zijn hele kofferruimte?',
         a: 'Nee. De Kuga houdt zijn hele kofferruimte. De subwoofer die wij gebruiken is compact genoeg voor onder een stoel of in de reservewielbak.',
       },
     ],
@@ -214,7 +214,7 @@ export default [
         a: 'Ja, gerichter. Je hebt dan een betere speakerset, maar nog steeds ongedempte deuren en klep. Wij voegen demping en DSP-controle toe.',
       },
       {
-        q: 'Verlies ik bagageruimte?',
+        q: 'Blijft de diepe bak achterin bruikbaar?',
         a: 'Nee. Wij gebruiken compacte subwoofers die onder de stoel verdwijnen; de diepe bak achterin blijft volledig bruikbaar.',
       },
     ],
