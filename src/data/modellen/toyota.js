@@ -215,8 +215,8 @@ export default [
         a: 'Ja, gerichter. JBL geeft meer speakers en vermogen, maar laat de deuren en klep ongedempt. Wij voegen dan demping en DSP-controle toe.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nee. Wij gebruiken compacte subwoofers die in de reservewielbak of onder een stoel verdwijnen.',
+        q: 'Past er een subwoofer in zonder dat de kofferbak kleiner wordt?',
+        a: 'Ja. Een compacte subwoofer gaat in de reservewielbak of onder een stoel, dus je laadruimte blijft zoals hij is. De achterklep en de panelen van de bagageruimte dempen we wel; die resoneren nu hoorbaar mee.',
       },
     ],
   },

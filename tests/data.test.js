@@ -606,12 +606,13 @@ describe('sjabloontekst op de modelpagina\'s', () => {
    *
    * Alleen omlaag bijstellen. Stand: 648 op 19 oktober, 636 op 24 oktober,
    * 608 op 25 oktober, 599 op 26 oktober, 585 op 28 oktober, 572 op
-   * 29 oktober, 557 op 30 oktober, 552 op 31 oktober, 524 op 9 december.
-   * De probleemteksten gingen het eerst, want die staan bovenaan de pagina
-   * en zijn het meest zichtbaar; daarna de vragen, want dat bleek met 278
-   * plaatsingen de grootste hoop te zijn.
+   * 29 oktober, 557 op 30 oktober, 552 op 31 oktober, 524 op 9 december,
+   * 488 op 10 december. De probleemteksten gingen het eerst, want die staan
+   * bovenaan de pagina en zijn het meest zichtbaar; daarna de vragen, want
+   * dat bleek met 278 plaatsingen de grootste hoop te zijn. Die worden per
+   * pagina toegesneden op het antwoord dat eronder staat.
    */
-  const PLAATSINGEN = 524;
+  const PLAATSINGEN = 488;
 
   test('er komt geen sjabloontekst bij', () => {
     const dubbel = dubbeleTeksten();

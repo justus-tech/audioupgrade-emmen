@@ -257,7 +257,7 @@ export default [
         a: 'De hoge, vlakke panelen die meetrillen. Het klinkt als bas maar het is resonantie, en het maskeert de echte lage tonen.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Wat pakt de galm in de Meriva aan?',
         a: 'De Akoestische Basis, € 995 all-in. In de Meriva zit de winst vooral in de demping — die hoge panelen galmen mee — en in speakers die niet dichtknijpen zodra je opendraait.',
       },
     ],
@@ -295,7 +295,7 @@ export default [
         a: 'Omdat je hoog zit en je speakers laag in de deur. Met tijdcorrectie laten we de signalen samenvallen op jouw stoel.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Waar zit bij de Crossland de meeste winst?',
         a: 'De Akoestische Basis, € 995 all-in. Bij de Crossland doet de demping het meeste werk: die haalt het rammelen uit het harde kunststof, en de speakers voorin brengen het beeld terug naar voren.',
       },
       {

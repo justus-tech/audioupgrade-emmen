@@ -89,7 +89,7 @@ export default [
         a: 'Ja. Alles wat wij doen zit achter het dashboard en in de deuren.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Beginnen jullie bij de speakers of bij de isolatie?',
         a: 'Bij deze auto isolatie, en daarna pas speakers. Zolang de weg luider is dan de muziek, hoor je van betere speakers maar de helft.',
       },
     ],

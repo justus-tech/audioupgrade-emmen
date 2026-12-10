@@ -45,8 +45,8 @@ export default [
         a: 'Ja, gerichter. Meridian geeft je goede componenten en meer vermogen, maar laat de deuren en de klep ongedempt en stemt af op een gemiddelde bestuurder. Wij voegen dan demping en DSP-controle toe.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nauwelijks. Wij bouwen de subwoofer in de zijwand, afgewerkt in dezelfde stoffering. De vloer blijft vlak en volledig bruikbaar.',
+        q: "Waar komt zo'n subwoofer te zitten?",
+        a: 'In de zijwand van de bagageruimte, afgewerkt in dezelfde stoffering. Je ziet er niets van en je laadt er niets minder om: de vloer blijft vlak en volledig bruikbaar.',
       },
       {
         q: 'Blijven de terreinsystemen werken?',
@@ -223,8 +223,8 @@ export default [
         a: 'Beter dan nu, maar wees realistisch: wie ver achter de voorste speakers zit hoort nooit hetzelfde als de bestuurder. Met een aparte afstemming komen we een heel eind.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nee. Wij gebruiken compacte subwoofers die onder de stoel of in de zijwand verdwijnen. De vloer blijft vlak.',
+        q: 'Blijft de vloer achterin vlak?',
+        a: 'Ja. Een compacte subwoofer gaat onder een stoel of in de zijwand, dus de vloer blijft vlak. Die rechte, hoge panelen dempen we in dezelfde beurt; daar komt de holle nagalm vandaan die je nu hoort.',
       },
     ],
   },

@@ -169,7 +169,7 @@ export default [
         a: 'Goede kans van wel. Kia levert het op veel uitvoeringen standaard mee. Stuur een foto van je dashboard, dan zeggen we het je binnen 24 uur.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Waar zit bij een Rio de grootste winst?',
         a: 'De Akoestische Basis, € 995 all-in. Daar zit precies wat de Rio mist: vermogen op de voorspeakers zodat hij niet meer dichtknijpt, een echte tweeter zodat stemmen op ooghoogte komen, en gedempte deuren zodat de bas in de cabine blijft in plaats van in het paneel.',
       },
       {
@@ -296,7 +296,7 @@ export default [
         a: 'De hoge, vlakke panelen die meetrillen. Het klinkt als bas maar het is resonantie.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Mijn Venga galmt en stemmen klinken dof. Wat helpt daar het best tegen?',
         a: 'De Akoestische Basis, € 995 all-in. Die pakt de twee grootste klachten van de Venga tegelijk: de demping legt de holle nagalm van die rechte panelen stil, en de nieuwe speakers met tweeter halen stemmen uit de dofheid.',
       },
       {

@@ -254,8 +254,8 @@ export default [
         a: 'Ja, maar het is een keuze. Een afstemming op alleen de bestuurdersstoel geeft de scherpste focus; een afstemming voor de hele auto klinkt overal goed maar iets minder precies vooraan. Met een DSP kunnen we allebei opslaan.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nauwelijks. Wij bouwen de subwoofer bij voorkeur in de zijwand van de bagageruimte, afgewerkt in dezelfde stoffering. De vloer blijft vlak en volledig bruikbaar.',
+        q: 'Hoeveel ruimte kost dat achterin?',
+        a: "Nauwelijks iets. De subwoofer verdwijnt in de zijwand van de bagageruimte, afgewerkt in dezelfde stoffering, en de vloer blijft vlak. De panelen eromheen dempen we in dezelfde beurt; over zo'n fors oppervlak scheelt dat het meest.",
       },
       {
         q: 'Hoe lang staat zo\'n auto bij jullie?',
@@ -380,8 +380,8 @@ export default [
         a: 'Ja. Bij een B-klasse zitten de achterste passagiers dicht genoeg bij de voorste speakers om er goed van mee te profiteren. Wil je het echt overal gelijk, dan leggen we een tweede afstemming vast die de hele auto bedient.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nee. Wij werken met compacte subwoofers die onder de stoel of in de reservewielbak verdwijnen. Je vloer blijft vlak.',
+        q: 'De B-klasse is juist om zijn ruimte gekocht. Gaat daar iets vanaf?',
+        a: 'Nee. Een compacte subwoofer gaat onder een stoel of in de reservewielbak, dus je vloer blijft vlak en je stapt in en uit zoals je gewend bent. De achterklep dempen we wel: die doet nu mee zodra er echte bas bij komt.',
       },
       {
         q: 'Hoe lang duurt de inbouw?',

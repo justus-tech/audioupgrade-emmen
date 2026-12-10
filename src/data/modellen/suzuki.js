@@ -127,7 +127,7 @@ export default [
         a: 'Omdat er weinig massa in het plaatwerk zit. Dat is goed voor het verbruik maar slecht voor geluid. Demping voegt die massa toe op de plekken waar het meetrilt.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Mijn Vitara rammelt mee op bas. Waar begin ik?',
         a: 'De Akoestische Basis, € 995 all-in. Het lichte plaatwerk van de Vitara is hier de hoofdzaak: zodra dat stilligt draagt de bas in plaats van dat hij rammelt, en de speakers voorin tillen het beeld omhoog.',
       },
       {
@@ -169,7 +169,7 @@ export default [
         a: 'De rechte, vlakke panelen die meetrillen. Het klinkt als bas maar het is resonantie, en het maskeert de echte lage tonen.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Het plaatwerk van de Ignis trilt mee. Wat is daar het beste aan te doen?',
         a: 'De Akoestische Basis, € 995 all-in. Bij de Ignis is het plaatwerk zo licht dat het op elke basnoot meetrilt; demping legt dat stil, en het rolgeluid op de snelweg zakt er mee weg.',
       },
       {
@@ -211,7 +211,7 @@ export default [
         a: 'Omdat er weinig massa in het plaatwerk zit. Demping voegt die massa toe op precies de plekken waar het meetrilt.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Waar begin je bij een SX4?',
         a: 'De Akoestische Basis, € 995 all-in. In de SX4 begint het bij de deuren: het lichte blik stilleggen en er speakers in zetten die het beeld op ooghoogte brengen. Het rolgeluid dat over de stemmen heen zit gaat er meteen mee omlaag.',
       },
       {

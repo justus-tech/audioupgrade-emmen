@@ -130,8 +130,8 @@ export default [
         a: 'Demping en een eigen afstemming. De speakerset laten we dan meestal zitten; de winst zit in het temmen van deuren en klep.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nauwelijks. Wij bouwen de subwoofer in de zijwand, afgewerkt in dezelfde stoffering.',
+        q: 'Kan ik de Kodiaq straks nog net zo volladen?',
+        a: 'Ja. De subwoofer bouwen we in de zijwand, afgewerkt in dezelfde stoffering, dus de laadvloer blijft vlak — ook met de derde zitrij omhoog.',
       },
     ],
   },
@@ -172,7 +172,7 @@ export default [
         a: 'Ja. Zonder motorgeluid valt het rolgeluid extra op, dus demping levert bij de elektrische versie nog meer op.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Welke ingreep hoor je het sterkst terug?',
         a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener.',
       },
     ],
@@ -214,8 +214,8 @@ export default [
         a: 'Demping en een eigen afstemming. De speakerset laten we dan meestal zitten; de winst zit in het temmen van deuren en klep.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nee. Wij werken met compacte subwoofers die in de reservewielbak of onder een stoel verdwijnen.',
+        q: 'Gaat dit ten koste van mijn kofferbak?',
+        a: 'Nee. Een compacte subwoofer gaat in de reservewielbak of onder een stoel. De grote achterklep dempen we wel: dat dreunen op elke basnoot is precies wat we willen wegnemen.',
       },
     ],
   },

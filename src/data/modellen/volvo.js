@@ -126,8 +126,8 @@ export default [
         a: 'Dan heb je een uitstekend vertrekpunt en is vervangen zelden verstandig. De winst zit bij jou in demping en in een afstemming op jouw stoel. Wij zijn eerlijk als we vinden dat de winst het werk niet waard is.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nauwelijks. Wij bouwen de subwoofer bij voorkeur in de zijwand, afgewerkt in dezelfde stoffering. De vloer blijft vlak en volledig bruikbaar.',
+        q: 'Waar laten jullie de subwoofer in een XC60?',
+        a: 'In de zijwand van de bagageruimte, afgewerkt in dezelfde stoffering. De vloer blijft vlak en volledig bruikbaar, en de panelen die nu meeresoneren worden in dezelfde beurt gedempt.',
       },
       {
         q: 'Hoe lang staat mijn auto bij jullie?',

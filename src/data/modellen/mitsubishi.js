@@ -46,8 +46,8 @@ export default [
         a: 'Verwaarloosbaar. Bij normaal luisteren verbruikt het een fractie van wat de aandrijving vraagt.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nee. Wij werken met compacte subwoofers die onder de stoel of in de zijwand verdwijnen.',
+        q: 'Komt er een grote kist in mijn kofferbak?',
+        a: 'Nee. Een compacte subwoofer verdwijnt onder een stoel of in de zijwand, dus je laadruimte blijft zoals hij is. De achterklep en de panelen van de bagageruimte dempen we wel — bij de PHEV hoor je die het duidelijkst, omdat er geen motor overheen komt.',
       },
     ],
   },

@@ -341,8 +341,8 @@ export default [
         a: 'Demping en een eigen afstemming. De componenten zijn dan goed; de winst zit in het temmen van deuren en klep.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nauwelijks. Wij bouwen de subwoofer in de zijwand, afgewerkt in dezelfde stoffering.',
+        q: 'Met zeven stoelen blijft er weinig over. Kost dit ook nog ruimte?',
+        a: 'Nauwelijks. De subwoofer bouwen we in de zijwand, afgewerkt in dezelfde stoffering, dus met de derde zitrij omhoog laad je precies zoals nu.',
       },
     ],
   },

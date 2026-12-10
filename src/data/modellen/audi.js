@@ -460,8 +460,8 @@ export default [
         a: 'Beter dan nu, maar wees realistisch: wie ver achter de voorste speakers zit hoort nooit hetzelfde als de bestuurder. Met een aparte afstemming en waar nodig extra speakers achterin komen we een heel eind.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nauwelijks. Wij bouwen de subwoofer bij voorkeur in de zijwand van de bagageruimte, afgewerkt in dezelfde stoffering. De vloer blijft vlak.',
+        q: 'Ik gebruik de derde zitrij. Blijft er dan nog bagageruimte over?',
+        a: 'Ja. De subwoofer bouwen we in de zijwand van de bagageruimte, afgewerkt in dezelfde stoffering, dus de vloer blijft vlak en je laadt met de derde rij omhoog precies zoals nu. Die zijpanelen dempen we meteen mee, want daar zit het meedreunen.',
       },
       {
         q: 'Hoe lang staat zo\'n auto bij jullie?',

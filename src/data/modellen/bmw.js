@@ -549,8 +549,8 @@ export default [
         a: 'Demping en een afstemming op jouw stoel. De componenten zijn dan uitstekend en die laten we zitten. De winst zit in het temmen van de deuren en de klep, en in een afstemming die niet voor elke X5 hetzelfde is.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nauwelijks. Wij bouwen de subwoofer bij voorkeur in de zijwand van de bagageruimte, afgewerkt in dezelfde stoffering. De vloer blijft vlak en volledig bruikbaar.',
+        q: 'Moet ik laadruimte inleveren voor een subwoofer?',
+        a: 'Nauwelijks. Hij gaat in de zijwand van de bagageruimte, afgewerkt in dezelfde stoffering; de vloer blijft vlak en volledig bruikbaar. De zijpanelen en de grote achterklep dempen we daarbij, want die resoneren nu hoorbaar mee.',
       },
     ],
   },

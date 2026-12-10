@@ -131,7 +131,7 @@ export default [
         a: 'Ja. Zonder motorgeluid valt het rolgeluid extra op, dus demping levert bij de elektrische versie nog meer op.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: "Wat is bij zo'n kleine auto de beste eerste stap?",
         a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener, en dat stilleggen kost geen extra vermogen.',
       },
     ],

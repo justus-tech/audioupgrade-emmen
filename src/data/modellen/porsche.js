@@ -84,8 +84,8 @@ export default [
         a: 'Ja, gerichter. BOSE geeft je meer speakers en meer vermogen, maar laat de deuren en de klep ongedempt en stemt af op een gemiddelde bestuurder. Wij voegen dan demping en DSP-controle toe in plaats van alles te vervangen.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nauwelijks. Wij bouwen de subwoofer bij voorkeur in de zijwand, afgewerkt in dezelfde stoffering. De vloer blijft vlak en volledig bruikbaar.',
+        q: 'Blijft de bagageruimte van de Cayenne volledig bruikbaar?',
+        a: 'Ja. De subwoofer gaat bij voorkeur in de zijwand, afgewerkt in dezelfde stoffering, en de vloer blijft vlak. Diezelfde zijpanelen en de achterklep dempen we meteen, want die resoneren nu hoorbaar mee.',
       },
       {
         q: 'Ik heb de Coupé-uitvoering. Maakt dat verschil?',

@@ -48,8 +48,8 @@ export default [
         a: 'Juist niet. Een kleine cabine vraagt weinig vermogen voor hetzelfde niveau en je zit dicht bij de speakers. Een goed opgezette i10 klinkt met gemak beter dan een grote auto met fabrieksaudio.',
       },
       {
-        q: 'Wat levert het meest op?',
-        a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener, en dat stilleggen kost geen extra vermogen.',
+        q: 'Wat kan ik het beste als eerste doen?',
+        a: 'De deuren dempen. Het blik is hier zo licht dat het op elke basnoot meegaat; stilleggen kost geen extra vermogen en je hoort het meteen.',
       },
     ],
   },
@@ -128,7 +128,7 @@ export default [
         a: 'Goede kans van wel. Hyundai levert het op veel uitvoeringen standaard mee. Stuur een foto van je dashboard, dan zeggen we het je binnen 24 uur, en als je het al hebt, zeggen we dat gewoon.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Mijn i20 knijpt dicht zodra ik opendraai. Wat lost dat op?',
         a: 'De Akoestische Basis, € 995 all-in. De i20 knijpt dicht zodra je opendraait en mist een echte tweeter; met vermogen, een tweeter en gedempte deuren is dat in één keer verholpen.',
       },
       {
@@ -174,8 +174,8 @@ export default [
         a: 'Demping en een eigen afstemming. De componenten zijn dan bovengemiddeld; de winst zit in het temmen van de deuren en de klep.',
       },
       {
-        q: 'Verlies ik laadruimte?',
-        a: 'Nee. Wij werken met compacte subwoofers die in de reservewielbak of onder een stoel verdwijnen.',
+        q: 'Wat gebeurt er met de reservewielbak?',
+        a: 'Daar past meestal precies een compacte subwoofer, en anders gaat hij onder een stoel. Je laadvloer blijft vlak. De achterklep, die nu als een trommelvel meedreunt, dempen we in dezelfde beurt.',
       },
     ],
   },

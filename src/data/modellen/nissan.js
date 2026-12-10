@@ -127,7 +127,7 @@ export default [
         a: 'De hoge, vlakke panelen die meetrillen. Het klinkt als bas maar het is resonantie.',
       },
       {
-        q: 'Wat levert het meest op?',
+        q: 'Wat helpt het meest tegen de galm en het rolgeluid?',
         a: 'De Akoestische Basis, € 995 all-in. In de Note helpt de demping dubbel: de holle nagalm verdwijnt én je houdt minder rolgeluid over, zodat de muziek niet meer tegen de snelweg hoeft op te boksen.',
       },
       {
