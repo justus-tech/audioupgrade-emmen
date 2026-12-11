@@ -198,6 +198,63 @@ export const tijdenKort = (woorden) => {
 export const TIJDEN_KORT = tijdenKort({ totEnMet: 't/m', tot: 'tot' });
 
 /**
+ * ==========================================================================
+ * DE FEESTDAGEN
+ * ==========================================================================
+ * Dagen waarop de tijden afwijken van de lijst hierboven. Ze staan ook in het
+ * Google-profiel (onder "Speciale openingstijden") en moeten daar precies
+ * gelijk aan zijn: zie de uitleg bij OPENINGSTIJDEN.
+ *
+ * Tot december 2026 stonden ze alleen in Google. Wie op de site keek, las
+ * dan dat je op eerste kerstdag gewoon open was, en op kerstavond tot acht
+ * uur. Op 11 december 2026 gaf Justus akkoord om ze ook hier te zetten.
+ *
+ * Ze verdwijnen vanzelf zodra de dag voorbij is, op twee manieren: de bouw
+ * laat voorbije dagen weg (komendeFeestdagen), en op de contactpagina haalt
+ * een klein script ze weg bij de bezoeker, voor het geval de site een paar
+ * dagen niet opnieuw gebouwd is. Er hoeft dus in januari niets opgeruimd te
+ * worden. Komt er een nieuw jaar, zet de nieuwe dagen dan hier.
+ *
+ *   datum     jjjj-mm-dd
+ *   naam      zoals mensen het zeggen
+ *   open/dicht  of gesloten: true
+ */
+export const FEESTDAGEN = [
+  { datum: '2026-12-24', naam: 'Kerstavond', open: '09:00', dicht: '17:30' },
+  { datum: '2026-12-25', naam: 'Eerste kerstdag', gesloten: true },
+  { datum: '2026-12-26', naam: 'Tweede kerstdag', gesloten: true },
+  { datum: '2026-12-31', naam: 'Oudejaarsdag', open: '09:00', dicht: '14:00' },
+  { datum: '2027-01-01', naam: 'Nieuwjaarsdag', gesloten: true },
+];
+
+/**
+ * De datum van vandaag in Emmen, als jjjj-mm-dd. De site wordt gebouwd op
+ * een server die op Engelse tijd staat; zonder deze omrekening zou een bouw
+ * net na middernacht de dag van gisteren nog meetellen.
+ */
+export const vandaagInEmmen = (nu = new Date()) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam' }).format(nu);
+
+/** De feestdagen die vandaag of later vallen. Voorbije dagen tonen we niet. */
+export const komendeFeestdagen = (nu = new Date()) => {
+  const vandaag = vandaagInEmmen(nu);
+  return FEESTDAGEN.filter((f) => f.datum >= vandaag);
+};
+
+const KORTE_DAGEN = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+const MAANDNAMEN = [
+  'januari', 'februari', 'maart', 'april', 'mei', 'juni',
+  'juli', 'augustus', 'september', 'oktober', 'november', 'december',
+];
+
+/** '2026-12-24' → 'do 24 december'. Rekent in UTC, zodat de dag nooit verschuift. */
+export const feestdagDatum = (datum) => {
+  const [j, m, d] = datum.split('-').map(Number);
+  const dag = new Date(Date.UTC(j, m - 1, d)).getUTCDay();
+  return `${KORTE_DAGEN[dag]} ${d} ${MAANDNAMEN[m - 1]}`;
+};
+
+/**
  * DE VIER AUDIOPAKKETTEN, IN OPLOPENDE PRIJS.
  *
  * Dit is de rij die de bezoeker vergelijkt. Alleen pakketten die over

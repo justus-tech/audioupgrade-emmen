@@ -1,11 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
-import { SITE, ADRES, openingsblokken } from '../data/site.js';
+import { SITE, ADRES, openingsblokken, komendeFeestdagen, feestdagDatum } from '../data/site.js';
 import { whatsappLink, berichtOverAuto } from '../lib/whatsapp.js';
 
 const q = encodeURIComponent(SITE.mapsQuery);
 const kaartUrl = `https://www.google.com/maps?q=${q}&output=embed`;
 const routeUrl = `https://www.google.com/maps/search/?api=1&query=${q}`;
+const feestdagen = komendeFeestdagen();
 ---
 <Base
   title="Contact & route | Audio Upgrade Emmen"
@@ -73,6 +74,27 @@ const routeUrl = `https://www.google.com/maps/search/?api=1&query=${q}`;
             </div>
           ))}
         </dl>
+
+        {/* Dagen met andere tijden. Zelfde lijst als in het Google-profiel;
+            zie FEESTDAGEN in site.js. Voorbije dagen haalt het script onderaan
+            weg, en als ze allemaal voorbij zijn het hele blok. */}
+        {feestdagen.length > 0 && (
+          <div class="feestdagen" id="feestdagen">
+            <h3>Rond de feestdagen</h3>
+            <dl>
+              {feestdagen.map((f) => (
+                <div class="tijd-regel" data-datum={f.datum}>
+                  <dt>
+                    {f.naam}
+                    <span class="fd-datum">{feestdagDatum(f.datum)}</span>
+                  </dt>
+                  <dd>{f.gesloten ? 'Gesloten' : `${f.open} – ${f.dicht}`}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+
         <p class="tijden-noot">
           Je auto brengen of ophalen gaat op afspraak, zodat je nooit voor een
           dichte deur staat en we de tijd voor jouw auto vrijhouden. App je
@@ -99,6 +121,17 @@ const routeUrl = `https://www.google.com/maps/search/?api=1&query=${q}`;
 </Base>
 
 <script>
+  /* Voorbije feestdagen weghalen. De bouw doet dat ook, maar de site wordt
+     niet elke dag opnieuw gebouwd. Datum in Emmen, niet die van de server. */
+  const vandaag = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam' }).format(new Date());
+  const feestdagen = document.getElementById('feestdagen');
+  if (feestdagen) {
+    for (const regel of feestdagen.querySelectorAll('[data-datum]')) {
+      if (regel.dataset.datum < vandaag) regel.remove();
+    }
+    if (!feestdagen.querySelector('[data-datum]')) feestdagen.remove();
+  }
+
   const vak = document.getElementById('kaart');
   const knop = document.getElementById('kaart-knop');
   if (vak && knop) {
@@ -142,6 +175,21 @@ const routeUrl = `https://www.google.com/maps/search/?api=1&query=${q}`;
     white-space: nowrap;
   }
   .tijden-noot { margin-top: 1.4em; font-size: .88rem; color: var(--text-dim); }
+
+  /* De feestdagen: zelfde lijstje, met de datum klein onder de naam. Zo
+     lees je eerst welke dag het is ("Eerste kerstdag") en pas dan de datum,
+     en past de regel ook op een telefoon. */
+  .feestdagen { margin-top: 2em; }
+  .feestdagen h3 { margin-bottom: .8em; }
+  .feestdagen dl { margin: 0; }
+  .feestdagen dt { color: var(--text); }
+  .fd-datum {
+    display: block;
+    margin-top: .2em;
+    font-size: .82rem;
+    color: var(--text-dim);
+  }
+  .feestdagen dd { align-self: center; }
 
   .kaart {
     position: relative;

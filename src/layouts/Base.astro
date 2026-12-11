@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { SITE, PACKAGES, SCHEMA_SOORT, SOCIALS, openingsblokken } from '../data/site.js';
+import { SITE, PACKAGES, SCHEMA_SOORT, SOCIALS, openingsblokken, komendeFeestdagen } from '../data/site.js';
 import { BRAND, LICHT, cssThema } from '../data/brand.js';
 import Logo from '../components/Logo.astro';
 import Socials from '../components/Socials.astro';
@@ -295,6 +295,21 @@ const anderetalen = inMeerTalen
         opens: b.open,
         closes: b.dicht,
       })),
+    /**
+     * De feestdagen, machineleesbaar. Zelfde tijden als in het Google-profiel
+     * en op de contactpagina; zie FEESTDAGEN in site.js. Elke regel geldt
+     * alleen op die ene dag (validFrom = validThrough). Een dag dicht schrijf
+     * je volgens Google als open en dicht om 00:00.
+     */
+    ...(komendeFeestdagen().length && {
+      specialOpeningHoursSpecification: komendeFeestdagen().map((f) => ({
+        '@type': 'OpeningHoursSpecification',
+        validFrom: f.datum,
+        validThrough: f.datum,
+        opens: f.gesloten ? '00:00' : f.open,
+        closes: f.gesloten ? '00:00' : f.dicht,
+      })),
+    }),
     description:
       'Premium car audio, draadloze CarPlay- en Android Auto-inbouw, DSP-tuning en akoestische deurdemping in Emmen (Drenthe). Werken op afspraak. Onzichtbaar weggewerkt achter de originele panelen, met behoud van fabrieksgarantie.',
     /**

@@ -11,7 +11,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODELS, merkSlug, modelPerSlug } from '../src/data/models.js';
 import { MERKEN, merkenPerSlug, MERKEN_MET_MODELLEN } from '../src/data/merken.js';
-import { PACKAGES, SITE, AUDIOMERKEN, AUDIOPAKKETTEN, LOSSE_OPTIES, pakkettenVan } from '../src/data/site.js';
+import { PACKAGES, SITE, AUDIOMERKEN, AUDIOPAKKETTEN, LOSSE_OPTIES, pakkettenVan, FEESTDAGEN, komendeFeestdagen, vandaagInEmmen, feestdagDatum } from '../src/data/site.js';
 import { ALGEMENE_VOORWAARDEN } from '../src/data/juridisch.js';
 import { STANDAARD_PAKKETTEN } from '../src/data/generiek.js';
 import { AUTOS, autoTabel } from '../src/data/autos.js';
@@ -852,6 +852,55 @@ describe('vertalingen', () => {
         assert.ok(!alles.includes(woord), `${taal}: "${woord}" staat er weer in`);
       }
     }
+  });
+});
+
+/* De feestdagen staan op drie plekken: het Google-profiel, de contactpagina
+   en de machineleesbare gegevens. Een tikfout in een datum zet een klant met
+   kerst voor een dichte deur. */
+describe('feestdagen', () => {
+  test('elke datum bestaat echt en staat er één keer, op volgorde', () => {
+    const datums = FEESTDAGEN.map((f) => f.datum);
+    for (const d of datums) {
+      assert.match(d, /^\d{4}-\d{2}-\d{2}$/, `datum ${d} moet jjjj-mm-dd zijn`);
+      const [j, m, dag] = d.split('-').map(Number);
+      const echt = new Date(Date.UTC(j, m - 1, dag));
+      assert.equal(echt.getUTCDate(), dag, `${d} bestaat niet`);
+    }
+    assert.equal(new Set(datums).size, datums.length, 'een datum staat er twee keer');
+    assert.deepEqual(datums, [...datums].sort(), 'de feestdagen staan niet op volgorde');
+  });
+
+  test('open of gesloten, nooit allebei, en open voor dicht', () => {
+    for (const f of FEESTDAGEN) {
+      assert.ok(f.naam && f.naam.trim(), `${f.datum}: geen naam`);
+      if (f.gesloten) {
+        assert.ok(!f.open && !f.dicht, `${f.naam}: gesloten én tijden`);
+      } else {
+        assert.match(f.open, /^\d{2}:\d{2}$/, `${f.naam}: openingstijd`);
+        assert.match(f.dicht, /^\d{2}:\d{2}$/, `${f.naam}: sluitingstijd`);
+        assert.ok(f.open < f.dicht, `${f.naam}: dicht voor open`);
+      }
+    }
+  });
+
+  test('de weekdag klopt met de datum', () => {
+    assert.equal(feestdagDatum('2026-12-24'), 'do 24 december');
+    assert.equal(feestdagDatum('2026-12-25'), 'vr 25 december');
+    assert.equal(feestdagDatum('2027-01-01'), 'vr 1 januari');
+  });
+
+  test('voorbije dagen vallen weg, en de dag zelf telt nog mee', () => {
+    const op = (iso) => komendeFeestdagen(new Date(iso)).map((f) => f.datum);
+    assert.deepEqual(op('2026-12-11T12:00:00Z'), FEESTDAGEN.map((f) => f.datum));
+    assert.ok(op('2026-12-25T12:00:00Z').includes('2026-12-25'));
+    assert.ok(!op('2026-12-25T12:00:00Z').includes('2026-12-24'));
+    assert.deepEqual(op('2027-01-02T12:00:00Z'), []);
+  });
+
+  test('de dag gaat om middernacht in Emmen om, niet op de server', () => {
+    /* 23:30 Engelse tijd op 24 december is al 25 december in Emmen. */
+    assert.equal(vandaagInEmmen(new Date('2026-12-24T23:30:00Z')), '2026-12-25');
   });
 });
 
