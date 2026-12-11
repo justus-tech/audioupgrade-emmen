@@ -81,8 +81,8 @@ export default [
     packages: ['akoestische-basis', 'akoestische-isolatie'],
     faq: [
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
-        a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener, en dat stilleggen kost geen extra vermogen. Daarna pas heeft een betere speaker echt zin.',
+        q: 'Wat moet ik als eerste aanpakken in een Twingo?',
+        a: 'De deuren dempen. In een Twingo is aan audio zo weinig uitgegeven dat het blik de grootste winst oplevert; een betere speaker komt daarna.',
       },
       {
         q: 'Mijn motor zit achterin. Verandert dat iets?',

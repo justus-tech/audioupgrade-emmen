@@ -43,11 +43,11 @@ export default [
         a: 'Omdat er weinig massa in het plaatwerk zit. Dat is goed voor het verbruik maar slecht voor geluid. Demping voegt die massa toe op precies de plekken waar het meetrilt.',
       },
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
+        q: 'De Swift is licht gebouwd. Wat helpt daar het meest?',
         a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Bij een lichte auto als deze is dat de grootste sprong per euro.',
       },
       {
-        q: 'Hoe lang duurt de inbouw?',
+        q: "Kan ik hem 's avonds weer ophalen?",
         a: 'Voor de meeste Swift-opdrachten één werkdag. Je brengt de auto \'s ochtends en rijdt er aan het eind van de dag mee weg.',
       },
     ],
@@ -81,8 +81,8 @@ export default [
     packages: ['akoestische-isolatie', 'akoestische-basis'],
     faq: [
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
-        a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener, en dat stilleggen kost geen extra vermogen.',
+        q: 'Waar haal ik in een Alto het meeste uit?',
+        a: 'De deuren dempen. In een Alto is het blik zo dun gehouden dat het op elke basnoot meegaat, en stilleggen kost geen extra vermogen.',
       },
       {
         q: 'Is het niet zonde om in zo\'n auto te investeren?',

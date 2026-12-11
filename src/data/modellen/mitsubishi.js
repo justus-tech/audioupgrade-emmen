@@ -80,8 +80,8 @@ export default [
     packages: ['akoestische-isolatie', 'akoestische-basis'],
     faq: [
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
-        a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener, en dat stilleggen kost geen extra vermogen.',
+        q: 'Wat is hier de verstandigste eerste stap?',
+        a: 'De deuren dempen. Dat is de goedkoopste ingreep die er is en je hoort hem meteen: het blik ligt stil, en pas daarna heeft een betere speaker zin.',
       },
       {
         q: 'Is het de investering waard bij zo\'n auto?',

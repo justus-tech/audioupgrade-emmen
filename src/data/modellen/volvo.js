@@ -130,7 +130,7 @@ export default [
         a: 'In de zijwand van de bagageruimte, afgewerkt in dezelfde stoffering. De vloer blijft vlak en volledig bruikbaar, en de panelen die nu meeresoneren worden in dezelfde beurt gedempt.',
       },
       {
-        q: 'Hoe lang staat mijn auto bij jullie?',
+        q: 'Staat de XC60 er een dag of langer?',
         a: 'Voor de meeste XC60-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],

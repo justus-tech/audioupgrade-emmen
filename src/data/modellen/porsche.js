@@ -130,7 +130,7 @@ export default [
         a: 'Demping en een eigen afstemming. De componenten zijn dan uitstekend en die laten we zitten. De winst zit in het temmen van de deuren en de klep.',
       },
       {
-        q: 'Hoe lang staat mijn auto bij jullie?',
+        q: 'Hoeveel dagen moet ik rekenen?',
         a: 'Voor de meeste Macan-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],

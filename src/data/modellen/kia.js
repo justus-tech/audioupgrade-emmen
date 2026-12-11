@@ -173,7 +173,7 @@ export default [
         a: 'De Akoestische Basis, € 995 all-in. Daar zit precies wat de Rio mist: vermogen op de voorspeakers zodat hij niet meer dichtknijpt, een echte tweeter zodat stemmen op ooghoogte komen, en gedempte deuren zodat de bas in de cabine blijft in plaats van in het paneel.',
       },
       {
-        q: 'Hoe lang duurt de inbouw?',
+        q: 'Hoe lang staat de Rio bij jullie?',
         a: 'Voor de meeste Rio-opdrachten één werkdag.',
       },
     ],

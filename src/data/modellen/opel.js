@@ -47,7 +47,7 @@ export default [
         a: 'Soms wel. Wij controleren het plaatwerk voordat we iets plakken, want demping op blik met beginnende roest eronder is vragen om problemen. Komen we iets tegen, dan melden we dat en overleggen we voordat we verdergaan.',
       },
       {
-        q: 'Hoe lang duurt de inbouw?',
+        q: 'Hoeveel tijd moet ik vrijhouden?',
         a: 'Voor de meeste Corsa-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer, en dat zeggen we vooraf.',
       },
     ],
@@ -131,7 +131,7 @@ export default [
         a: 'Als je de laadruimte mee wilt dempen wel. Daar zit bij een stationwagen wel de meeste winst.',
       },
       {
-        q: 'Hoe lang duurt de inbouw?',
+        q: 'Is dit een klus van een dag?',
         a: 'Voor de meeste Astra-opdrachten één werkdag.',
       },
     ],
@@ -207,7 +207,7 @@ export default [
     packages: ['akoestische-basis', 'akoestische-isolatie'],
     faq: [
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
+        q: 'Wat is de goedkoopste stap met het meeste effect?',
         a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener.',
       },
       {
@@ -215,7 +215,7 @@ export default [
         a: 'Een kleine cabine vraagt weinig vermogen en je zit dicht bij de speakers, dus je krijgt veel terug voor een bescheiden bedrag.',
       },
       {
-        q: 'Hoe lang duurt de inbouw?',
+        q: 'Hoe lang duurt het bij een Karl?',
         a: 'Voor de meeste Karl-opdrachten één werkdag.',
       },
     ],

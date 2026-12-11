@@ -132,7 +132,7 @@ export default [
       },
       {
         q: "Wat is bij zo'n kleine auto de beste eerste stap?",
-        a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener, en dat stilleggen kost geen extra vermogen.',
+        a: 'De deuren dempen. Dat legt het dunne blik stil waar het gerammel vandaan komt, en het kost geen extra vermogen — je kunt het dus doen zonder meteen een versterker erbij.',
       },
     ],
   },

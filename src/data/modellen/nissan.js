@@ -81,7 +81,7 @@ export default [
     packages: ['akoestische-basis', 'akoestische-isolatie', 'oem-plus-executive'],
     faq: [
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
+        q: 'Wat is in een Micra de beste eerste stap?',
         a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Bij een compacte auto is dat de grootste sprong per euro.',
       },
       {
@@ -89,7 +89,7 @@ export default [
         a: 'Wij gebruiken CNC-gefreesde adapterringen die op de originele bevestigingspunten passen, zonder boren of zagen.',
       },
       {
-        q: 'Hoe lang duurt de inbouw?',
+        q: 'Hoeveel tijd kost de inbouw in een Micra?',
         a: 'Voor de meeste Micra-opdrachten één werkdag.',
       },
     ],

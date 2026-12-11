@@ -85,7 +85,7 @@ export default [
         a: 'Uitstekend. Demping maakt de auto stiller, ook als je de muziek uit laat. Veel klanten merken dat effect het eerst en waarderen het meer dan de betere bas.',
       },
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
+        q: 'Citroën verkoopt de C3 op comfort. Hoe krijg ik dat ook in het geluid?',
         a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Dat is bij een C3 de grootste sprong per euro.',
       },
       {

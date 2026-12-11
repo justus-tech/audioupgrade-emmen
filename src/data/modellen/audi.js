@@ -334,7 +334,7 @@ export default [
         a: 'Meer rechte, harde vlakken per kubieke meter cabine. Hoge tonen kaatsen daardoor vaker terug voordat ze bij je oor zijn. Dat is met de juiste afstemming goed te temmen zonder dat het dof wordt.',
       },
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
+        q: "Wat geeft in zo'n compacte auto de grootste sprong?",
         a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Bij een compacte auto als deze is dat de grootste sprong per euro.',
       },
       {
@@ -422,7 +422,7 @@ export default [
         a: 'Ja. Wij werken met compacte subwoofers die in de reservewielbak of onder een stoel verdwijnen. De vloer blijft vlak.',
       },
       {
-        q: 'Hoe lang staat mijn auto bij jullie?',
+        q: 'Kan ik de Q5 dezelfde dag weer ophalen?',
         a: 'Voor de meeste Q5-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],

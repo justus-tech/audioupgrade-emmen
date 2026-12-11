@@ -173,7 +173,7 @@ export default [
       },
       {
         q: 'Welke ingreep hoor je het sterkst terug?',
-        a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener.',
+        a: 'De deuren dempen. Dat is bij de Citigo de ingreep met het meeste effect: het blik ligt stil en de bas blijft in de cabine in plaats van in het paneel.',
       },
     ],
   },

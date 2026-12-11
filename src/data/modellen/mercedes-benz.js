@@ -174,7 +174,7 @@ export default [
         a: 'Nee. Wij gebruiken compacte subwoofers die onder de stoel of in de reservewielbak verdwijnen. Je laadvloer blijft vlak en volledig bruikbaar.',
       },
       {
-        q: 'Hoe lang staat mijn auto bij jullie?',
+        q: "Hoe lang duurt zo'n inbouw bij een GLA?",
         a: 'Voor de meeste GLA-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],
@@ -338,7 +338,7 @@ export default [
         a: 'Een compacte cabine met veel hard kunststof laat hoge tonen vaker terugkaatsen voordat ze bij je oor zijn. Dat stapelt op tot scherpte. Met de juiste speakerkeuze en een DSP-afstemming haal je dat eruit zonder dat het dof wordt.',
       },
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
+        q: 'Het interieur oogt duur, het geluid niet. Wat trekt dat recht?',
         a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Dat is bij een A-klasse de grootste sprong per euro.',
       },
       {
@@ -384,7 +384,7 @@ export default [
         a: 'Nee. Een compacte subwoofer gaat onder een stoel of in de reservewielbak, dus je vloer blijft vlak en je stapt in en uit zoals je gewend bent. De achterklep dempen we wel: die doet nu mee zodra er echte bas bij komt.',
       },
       {
-        q: 'Hoe lang duurt de inbouw?',
+        q: 'Kan ik de auto dezelfde dag weer meenemen?',
         a: 'Voor de meeste B-klasse-opdrachten één werkdag. Je brengt de auto \'s ochtends en rijdt aan het eind van de dag weg met een afgestemd systeem.',
       },
     ],

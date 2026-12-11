@@ -169,7 +169,7 @@ export default [
         a: 'Bij ons niet zichtbaar. Wij werken met compacte subwoofers die onder de stoel of in de reservewielbak verdwijnen. Je vloer blijft vlak en je laadruimte volledig bruikbaar — precies wat je van een gezinsauto verwacht.',
       },
       {
-        q: 'Hoe lang staat mijn auto bij jullie?',
+        q: 'Hoe lang ben ik mijn Tiguan kwijt?',
         a: 'Voor de meeste Tiguan-opdrachten één werkdag. Je brengt de auto \'s ochtends en rijdt aan het eind van de dag weg met een afgestemd systeem. Bij uitgebreide isolatie of een Reference-opbouw plannen we langer, en dat zeggen we vooraf.',
       },
     ],
@@ -291,7 +291,7 @@ export default [
         a: 'Juist niet. Een kleine cabine heeft weinig luchtvolume, dus je hebt weinig vermogen nodig voor hetzelfde niveau, en je zit dichter bij de speakers. Een goed opgezette Up! klinkt met gemak beter dan een grote auto met standaard fabrieksaudio.',
       },
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
+        q: 'Ik wil klein beginnen. Wat eerst?',
         a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener, en dat stilleggen kost geen extra vermogen. Daarna pas heeft een betere speaker echt zin.',
       },
       {
@@ -337,7 +337,7 @@ export default [
         a: 'Nee. In een Touran is de kofferruimte het halve verkoopargument, dus die blijft zoals hij is. We kijken eerst waar bij jouw indeling de ruimte echt zit en zetten daar een compacte subwoofer — onder een stoel of in de reservewielbak.',
       },
       {
-        q: 'Hoe lang duurt de inbouw?',
+        q: 'Hoeveel tijd kost dit bij een Touran?',
         a: 'Voor de meeste Touran-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer.',
       },
     ],

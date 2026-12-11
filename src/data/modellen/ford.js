@@ -47,7 +47,7 @@ export default [
         a: 'Ja, al is het vertrekpunt hoger. Je hebt dan een betere speakerset en meer vermogen, maar nog steeds ongedempte deuren en een afstemming die voor elke Fiesta gelijk is. Wij voegen dan gericht demping en DSP-controle toe in plaats van alles te vervangen.',
       },
       {
-        q: 'Hoe lang staat mijn auto bij jullie?',
+        q: "Breng ik hem 's ochtends en rijd ik er 's avonds mee weg?",
         a: 'Voor de meeste Fiesta-opdrachten één werkdag. Je brengt hem \'s ochtends en rijdt aan het eind van de dag weg met een afgestemd systeem.',
       },
     ],
@@ -122,7 +122,7 @@ export default [
     packages: ['akoestische-basis', 'akoestische-isolatie'],
     faq: [
       {
-        q: 'Wat levert het meest op als ik één ding kies?',
+        q: 'Met een klein budget: waar begin ik?',
         a: 'De deuren dempen. Bij deze auto is het lichte blik de grootste boosdoener, en dat stilleggen kost geen extra vermogen.',
       },
       {

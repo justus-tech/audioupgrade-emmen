@@ -133,7 +133,7 @@ export default [
         a: 'Nee. De subwoofer gaat onder een stoel, juist omdat de bagageruimte van de Evoque te klein is om lage tonen goed in op te bouwen. Je laadvloer blijft vlak en volledig bruikbaar.',
       },
       {
-        q: 'Hoe lang staat mijn auto bij jullie?',
+        q: 'Hoe lang heb ik de Evoque niet?',
         a: 'Voor de meeste Evoque-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],

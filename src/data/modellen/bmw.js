@@ -171,7 +171,7 @@ export default [
         a: 'Demping en een eigen afstemming. Harman Kardon geeft je meer speakers en meer vermogen, maar laat de deuren ongedempt en stemt af op een gemiddelde bestuurder. Wij vervangen dan meestal niets en voegen gericht toe.',
       },
       {
-        q: 'Hoe lang staat mijn auto bij jullie?',
+        q: 'Kost het afwerken van de raamloze deuren extra tijd?',
         a: 'Voor de meeste 4-serie-opdrachten één werkdag. Bij raamloze deuren plannen we wat extra tijd in voor het zorgvuldig afwerken.',
       },
     ],
@@ -381,7 +381,7 @@ export default [
         a: 'Nee. Wij gebruiken compacte subwoofers die onder de stoel of in de reservewielbak verdwijnen. Je laadvloer blijft vlak en volledig bruikbaar.',
       },
       {
-        q: 'Hoe lang staat mijn auto bij jullie?',
+        q: 'Hoeveel tijd moet ik ervoor uittrekken?',
         a: 'Voor de meeste X1-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],
