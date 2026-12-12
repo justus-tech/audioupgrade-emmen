@@ -346,7 +346,7 @@ describe('pakketten en prijzen', () => {
     const verwacht = {
       'carplay-upgrade': 'Vanaf € 695,00',
       'akoestische-basis': '€ 1.095,00',
-      'oem-plus-executive': '€ 2.995,00',
+      'oem-plus-executive': '€ 3.195,00',
       // Zonder "vanaf": het bedrag hoort bij een vastgelegde samenstelling.
       // Zie de uitleg bij dit pakket in site.js.
       'reference-edition': '€ 5.495,00',

@@ -437,10 +437,10 @@ export const PACKAGES = [
     slug: 'oem-plus-executive',
     name: 'The OEM+ Executive',
     tagline: '0% laadruimteverlies. 100% dynamiek.',
-    price: '€ 2.995,00',
-    bedrag: 2995,
+    price: '€ 3.195,00',
+    bedrag: 3195,
     priceNote: 'Inclusief BTW & Montage',
-    priceExcl: '€ 2.475,21 excl. btw',
+    priceExcl: '€ 2.640,50 excl. btw',
     short: 'Voor de veelrijder en echte autoliefhebber die het maximale eist met 0% laadruimteverlies.',
     body: 'Voor de veelrijder en ondernemer. Dit is niet zomaar een speakerupgrade; dit is een totale herziening van je akoestiek. Het hart van dit systeem is een geavanceerde digitale signaalprocessor (DSP). Hiermee sturen we elke luidspreker actief aan en corrigeren we de looptijden van het geluid, zodat je letterlijk in het midden van de muziek zit. Aangevuld met een onzichtbare, voelbare subwoofer.',
     features: [

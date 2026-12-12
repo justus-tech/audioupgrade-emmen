@@ -70,9 +70,9 @@ const PAKKETTEN_DE = {
   },
   'oem-plus-executive': {
     naam: "The OEM+ Executive",
-    prijs: "2.995 €",
+    prijs: "3.195 €",
     prijsNoot: "Inklusive MwSt. und Einbau",
-    prijsExcl: "2.475,21 € zzgl. MwSt.",
+    prijsExcl: "2.640,50 € zzgl. MwSt.",
     tagline: '0% Kofferraumverlust. 100% Dynamik.',
     short: 'Für Vielfahrer und echte Autoliebhaber, die das Maximum wollen — ohne Kofferraum zu verlieren.',
     body:
@@ -224,9 +224,9 @@ const PAKKETTEN_EN = {
   },
   'oem-plus-executive': {
     naam: "The OEM+ Executive",
-    prijs: "€2,995",
+    prijs: "€3,195",
     prijsNoot: "VAT and fitting included",
-    prijsExcl: "€2,475.21 excl. VAT",
+    prijsExcl: "€2,640.50 excl. VAT",
     tagline: '0% boot space lost. 100% dynamics.',
     short: 'For high-mileage drivers who want the maximum without giving up boot space.',
     body:
