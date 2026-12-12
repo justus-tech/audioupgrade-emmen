@@ -6,7 +6,9 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { kaalNummer, klantSleutels, klantenUit, klantPast, zoekKlant } from '../src/lib/headroom/klanten.js';
+import {
+  kaalNummer, klantSleutels, klantenUit, klantPast, offertePast, zoekKlant,
+} from '../src/lib/headroom/klanten.js';
 
 const o = (id, datum, klant, extra = {}) => ({ id, nummer: id, datum, klant, regels: [], ...extra });
 
@@ -134,5 +136,101 @@ describe('de klantenlijst', () => {
     assert.ok(klantPast(k, '2026-014'));
     assert.ok(klantPast(k, '+31 6 1234 5678'));
     assert.ok(!klantPast(k, 'piet'));
+  });
+});
+
+/**
+ * ZOEKEN IN DE LIJST MET BEWAARDE OFFERTES.
+ *
+ * Boven die lijst zit een zoekveld. Dat deed `hooiberg.includes(zoek)` en
+ * verder niets; de klantenlijst keek al wél door streepjes en spaties heen en
+ * herkende een telefoonnummer. Gemeten in de app met één bewaarde offerte van
+ * Mark de Vries, 06 12 34 56 78, kenteken XX99XX, offerte 2026-010, factuur
+ * 2026-F004:
+ *
+ *   wat je intikt       offertelijst   klantenlijst
+ *   XX-99-XX                 0              1
+ *   xx 99 xx                 0              1
+ *   2026 010                 0              1
+ *   0612345678               0              1
+ *   06 12 34 56 78           0              1
+ *   +31612345678             0              1
+ *   2026-F004                1              0
+ *
+ * Een klant belt over zijn factuur of leest zijn kenteken voor zoals het op
+ * de plaat staat — met streepjes — en de app zegt dan "0 van de 12 offertes"
+ * terwijl die offerte er gewoon staat. Allebei de lijsten gebruiken nu
+ * dezelfde regel, dus wat de ene vindt, vindt de andere ook.
+ */
+describe('zoeken in je offertes', () => {
+  const OFFERTE = {
+    id: 'o1', nummer: '2026-010', status: 'verstuurd', datum: '2026-11-20T00:00:00.000Z',
+    klant: { naam: 'Mark de Vries', telefoon: '06 12 34 56 78', email: 'mark@example.nl' },
+    auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX', bouwjaar: '2018' },
+    regels: [{ id: 'r1', omschrijving: 'Composet voor', aantal: 1, vastExclCent: 50000, toebehoren: [] }],
+    facturen: [{ nummer: '2026-F004', soort: 'aanbetaling', inclCent: 18150 }],
+  };
+
+  test('een kenteken vind je ook zoals het op de plaat staat', () => {
+    for (const zoek of ['XX99XX', 'xx99xx', 'XX-99-XX', 'xx 99 xx', 'xx-99-xx']) {
+      assert.ok(offertePast(OFFERTE, zoek), `"${zoek}" vindt de offerte niet`);
+    }
+  });
+
+  test('een offerte- of factuurnummer met en zonder streepje', () => {
+    for (const zoek of ['2026-010', '2026 010', '2026010', '2026-F004', '2026f004', '2026 F004']) {
+      assert.ok(offertePast(OFFERTE, zoek), `"${zoek}" vindt de offerte niet`);
+    }
+  });
+
+  test('en het telefoonnummer, hoe je het ook opschrijft', () => {
+    for (const zoek of ['0612345678', '06 12 34 56 78', '06-12345678', '+31612345678', '0031612345678']) {
+      assert.ok(offertePast(OFFERTE, zoek), `"${zoek}" vindt de offerte niet`);
+    }
+  });
+
+  test('de naam, het merk en het model gewoon ook', () => {
+    for (const zoek of ['Mark', 'mark de vries', 'Golf', 'volkswagen golf', 'mark@example.nl']) {
+      assert.ok(offertePast(OFFERTE, zoek), `"${zoek}" vindt de offerte niet`);
+    }
+  });
+
+  test('wat er niet bij hoort, vind je niet', () => {
+    /**
+     * De tegenhanger, en die is hier het belangrijkst. Door streepjes en
+     * spaties weg te laten wordt er ruimer gezocht; zou dat te ruim worden,
+     * dan krijg je bij elke zoekopdracht je hele lijst terug en is het veld
+     * waardeloos.
+     */
+    for (const zoek of ['ZZ11ZZ', 'zz-11-zz', 'piet', '2026-011', '2027', 'Saab',
+                        '0611111111', '+31611111111', 'piet@example.nl']) {
+      assert.ok(!offertePast(OFFERTE, zoek), `"${zoek}" vindt ten onrechte wél iets`);
+    }
+  });
+
+  test('een leeg zoekveld laat alles staan', () => {
+    for (const zoek of ['', '   ', null, undefined]) {
+      assert.ok(offertePast(OFFERTE, zoek), 'een leeg zoekveld verbergt je offertes');
+    }
+  });
+
+  test('een offerte zonder klant of auto laat het zoeken niet omvallen', () => {
+    /* Zulke offertes kunnen uit een oudere reservekopie komen. */
+    for (const kapot of [{}, { nummer: '2026-011' }, { klant: null, auto: null, facturen: null },
+                         { klant: 'tekst', auto: 3, facturen: 'nee' }, null, undefined]) {
+      assert.doesNotThrow(() => offertePast(kapot, 'mark'), `${JSON.stringify(kapot)} laat het zoeken omvallen`);
+    }
+    assert.ok(offertePast({ nummer: '2026-011' }, '2026 011'));
+  });
+
+  test('de klantenlijst vindt nu ook een factuurnummer', () => {
+    /* Die kon je er eerst niet mee terugvinden, terwijl een klant juist
+       daarover belt. */
+    const klanten = klantenUit([OFFERTE], {});
+    assert.equal(klanten.length, 1);
+    assert.ok(klantPast(klanten[0], '2026-F004'), 'het factuurnummer vindt de klant niet');
+    assert.ok(klantPast(klanten[0], '2026f004'));
+    assert.ok(klantPast(klanten[0], 'XX-99-XX'), 'het kenteken met streepjes vindt de klant niet');
+    assert.ok(!klantPast(klanten[0], '2026-F005'), 'een ander factuurnummer vindt hem wél');
   });
 });

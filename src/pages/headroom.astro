@@ -1003,7 +1003,7 @@ import { APP } from '../data/app.js';
     SYSTEEM_MAX,
   } from '../lib/headroom/meetrapport.js';
   import { MODELS } from '../data/models.js';
-  import { klantenUit, klantPast, zoekKlant, kaalNummer } from '../lib/headroom/klanten.js';
+  import { klantenUit, klantPast, offertePast, zoekKlant, kaalNummer } from '../lib/headroom/klanten.js';
   import {
     STATUSSEN as BD_STATUSSEN, SOORTEN_COMPONENT, KABELSOORT_NAAM, planUitOfferte, bouwPlan, nieuwComponent,
     verdeelAansturing, stuurders, stroomSchema, audioSchema, zoekDing, bedradingHtml, komma,
@@ -3734,19 +3734,10 @@ import { APP } from '../data/app.js';
     vak.innerHTML = '';
     if (!staat.offertes.length) return;
 
-    const zoek = $('#wb-zoek').value.trim().toLowerCase();
-    const gevonden = staat.offertes.filter((eerder) => {
-      if (!zoek) return true;
-      const hooiberg = [
-        eerder.nummer,
-        eerder.klant?.naam, eerder.klant?.bedrijf,
-        eerder.auto?.kenteken, eerder.auto?.merk, eerder.auto?.model,
-        /* Ook op factuurnummer, want daar belt een klant over. */
-        ...(eerder.facturen || []).map((f) => f.nummer),
-        eerder.factuur?.nummer,
-      ].filter(Boolean).join(' ').toLowerCase();
-      return hooiberg.includes(zoek);
-    });
+    /* Dezelfde zoekregel als de klantenlijst: ook zonder streepjes, en ook
+       op telefoonnummer. Zie offertePast in klanten.js. */
+    const zoek = $('#wb-zoek').value.trim();
+    const gevonden = staat.offertes.filter((eerder) => offertePast(eerder, zoek));
 
     const kop = document.createElement('p');
     kop.className = 'wb-uitleg';

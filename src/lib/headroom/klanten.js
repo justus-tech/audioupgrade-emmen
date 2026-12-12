@@ -137,19 +137,76 @@ export function klantenUit(offertes = [], eigen = {}) {
   }).sort((a, b) => new Date(b.laatst || 0) - new Date(a.laatst || 0));
 }
 
-/** Past deze klant bij wat je in het zoekveld tikt? */
-export function klantPast(klant, zoek) {
+/**
+ * ZOEKEN ZOALS IEMAND HET INTIKT.
+ *
+ * Drie manieren achter elkaar, want iemand die belt leest zijn kenteken voor
+ * zoals het op de plaat staat en niet zoals het in de app staat:
+ *
+ *   1. gewoon wat er staat                 "mark de vries"
+ *   2. zonder streepjes en spaties         "XX-99-XX" vindt XX99XX,
+ *                                          "2026 010" vindt 2026-010
+ *   3. het telefoonnummer als nummer       "+31612345678" vindt 06 12 34 56 78
+ *
+ * De klantenlijst deed dit al; de lijst met bewaarde offertes niet. Gemeten
+ * met één bewaarde offerte van Mark de Vries, 06 12 34 56 78, kenteken
+ * XX99XX, offerte 2026-010, factuur 2026-F004:
+ *
+ *   wat je intikt       offertelijst   klantenlijst
+ *   XX-99-XX                 0              1
+ *   xx 99 xx                 0              1
+ *   2026 010                 0              1
+ *   0612345678               0              1
+ *   06 12 34 56 78           0              1
+ *   +31612345678             0              1
+ *
+ * Een klant belt, je hebt zijn nummer voor je, je tikt het in — en de app
+ * zegt "0 van de 12 offertes" terwijl zijn offerte er gewoon staat. Nu
+ * gebruiken allebei de lijsten deze ene regel, dus wat de ene vindt, vindt
+ * de andere ook.
+ */
+function hooibergPast(hooiberg, zoek, telefoon = '') {
   const z = kaal(zoek);
   if (!z) return true;
+  const laag = String(hooiberg || '').toLowerCase();
+  if (laag.includes(z)) return true;
+  const kaalZoek = z.replace(/[^a-z0-9]/g, '');
+  if (kaalZoek && laag.replace(/[^a-z0-9]/g, '').includes(kaalZoek)) return true;
+  const nummer = kaalNummer(zoek);
+  return Boolean(nummer && kaalNummer(telefoon) === nummer);
+}
+
+/**
+ * Alles waarop je één offerte kunt terugvinden, als één stuk tekst.
+ *
+ * De factuurnummers staan er met opzet bij: daar belt een klant over, en dan
+ * heeft hij alleen dat nummer bij de hand.
+ */
+export function hooibergVanOfferte(offerte) {
+  const o = offerte || {};
+  return [
+    o.nummer,
+    o.klant?.naam, o.klant?.bedrijf, o.klant?.telefoon, o.klant?.email,
+    o.auto?.kenteken, o.auto?.merk, o.auto?.model,
+    ...(Array.isArray(o.facturen) ? o.facturen.map((f) => f?.nummer) : []),
+    o.factuur?.nummer,
+  ].filter(Boolean).join(' ');
+}
+
+/** Past deze offerte bij wat je in het zoekveld tikt? */
+export function offertePast(offerte, zoek) {
+  return hooibergPast(hooibergVanOfferte(offerte), zoek, offerte?.klant?.telefoon);
+}
+
+/** Past deze klant bij wat je in het zoekveld tikt? */
+export function klantPast(klant, zoek) {
   const hooiberg = [
     klant.naam, klant.bedrijf, klant.email, klant.telefoon, klant.adres,
     ...klant.autos.flatMap((a) => [a.kenteken, a.naam]),
-    ...klant.offertes.map((o) => o.nummer),
-  ].filter(Boolean).join(' ').toLowerCase();
-  const nummer = kaalNummer(zoek);
-  const kaalZoek = z.replace(/[^a-z0-9]/g, '');
-  return hooiberg.includes(z) || (kaalZoek && hooiberg.replace(/[^a-z0-9]/g, '').includes(kaalZoek))
-    || (nummer && kaalNummer(klant.telefoon) === nummer);
+    /* Alles van zijn offertes erbij, dus ook de factuurnummers. */
+    ...klant.offertes.map(hooibergVanOfferte),
+  ].filter(Boolean).join(' ');
+  return hooibergPast(hooiberg, zoek, klant.telefoon);
 }
 
 /** Zoek de klant terug op een van zijn sleutels. */

@@ -6283,3 +6283,87 @@ describe('een bewaarde offerte met een veld van de verkeerde soort', alsGebouwd,
     await uit.pagina.close();
   });
 });
+
+/**
+ * ZOEKEN BOVEN DE LIJST MET BEWAARDE OFFERTES.
+ *
+ * Een klant belt en leest zijn kenteken voor zoals het op de plaat staat, met
+ * streepjes. Of hij belt over zijn factuur, en jij hebt zijn nummer op het
+ * scherm staan. Gemeten in de app met één bewaarde offerte van Mark de Vries,
+ * 06 12 34 56 78, kenteken XX99XX, offerte 2026-010, factuur 2026-F004:
+ *
+ *   wat je intikt       offertelijst   klantenlijst
+ *   XX-99-XX                 0              1
+ *   2026 010                 0              1
+ *   06 12 34 56 78           0              1
+ *
+ * Dan zegt de app "0 van de 12 offertes" terwijl die offerte er gewoon staat.
+ * Allebei de lijsten gebruiken nu dezelfde zoekregel uit klanten.js.
+ */
+describe('zoeken in de lijst met bewaarde offertes', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  async function metOffertes() {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=offerte`);
+    await pagina.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify({
+        offertes: [
+          {
+            id: 'o1', nummer: '2026-010', status: 'verstuurd', datum: '2026-11-20T00:00:00.000Z',
+            klant: { naam: 'Mark de Vries', telefoon: '06 12 34 56 78' },
+            auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX' },
+            regels: [{ id: 'r1', omschrijving: 'Composet voor', aantal: 1, vastExclCent: 50000, toebehoren: [] }],
+            facturen: [{ nummer: '2026-F004', soort: 'aanbetaling', inclCent: 18150 }],
+          },
+          {
+            id: 'o2', nummer: '2026-011', status: 'concept', datum: '2026-11-25T00:00:00.000Z',
+            klant: { naam: 'Sanne Jansen', telefoon: '0611111111' },
+            auto: { merk: 'Saab', model: '9-3', kenteken: 'ZZ11ZZ' },
+            regels: [{ id: 'r2', omschrijving: 'Subwoofer', aantal: 1, vastExclCent: 20000, toebehoren: [] }],
+          },
+        ],
+      }));
+    });
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(450);
+    return { pagina, fouten };
+  }
+
+  async function zoek(pagina, tekst) {
+    await pagina.fill('#wb-zoek', tekst);
+    await pagina.waitForTimeout(250);
+    return pagina.evaluate(() =>
+      [...document.querySelectorAll('#wb-bewaard .wb-regel')]
+        .map((r) => (r.textContent.match(/2026-\d{3}/) || [''])[0]));
+  }
+
+  test('een kenteken met streepjes, een nummer met een spatie, een telefoonnummer', async () => {
+    const { pagina, fouten } = await metOffertes();
+    for (const tekst of ['XX-99-XX', 'xx 99 xx', '2026 010', '2026010',
+                         '0612345678', '06 12 34 56 78', '+31612345678', '2026f004']) {
+      const uit = await zoek(pagina, tekst);
+      assert.deepEqual(uit, ['2026-010'], `"${tekst}" geeft ${uit.length} offertes: ${uit.join(', ')}`);
+    }
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('en de andere offerte blijft erbuiten', async () => {
+    /* Tegenhanger: zou het zoeken te ruim worden, dan krijg je bij elke
+       zoekopdracht je hele lijst terug en heb je er niets aan. */
+    const { pagina } = await metOffertes();
+    assert.deepEqual(await zoek(pagina, 'ZZ-11-ZZ'), ['2026-011']);
+    assert.deepEqual(await zoek(pagina, 'Sanne'), ['2026-011']);
+    assert.deepEqual(await zoek(pagina, 'piet'), []);
+    assert.deepEqual((await zoek(pagina, '')).sort(), ['2026-010', '2026-011']);
+    await pagina.close();
+  });
+});
