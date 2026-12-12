@@ -70,7 +70,7 @@ export const VRAGEN = [
   },
   {
     vraag: 'Wat kost het?',
-    antwoord: `De pakketten beginnen bij € ${goedkoopste},- en dat is een all-inprijs: inclusief btw en montage. Er komen achteraf geen montage- of voorrijkosten bij. Wat jouw auto precies kost, hoor je in de offerte vooraf.`,
+    antwoord: `De pakketten beginnen bij € ${goedkoopste},- en dat is een all-inprijs: inclusief btw en montage. Er komen achteraf geen montage- of voorrijkosten bij. Wat jouw auto precies kost, hoor je in de offerte vooraf. Zien we tijdens de inbouw iets wat niet in de offerte staat, of wil je na de oplevering langer luisteren en bijstellen, dan doen we dat alleen na jouw akkoord, tegen € 105 per uur.`,
   },
   {
     vraag: 'Krijg ik garantie op het werk zelf?',

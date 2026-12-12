@@ -402,10 +402,10 @@ export const PACKAGES = [
     slug: 'akoestische-basis',
     name: 'Akoestische Basis',
     tagline: 'Rust in de cabine, helder aan de telefoon.',
-    price: '€ 995,00',
-    bedrag: 995,
+    price: '€ 1.095,00',
+    bedrag: 1095,
     priceNote: 'Inclusief BTW & Montage',
-    priceExcl: '€ 822,31 excl. btw',
+    priceExcl: '€ 904,96 excl. btw',
     short: 'De perfecte upgrade voor rust in de cabine en loepzuivere details.',
     body: 'Het perfecte pakket om de zwakke papieren fabrieksspeakers te elimineren. We vervangen de luidsprekers voorin door een krachtige 2-weg componentenset. Maar we doen meer dan dat: de voordeuren worden voorzien van tweelaags premium dempingsmateriaal.',
     features: [
@@ -437,18 +437,19 @@ export const PACKAGES = [
     slug: 'oem-plus-executive',
     name: 'The OEM+ Executive',
     tagline: '0% laadruimteverlies. 100% dynamiek.',
-    price: '€ 2.195,00',
-    bedrag: 2195,
+    price: '€ 2.995,00',
+    bedrag: 2995,
     priceNote: 'Inclusief BTW & Montage',
-    priceExcl: '€ 1.814,05 excl. btw',
+    priceExcl: '€ 2.475,21 excl. btw',
     short: 'Voor de veelrijder en echte autoliefhebber die het maximale eist met 0% laadruimteverlies.',
     body: 'Voor de veelrijder en ondernemer. Dit is niet zomaar een speakerupgrade; dit is een totale herziening van je akoestiek. Het hart van dit systeem is een geavanceerde digitale signaalprocessor (DSP). Hiermee sturen we elke luidspreker actief aan en corrigeren we de looptijden van het geluid, zodat je letterlijk in het midden van de muziek zit. Aangevuld met een onzichtbare, voelbare subwoofer.',
     features: [
       'Geavanceerde DSP-versterker (digitale signaalprocessor).',
       'Hoogwaardige 2-weg luidsprekerset, voertuigspecifiek ingebouwd.',
       'Onzichtbare, compacte subwoofer, aangestuurd door de DSP-versterker.',
-      'Extreme drielaagse demping van voor- en achterdeuren.',
+      'Drielaagse demping van beide voordeuren.',
       'Volledig akoestisch op maat ingemeten.',
+      'Bij het ophalen luisteren we samen een half uur naar jouw muziek en stellen we bij.',
       'Accu en laadspanning gemeten, met de waarden op je werkbon.',
     ],
     cta: 'Kies Executive',
@@ -481,10 +482,10 @@ export const PACKAGES = [
      * klant er componenten in die daar niet in zitten, dan is dat een ander
      * gesprek — en dat gesprek heet The Competition Build.
      */
-    price: '€ 3.695,00',
-    bedrag: 3695,
+    price: '€ 5.495,00',
+    bedrag: 5495,
     priceNote: 'Inclusief BTW & Montage',
-    priceExcl: '€ 3.053,72 excl. btw',
+    priceExcl: '€ 4.541,32 excl. btw',
     /**
      * Het label stond eerst op The OEM+ Executive en zei "Meest gekozen".
      * Twee dingen daaraan veranderd, en het tweede is het belangrijkst:
@@ -512,6 +513,7 @@ export const PACKAGES = [
       'Op maat gebouwde en beklede subwooferbehuizing.',
       'Totale demping: alle deuren, de vloer en de achterklep.',
       'Urenlange afstelling via de laptop: alles komt tegelijk bij je oren aan.',
+      'Bij het ophalen drie kwartier samen luisteren, en na een paar weken een gratis controle van een half uur.',
       'Accu en laadspanning gemeten, met de waarden op je werkbon.',
     ],
     /* Stond op 'Bespreek maatwerk'. Dat past niet meer: maatwerk is nu het
@@ -632,10 +634,10 @@ export const PACKAGES = [
     slug: 'accu-voeding',
     name: 'Accu & Voeding',
     tagline: 'Stroom die niet inzakt.',
-    price: '€ 395,00',
-    bedrag: 395,
+    price: '€ 495,00',
+    bedrag: 495,
     priceNote: 'Inclusief BTW & Montage',
-    priceExcl: '€ 326,45 excl. btw',
+    priceExcl: '€ 409,09 excl. btw',
     short: 'Een gezonde accu en zware voeding, zodat je installatie krijgt waar hij om vraagt.',
     body: 'Een DSP-versterker met subwoofer vraagt meer stroom dan de fabrieksbedrading ooit hoefde te leveren. Zakt de spanning in, dan hoor je dat als slappe bas en zie je het als dimmende koplampen. Wij vervangen de accu door een AGM-accu die bij je auto past, melden hem aan bij het accubeheer zodat hij ook goed geladen wordt, trekken een dikkere hoofdkabel met zekering en versterken de massaverbinding. Voor en na meten we de spanning, en die waarden komen op je werkbon te staan.',
     features: [
@@ -653,12 +655,21 @@ export const PACKAGES = [
     slug: 'akoestische-isolatie',
     name: 'Akoestische Isolatie',
     tagline: 'Alleen op zoek naar stilte?',
-    // De oude site toont hier "€ 0,00" — een placeholder van Squarespace.
-    price: 'Prijs op aanvraag',
-    priceNote: '',
+    /* Vaste prijzen per 1 januari 2027, met Justus vastgelegd: € 525 voor
+       de twee voordeuren (een halve dag) en € 995 voor alle vier (een dag).
+       Vloer, dak en kofferbak blijven maatwerk, vandaar "vanaf". Geen
+       `bedrag`: dit is geen pakket met één prijs, en zo blijft het buiten de
+       prijsvork en de offerte-app. */
+    price: 'Vanaf € 525,00',
+    priceNote: 'Twee voordeuren · alle vier: € 995,00',
+    priceExcl: '€ 433,88 excl. btw',
     short: 'Losse, extreme akoestische isolatiepakketten voor deuren, vloeren en daken.',
     body: 'Heb je al een premium audiosysteem (zoals Harman Kardon of Dynaudio) maar stoor je je aan windgeruis, rolgeluiden en rammelende plastic panelen? Wij bieden ook losse, extreme akoestische isolatiepakketten aan voor deuren, vloeren en daken.',
-    features: [],
+    features: [
+      'Drielaagse demping van de twee voordeuren: € 525,00.',
+      'Alle vier de deuren: € 995,00.',
+      'Vloer, dak en kofferbak op maat, met een prijs vooraf.',
+    ],
     cta: 'Informeer naar geluidsisolatie',
     duur: 'In overleg — hangt af van wat je aangepakt wilt hebben',
     scores: [],

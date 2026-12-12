@@ -108,6 +108,8 @@ export const ALGEMENE_VOORWAARDEN = {
         'Voor consumenten worden prijzen inclusief btw vermeld. Voor zakelijke klanten (B2B) worden prijzen exclusief btw vermeld.',
         'Betaling dient te geschieden direct bij de oplevering en overdracht van het Voertuig via pin of betaalverzoek, tenzij vooraf uitdrukkelijk en schriftelijk een betalingstermijn op factuur is overeengekomen.',
         'Het Voertuig wordt pas door Audio Upgrade Emmen aan de Klant vrijgegeven nadat de volledige betaling (of de afgesproken deelfactuur) door Audio Upgrade Emmen is ontvangen.',
+        'Voor een aanvaarde offerte geldt de prijs uit die offerte, ook als de prijzen op de website daarna wijzigen.',
+        'Werkzaamheden die niet in de offerte staan, zoals meerwerk of extra luister- en afsteltijd na de oplevering, worden alleen uitgevoerd na voorafgaand akkoord van de Klant en berekend tegen het uurtarief van € 105,00 per uur inclusief btw, per half uur. Dit is ook het geldende uurtarief uit artikel 7.',
       ],
     },
     {

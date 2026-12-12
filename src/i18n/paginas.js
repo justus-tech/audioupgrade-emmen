@@ -52,9 +52,9 @@ const PAKKETTEN_DE = {
   },
   'akoestische-basis': {
     naam: "Akustik-Basis",
-    prijs: "995 €",
+    prijs: "1.095 €",
     prijsNoot: "Inklusive MwSt. und Einbau",
-    prijsExcl: "822,31 € zzgl. MwSt.",
+    prijsExcl: "904,96 € zzgl. MwSt.",
     tagline: 'Ruhe im Innenraum, klar am Telefon.',
     short: 'Die Grundlage: Ruhe im Innenraum und Details, die Sie vorher nicht gehört haben.',
     body:
@@ -70,9 +70,9 @@ const PAKKETTEN_DE = {
   },
   'oem-plus-executive': {
     naam: "The OEM+ Executive",
-    prijs: "2.195 €",
+    prijs: "2.995 €",
     prijsNoot: "Inklusive MwSt. und Einbau",
-    prijsExcl: "1.814,05 € zzgl. MwSt.",
+    prijsExcl: "2.475,21 € zzgl. MwSt.",
     tagline: '0% Kofferraumverlust. 100% Dynamik.',
     short: 'Für Vielfahrer und echte Autoliebhaber, die das Maximum wollen — ohne Kofferraum zu verlieren.',
     body:
@@ -81,8 +81,9 @@ const PAKKETTEN_DE = {
       'Fortschrittlicher DSP-Verstärker (digitaler Signalprozessor).',
       'Hochwertiges 2-Wege-Lautsprecherset, fahrzeugspezifisch eingebaut.',
       'Unsichtbarer, kompakter Subwoofer, angesteuert vom DSP-Verstärker.',
-      'Dreilagige Dämmung der Vorder- und Hintertüren.',
+      'Dreilagige Dämmung beider Vordertüren.',
       'Vollständig akustisch eingemessen.',
+      'Bei der Abholung hören wir eine halbe Stunde gemeinsam Ihre Musik und stimmen nach.',
       'Batterie und Ladespannung gemessen, die Werte auf dem Auftragsschein.',
     ],
     cta: 'Executive anfragen',
@@ -90,9 +91,9 @@ const PAKKETTEN_DE = {
   },
   'reference-edition': {
     naam: "The Reference Edition",
-    prijs: "3.695 €",
+    prijs: "5.495 €",
     prijsNoot: "Inklusive MwSt. und Einbau",
-    prijsExcl: "3.053,72 € zzgl. MwSt.",
+    prijsExcl: "4.541,32 € zzgl. MwSt.",
     tagline: 'Kompromisslose audiophile Perfektion.',
     short: 'Audiophile Perfektion für alle, die sich weigern, Kompromisse zu machen.',
     body:
@@ -107,6 +108,7 @@ const PAKKETTEN_DE = {
       'Maßgefertigtes und bezogenes Subwoofergehäuse.',
       'Komplette Dämmung: alle Türen, der Boden und die Heckklappe.',
       'Stundenlange Abstimmung am Laptop: alles erreicht Ihre Ohren gleichzeitig.',
+      'Bei der Abholung eine Dreiviertelstunde gemeinsames Hören, nach einigen Wochen eine kostenlose Kontrolle von einer halben Stunde.',
       'Batterie und Ladespannung gemessen, die Werte auf dem Auftragsschein.',
     ],
     cta: 'Reference anfragen',
@@ -143,9 +145,9 @@ const PAKKETTEN_DE = {
   },
   'accu-voeding': {
     naam: "Batterie & Stromversorgung",
-    prijs: "395 €",
+    prijs: "495 €",
     prijsNoot: "Inklusive MwSt. und Einbau",
-    prijsExcl: "326,45 € zzgl. MwSt.",
+    prijsExcl: "409,09 € zzgl. MwSt.",
     tagline: 'Strom, der nicht einbricht.',
     short: 'Eine gesunde Batterie und eine kräftige Stromversorgung, damit Ihre Anlage bekommt, was sie braucht.',
     body:
@@ -162,9 +164,9 @@ const PAKKETTEN_DE = {
   },
   'akoestische-isolatie': {
     naam: "Akustik-Dämmung",
-    prijs: "Preis auf Anfrage",
-    prijsNoot: "",
-    prijsExcl: "",
+    prijs: "ab 525 €",
+    prijsNoot: "Zwei Vordertüren · alle vier: 995 €",
+    prijsExcl: "433,88 € zzgl. MwSt.",
     tagline: 'Suchen Sie nur Ruhe?',
     short: 'Reine Dämmpakete für Türen, Böden und Dächer — ohne neue Lautsprecher.',
     body:
@@ -201,9 +203,9 @@ const PAKKETTEN_EN = {
   },
   'akoestische-basis': {
     naam: "Acoustic Foundation",
-    prijs: "€995",
+    prijs: "€1,095",
     prijsNoot: "VAT and fitting included",
-    prijsExcl: "€822.31 excl. VAT",
+    prijsExcl: "€904.96 excl. VAT",
     tagline: 'Quiet inside, clear on the phone.',
     short: 'The foundation: a quiet cabin and detail you have not heard before.',
     body:
@@ -222,9 +224,9 @@ const PAKKETTEN_EN = {
   },
   'oem-plus-executive': {
     naam: "The OEM+ Executive",
-    prijs: "€2,195",
+    prijs: "€2,995",
     prijsNoot: "VAT and fitting included",
-    prijsExcl: "€1,814.05 excl. VAT",
+    prijsExcl: "€2,475.21 excl. VAT",
     tagline: '0% boot space lost. 100% dynamics.',
     short: 'For high-mileage drivers who want the maximum without giving up boot space.',
     body:
@@ -233,8 +235,9 @@ const PAKKETTEN_EN = {
       'Advanced DSP amplifier (digital signal processor).',
       'High-grade 2-way speaker set, fitted to suit your car.',
       'Invisible, compact subwoofer, driven by the DSP amplifier.',
-      'Three-layer damping of the front and rear doors.',
+      'Three-layer damping of both front doors.',
       'Fully measured and tuned to your car.',
+      'At pick-up we listen to your music together for half an hour and fine-tune.',
       'Battery and charging voltage measured, figures on your job sheet.',
     ],
     cta: 'Ask about Executive',
@@ -242,9 +245,9 @@ const PAKKETTEN_EN = {
   },
   'reference-edition': {
     naam: "The Reference Edition",
-    prijs: "€3,695",
+    prijs: "€5,495",
     prijsNoot: "VAT and fitting included",
-    prijsExcl: "€3,053.72 excl. VAT",
+    prijsExcl: "€4,541.32 excl. VAT",
     tagline: 'Audiophile perfection, no compromises.',
     short: 'Audiophile perfection for those who refuse to compromise.',
     body:
@@ -259,6 +262,7 @@ const PAKKETTEN_EN = {
       'Custom-built and trimmed subwoofer enclosure.',
       'Complete damping: all doors, the floor and the tailgate.',
       'Hours of tuning on a laptop: everything reaches your ears at the same moment.',
+      'Forty-five minutes of listening together at pick-up, and a free half-hour check a few weeks later.',
       'Battery and charging voltage measured, figures on your job sheet.',
     ],
     cta: 'Ask about Reference',
@@ -292,9 +296,9 @@ const PAKKETTEN_EN = {
   },
   'accu-voeding': {
     naam: "Battery & Power",
-    prijs: "€395",
+    prijs: "€495",
     prijsNoot: "VAT and fitting included",
-    prijsExcl: "€326.45 excl. VAT",
+    prijsExcl: "€409.09 excl. VAT",
     tagline: 'Power that does not sag.',
     short: 'A healthy battery and heavy wiring, so your system gets what it asks for.',
     body:
@@ -311,9 +315,9 @@ const PAKKETTEN_EN = {
   },
   'akoestische-isolatie': {
     naam: "Acoustic Insulation",
-    prijs: "Price on request",
-    prijsNoot: "",
-    prijsExcl: "",
+    prijs: "from €525",
+    prijsNoot: "Two front doors · all four: €995",
+    prijsExcl: "€433.88 excl. VAT",
     tagline: 'Just after quiet?',
     short: 'Sound deadening only, for doors, floors and roofs — no new speakers.',
     body:
@@ -431,7 +435,7 @@ const DE = {
       {
         vraag: 'Was kostet es?',
         antwoord:
-          'Die Pakete beginnen bei 695 €, und das ist ein Festpreis inklusive Mehrwertsteuer und Einbau. Es kommen keine Montage- oder Anfahrtskosten dazu. Was genau Ihr Auto kostet, steht vorher im Angebot.',
+          'Die Pakete beginnen bei 695 €, und das ist ein Festpreis inklusive Mehrwertsteuer und Einbau. Es kommen keine Montage- oder Anfahrtskosten dazu. Was genau Ihr Auto kostet, steht vorher im Angebot. Mehrarbeit oder zusätzliche Hör- und Abstimmungszeit nach der Übergabe berechnen wir nur nach Ihrer Zustimmung, mit 105 € pro Stunde.',
       },
       {
         vraag: 'Gibt es Garantie auf die Arbeit selbst?',
@@ -647,7 +651,7 @@ const EN = {
       {
         vraag: 'What does it cost?',
         antwoord:
-          'Packages start at €695, and that is an all-in price including VAT and fitting. There are no separate labour or call-out charges. What your own car will cost is in the quote, before any work starts.',
+          'Packages start at €695, and that is an all-in price including VAT and fitting. There are no separate labour or call-out charges. What your own car will cost is in the quote, before any work starts. Extra work, or extra listening and tuning time after handover, is only charged once you agree, at €105 an hour.',
       },
       {
         vraag: 'Is there a guarantee on the work itself?',

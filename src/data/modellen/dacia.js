@@ -48,7 +48,7 @@ export default [
       },
       {
         q: 'Wat kost dit ongeveer?',
-        a: 'De Akoestische Basis ligt op € 995 all-in. Alleen isolatie maken we op maat, afhankelijk van hoeveel oppervlak je wilt aanpakken.',
+        a: 'De Akoestische Basis ligt op € 1.095 all-in. Alleen isolatie maken we op maat, afhankelijk van hoeveel oppervlak je wilt aanpakken.',
       },
     ],
   },

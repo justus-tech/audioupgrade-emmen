@@ -48,7 +48,7 @@ export default [
       },
       {
         q: 'Wat kost een upgrade ongeveer?',
-        a: 'De Akoestische Basis ligt op € 995 all-in, inclusief montage en btw. Wil je er een DSP en subwoofer bij, dan kom je op The OEM+ Executive van € 2.195.',
+        a: 'De Akoestische Basis ligt op € 1.095 all-in, inclusief montage en btw. Wil je er een DSP en subwoofer bij, dan kom je op The OEM+ Executive van € 2.995.',
       },
     ],
   },

@@ -48,7 +48,7 @@ export default [
       },
       {
         q: 'Wat kost dit ongeveer voor een Picanto?',
-        a: 'De Akoestische Basis met premium speakers en deurdemping ligt op € 995 all-in, inclusief montage en btw. Wil je alleen minder rijgeluid, dan maken we een prijs op maat voor alleen isolatie.',
+        a: 'De Akoestische Basis met premium speakers en deurdemping ligt op € 1.095 all-in, inclusief montage en btw. Wil je alleen minder rijgeluid, dan maken we een prijs op maat voor alleen isolatie.',
       },
     ],
   },
@@ -170,7 +170,7 @@ export default [
       },
       {
         q: 'Waar zit bij een Rio de grootste winst?',
-        a: 'De Akoestische Basis, € 995 all-in. Daar zit precies wat de Rio mist: vermogen op de voorspeakers zodat hij niet meer dichtknijpt, een echte tweeter zodat stemmen op ooghoogte komen, en gedempte deuren zodat de bas in de cabine blijft in plaats van in het paneel.',
+        a: 'De Akoestische Basis, € 1.095 all-in. Daar zit precies wat de Rio mist: vermogen op de voorspeakers zodat hij niet meer dichtknijpt, een echte tweeter zodat stemmen op ooghoogte komen, en gedempte deuren zodat de bas in de cabine blijft in plaats van in het paneel.',
       },
       {
         q: 'Hoe lang staat de Rio bij jullie?',
@@ -297,7 +297,7 @@ export default [
       },
       {
         q: 'Mijn Venga galmt en stemmen klinken dof. Wat helpt daar het best tegen?',
-        a: 'De Akoestische Basis, € 995 all-in. Die pakt de twee grootste klachten van de Venga tegelijk: de demping legt de holle nagalm van die rechte panelen stil, en de nieuwe speakers met tweeter halen stemmen uit de dofheid.',
+        a: 'De Akoestische Basis, € 1.095 all-in. Die pakt de twee grootste klachten van de Venga tegelijk: de demping legt de holle nagalm van die rechte panelen stil, en de nieuwe speakers met tweeter halen stemmen uit de dofheid.',
       },
       {
         q: 'Vervalt mijn Kia-garantie?',
