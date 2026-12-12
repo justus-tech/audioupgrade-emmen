@@ -129,7 +129,7 @@ export default [
       },
       {
         q: 'Mijn i20 knijpt dicht zodra ik opendraai. Wat lost dat op?',
-        a: 'De Akoestische Basis, € 995 all-in. De i20 knijpt dicht zodra je opendraait en mist een echte tweeter; met vermogen, een tweeter en gedempte deuren is dat in één keer verholpen.',
+        a: 'De Akoestische Basis, € 1.095 all-in. De i20 knijpt dicht zodra je opendraait en mist een echte tweeter; met vermogen, een tweeter en gedempte deuren is dat in één keer verholpen.',
       },
       {
         q: 'Blijft mijn fabrieksgarantie geldig?',

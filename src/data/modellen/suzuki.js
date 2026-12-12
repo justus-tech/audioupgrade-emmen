@@ -44,7 +44,7 @@ export default [
       },
       {
         q: 'De Swift is licht gebouwd. Wat helpt daar het meest?',
-        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Bij een lichte auto als deze is dat de grootste sprong per euro.',
+        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 1.095 all-in. Bij een lichte auto als deze is dat de grootste sprong per euro.',
       },
       {
         q: "Kan ik hem 's avonds weer ophalen?",
@@ -128,7 +128,7 @@ export default [
       },
       {
         q: 'Mijn Vitara rammelt mee op bas. Waar begin ik?',
-        a: 'De Akoestische Basis, € 995 all-in. Het lichte plaatwerk van de Vitara is hier de hoofdzaak: zodra dat stilligt draagt de bas in plaats van dat hij rammelt, en de speakers voorin tillen het beeld omhoog.',
+        a: 'De Akoestische Basis, € 1.095 all-in. Het lichte plaatwerk van de Vitara is hier de hoofdzaak: zodra dat stilligt draagt de bas in plaats van dat hij rammelt, en de speakers voorin tillen het beeld omhoog.',
       },
       {
         q: 'Waar komt de subwoofer bij een Vitara te zitten?',
@@ -170,7 +170,7 @@ export default [
       },
       {
         q: 'Het plaatwerk van de Ignis trilt mee. Wat is daar het beste aan te doen?',
-        a: 'De Akoestische Basis, € 995 all-in. Bij de Ignis is het plaatwerk zo licht dat het op elke basnoot meetrilt; demping legt dat stil, en het rolgeluid op de snelweg zakt er mee weg.',
+        a: 'De Akoestische Basis, € 1.095 all-in. Bij de Ignis is het plaatwerk zo licht dat het op elke basnoot meetrilt; demping legt dat stil, en het rolgeluid op de snelweg zakt er mee weg.',
       },
       {
         q: 'Blijft mijn fabrieksgarantie geldig?',
@@ -212,7 +212,7 @@ export default [
       },
       {
         q: 'Waar begin je bij een SX4?',
-        a: 'De Akoestische Basis, € 995 all-in. In de SX4 begint het bij de deuren: het lichte blik stilleggen en er speakers in zetten die het beeld op ooghoogte brengen. Het rolgeluid dat over de stemmen heen zit gaat er meteen mee omlaag.',
+        a: 'De Akoestische Basis, € 1.095 all-in. In de SX4 begint het bij de deuren: het lichte blik stilleggen en er speakers in zetten die het beeld op ooghoogte brengen. Het rolgeluid dat over de stemmen heen zit gaat er meteen mee omlaag.',
       },
       {
         q: 'Verandert er iets aan wat ik kan inladen?',

@@ -48,7 +48,7 @@ export default [
       },
       {
         q: 'Wat kost dit ongeveer?',
-        a: 'De Akoestische Basis ligt op € 995 all-in, inclusief montage en btw. Alleen isolatie maken we op maat, afhankelijk van hoeveel oppervlak je wilt aanpakken.',
+        a: 'De Akoestische Basis ligt op € 1.095 all-in, inclusief montage en btw. Alleen isolatie maken we op maat, afhankelijk van hoeveel oppervlak je wilt aanpakken.',
       },
     ],
   },
@@ -86,7 +86,7 @@ export default [
       },
       {
         q: 'Citroën verkoopt de C3 op comfort. Hoe krijg ik dat ook in het geluid?',
-        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Dat is bij een C3 de grootste sprong per euro.',
+        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 1.095 all-in. Dat is bij een C3 de grootste sprong per euro.',
       },
       {
         q: 'Blijft mijn scherm werken?',

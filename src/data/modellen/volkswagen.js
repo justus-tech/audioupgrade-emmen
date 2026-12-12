@@ -88,7 +88,7 @@ export default [
       },
       {
         q: 'Wat kost een upgrade voor mijn Polo ongeveer?',
-        a: 'De Akoestische Basis met premium speakers en deurdemping ligt op € 995 all-in, inclusief montage en btw. Wil je alleen draadloos CarPlay, dan begint dat bij € 695. Stuur een foto van je dashboard via WhatsApp, dan krijg je binnen 24 uur een prijs die klopt voor jouw uitvoering.',
+        a: 'De Akoestische Basis met premium speakers en deurdemping ligt op € 1.095 all-in, inclusief montage en btw. Wil je alleen draadloos CarPlay, dan begint dat bij € 695. Stuur een foto van je dashboard via WhatsApp, dan krijg je binnen 24 uur een prijs die klopt voor jouw uitvoering.',
       },
     ],
   },

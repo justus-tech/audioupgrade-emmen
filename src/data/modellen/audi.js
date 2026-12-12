@@ -335,7 +335,7 @@ export default [
       },
       {
         q: "Wat geeft in zo'n compacte auto de grootste sprong?",
-        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Bij een compacte auto als deze is dat de grootste sprong per euro.',
+        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 1.095 all-in. Bij een compacte auto als deze is dat de grootste sprong per euro.',
       },
       {
         q: 'Blijft de achteruitrijcamera werken?',

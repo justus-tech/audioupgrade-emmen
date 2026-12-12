@@ -82,7 +82,7 @@ export default [
     faq: [
       {
         q: 'Wat is in een Micra de beste eerste stap?',
-        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Bij een compacte auto is dat de grootste sprong per euro.',
+        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 1.095 all-in. Bij een compacte auto is dat de grootste sprong per euro.',
       },
       {
         q: 'Passen er grotere speakers in de deur?',
@@ -128,7 +128,7 @@ export default [
       },
       {
         q: 'Wat helpt het meest tegen de galm en het rolgeluid?',
-        a: 'De Akoestische Basis, € 995 all-in. In de Note helpt de demping dubbel: de holle nagalm verdwijnt én je houdt minder rolgeluid over, zodat de muziek niet meer tegen de snelweg hoeft op te boksen.',
+        a: 'De Akoestische Basis, € 1.095 all-in. In de Note helpt de demping dubbel: de holle nagalm verdwijnt én je houdt minder rolgeluid over, zodat de muziek niet meer tegen de snelweg hoeft op te boksen.',
       },
       {
         q: 'Blijft mijn fabrieksgarantie geldig?',

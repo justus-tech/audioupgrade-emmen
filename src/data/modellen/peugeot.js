@@ -258,7 +258,7 @@ export default [
       },
       {
         q: 'Wat kost dit ongeveer?',
-        a: 'De Akoestische Basis ligt op € 995 all-in. Voor alleen speakers vervangen maken we een prijs op maat.',
+        a: 'De Akoestische Basis ligt op € 1.095 all-in. Voor alleen speakers vervangen maken we een prijs op maat.',
       },
     ],
   },
