@@ -64,6 +64,7 @@ const PAKKETTEN_DE = {
       'Hochwertige zweilagige akustische Türdämmung.',
       'Massive, verschleißfreie Montageringe.',
       '100% unsichtbare Integration ins Werkssystem.',
+      'Innerhalb von 6 Monaten weiter zum Executive oder Reference? Dann verrechnen wir 250 €.',
     ],
     cta: 'Basis anfragen',
     duur: 'Fertig in einem halben Tag',
@@ -215,6 +216,7 @@ const PAKKETTEN_EN = {
       'High-grade two-layer acoustic door damping.',
       'Solid, long-lasting mounting rings.',
       '100% invisible integration with the factory system.',
+      'Moving up to the Executive or Reference within 6 months? We credit €250.',
     ],
     /* Heette eerst "Ask about Basis", terwijl het pakket in het Engels
        "Acoustic Foundation" is. De knop wees dus naar een naam die nergens
