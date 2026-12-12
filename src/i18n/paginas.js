@@ -438,6 +438,11 @@ const DE = {
           'Die Pakete beginnen bei 695 €, und das ist ein Festpreis inklusive Mehrwertsteuer und Einbau. Es kommen keine Montage- oder Anfahrtskosten dazu. Was genau Ihr Auto kostet, steht vorher im Angebot. Mehrarbeit oder zusätzliche Hör- und Abstimmungszeit nach der Übergabe berechnen wir nur nach Ihrer Zustimmung, mit 105 € pro Stunde.',
       },
       {
+        vraag: 'Ich habe schon einen DSP. Können Sie ihn einmessen und abstimmen?',
+        antwoord:
+          'Ja, auch wenn er woanders eingebaut wurde. Wir messen ihn in Ihrem Auto ein und stimmen ihn auf Ihren Platz hinter dem Lenkrad ab, mit einer halben Stunde gemeinsamen Hörens Ihrer eigenen Musik. Das kostet pauschal 265 € inklusive MwSt. für bis zu 2,5 Stunden. Dauert es länger, berechnen wir 105 € pro Stunde, und das erfahren Sie vorher.',
+      },
+      {
         vraag: 'Gibt es Garantie auf die Arbeit selbst?',
         antwoord:
           'Ja, lebenslange Garantie auf die Einbauarbeit und die von uns verlegten Kabel, solange das Fahrzeug Ihnen gehört. Das können wir zusagen, weil wir löten statt Quetschverbinder zu verwenden. Für die Geräte selbst gilt die Garantie des Herstellers.',
@@ -652,6 +657,11 @@ const EN = {
         vraag: 'What does it cost?',
         antwoord:
           'Packages start at €695, and that is an all-in price including VAT and fitting. There are no separate labour or call-out charges. What your own car will cost is in the quote, before any work starts. Extra work, or extra listening and tuning time after handover, is only charged once you agree, at €105 an hour.',
+      },
+      {
+        vraag: 'I already have a DSP. Can you measure and tune it?',
+        antwoord:
+          'Yes, even if it was fitted somewhere else. We measure it in your car and tune it to your own seat behind the wheel, with half an hour of listening to your own music together. It costs a fixed €265 including VAT, for up to 2.5 hours. If it takes longer we charge €105 an hour, and you hear that beforehand.',
       },
       {
         vraag: 'Is there a guarantee on the work itself?',
