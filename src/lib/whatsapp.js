@@ -50,10 +50,48 @@ export function whatsappLink(zin, taal = 'nl') {
 }
 
 /**
+ * DE KORTE VRAGEN ONDER HET BERICHT.
+ *
+ * Justus krijgt genoeg aanvragen; het werk zit in uitzoeken welke aanvraag
+ * bij welk pakket past. Met deze regels vult de bezoeker zelf in wat hij wil
+ * verbeteren en wat hij ongeveer wil uitgeven. Dan kan Justus meteen het
+ * juiste pakket noemen, of eerlijk de Basis adviseren, zonder eerst een heel
+ * gesprek te voeren. Leeg laten mag altijd: het zijn geen verplichte velden.
+ */
+const VRAAG_AUTO = {
+  nl: 'Auto + bouwjaar: ',
+  de: 'Auto + Baujahr: ',
+  en: 'Car + year: ',
+};
+const VRAAG_WENS = {
+  nl: 'Wat wil je vooral beter (helderheid, bas, volume, CarPlay)? ',
+  de: 'Was soll vor allem besser werden (Klarheit, Bass, Lautstärke, CarPlay)? ',
+  en: 'What would you most like to improve (clarity, bass, volume, CarPlay)? ',
+};
+const VRAAG_BUDGET = {
+  nl: 'Budget ongeveer: tot € 1.000 / € 1.000-2.000 / € 2.000-4.000 / € 4.000+',
+  de: 'Budget ungefähr: bis € 1.000 / € 1.000-2.000 / € 2.000-4.000 / € 4.000+',
+  en: 'Budget roughly: up to € 1,000 / € 1,000-2,000 / € 2,000-4,000 / € 4,000+',
+};
+
+/** Plakt de vraagregels onder een zin. `auto` weten we soms al. */
+function metVragen(zin, taal, { auto, budget = true } = {}) {
+  const t = VRAAG_AUTO[taal] ? taal : 'nl';
+  const regels = [];
+  if (!auto) regels.push(VRAAG_AUTO[t]);
+  if (budget) regels.push(VRAAG_WENS[t], VRAAG_BUDGET[t]);
+  return regels.length ? `${zin}\n\n${regels.join('\n')}` : zin;
+}
+
+/**
  * Het standaardbericht als we alleen de auto weten en verder niets.
  * `auto` is bijvoorbeeld "Volkswagen Golf" of "Volkswagen Golf uit 2018".
  */
 export function berichtOverAuto(auto, taal = 'nl') {
+  return metVragen(berichtOverAutoKaal(auto, taal), taal, { auto });
+}
+
+function berichtOverAutoKaal(auto, taal) {
   if (taal === 'de') {
     return auto
       ? `ich fahre einen ${auto}. Was wäre für dieses Auto möglich?`
@@ -71,6 +109,11 @@ export function berichtOverAuto(auto, taal = 'nl') {
 
 /** Het bericht bij een pakket, bijvoorbeeld vanaf een prijskaart. */
 export function berichtOverPakket(pakket, auto, taal = 'nl') {
+  /* Bij een pakket is het budget al duidelijk; alleen de auto vragen we nog. */
+  return metVragen(berichtOverPakketKaal(pakket, auto, taal), taal, { auto, budget: false });
+}
+
+function berichtOverPakketKaal(pakket, auto, taal) {
   if (taal === 'de') {
     const wat = auto ? ` für meinen ${auto}` : '';
     return `ich interessiere mich für ${pakket}${wat}. Können Sie mir dazu mehr sagen?`;

@@ -413,6 +413,10 @@ export const PACKAGES = [
       'Hoogwaardige tweelaagse akoestische deurdemping.',
       'Massieve, onverslijtbare montageringen.',
       '100% onzichtbare OEM-integratie.',
+      /* Upgradepad (besloten 12 dec 2026): de demping uit de Basis blijft
+         zitten bij de Executive, dus wie binnen een halfjaar doorgaat krijgt
+         € 250 terug. Geldt ook voor de Reference, niet stapelbaar. */
+      'Binnen 6 maanden door naar de Executive of Reference? Dan verrekenen we € 250.',
     ],
     cta: 'Kies Basis',
     duur: 'Klaar in een halve dag',
