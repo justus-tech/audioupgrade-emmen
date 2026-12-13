@@ -1003,7 +1003,9 @@ import { APP } from '../data/app.js';
     SYSTEEM_MAX,
   } from '../lib/headroom/meetrapport.js';
   import { MODELS } from '../data/models.js';
-  import { klantenUit, klantPast, offertePast, zoekKlant, kaalNummer } from '../lib/headroom/klanten.js';
+  import {
+  klantenUit, klantPast, offertePast, tekstPast, zoekKlant, kaalNummer,
+} from '../lib/headroom/klanten.js';
   import {
     STATUSSEN as BD_STATUSSEN, SOORTEN_COMPONENT, KABELSOORT_NAAM, planUitOfferte, bouwPlan, nieuwComponent,
     verdeelAansturing, stuurders, stroomSchema, audioSchema, zoekDing, bedradingHtml, komma,
@@ -2367,7 +2369,7 @@ import { APP } from '../data/app.js';
       : staat.catalogus;
     $('#wb-catalogus-leeg').hidden = staat.catalogus.length > 0;
 
-    const zoek = $('#wb-onderdeel-zoek').value.trim().toLowerCase();
+    const zoek = $('#wb-onderdeel-zoek').value.trim();
     $('#wb-onderdeel-zoekveld').hidden = staat.catalogus.length <= ZICHTBAAR;
 
     const gevonden = opSoort.filter((o) => past(o, zoek));
@@ -2693,13 +2695,19 @@ import { APP } from '../data/app.js';
    */
   const ZICHTBAAR = 12;
 
+  /**
+   * Dezelfde zoekregel als de offerte- en de klantenlijst, dus ook zonder
+   * streepjes en spaties. Boven dit veld staat "naam, merk of
+   * artikelnummer", en juist een artikelnummer tikt niemand twee keer
+   * hetzelfde: ILXF905D moet Alpine ILX-F905D vinden. Zie tekstPast in
+   * klanten.js.
+   */
   function past(onderdeel, zoek) {
-    if (!zoek) return true;
-    return [onderdeel.omschrijving, onderdeel.merk, onderdeel.artikelnummer, onderdeel.leverancier]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(zoek);
+    return tekstPast(
+      [onderdeel.omschrijving, onderdeel.merk, onderdeel.artikelnummer, onderdeel.leverancier]
+        .filter(Boolean).join(' '),
+      zoek
+    );
   }
 
   function tekenCatalogus() {
@@ -2714,7 +2722,7 @@ import { APP } from '../data/app.js';
     /* Het zoekveld verschijnt pas als er zoveel in staat dat scrollen niet
        meer werkt. Bij tien onderdelen is een zoekveld alleen maar in de weg. */
     $('#wb-cat-zoekveld').hidden = staat.catalogus.length <= ZICHTBAAR;
-    const zoek = $('#wb-cat-zoek').value.trim().toLowerCase();
+    const zoek = $('#wb-cat-zoek').value.trim();
 
     /* Met de index erbij: aanpassen en weghalen wijzen naar de plek in de
        hele lijst, niet naar de plek in wat er nu toevallig staat. */

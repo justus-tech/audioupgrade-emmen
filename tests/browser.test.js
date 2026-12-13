@@ -6367,3 +6367,81 @@ describe('zoeken in de lijst met bewaarde offertes', alsGebouwd, () => {
     await pagina.close();
   });
 });
+
+/**
+ * ZOEKEN IN DE CATALOGUS EN IN HET ONDERDELENLIJSTJE OP DE OFFERTE.
+ *
+ * Twee zoekvelden met dezelfde tekst erboven: "naam, merk of artikelnummer".
+ * Allebei zochten ze op wat er letterlijk stond. Gemeten in de app met Alpine
+ * ILX-F905D, JL Audio 010-03032-00 en Mosconi PICO6-8 in de catalogus:
+ *
+ *   ILXF905D     0 gevonden        0100303200    0 gevonden
+ *   ilx f905d    0 gevonden        pico68        0 gevonden
+ *
+ * De ene leverancier drukt zijn nummers met streepjes af, de volgende zonder,
+ * en jij tikt wat je voor je ziet.
+ */
+describe('zoeken op een artikelnummer in de app', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  /* Dertien stuks: het zoekveld verschijnt pas boven de twaalf. */
+  const CATALOGUS = [
+    { id: 'c1', omschrijving: 'Alpine iLX-F905D', soort: 'carplay', merk: 'Alpine', artikelnummer: 'ILX-F905D', leverancier: 'Alpine', inkoopCent: 89900, uren: 3, toebehoren: [] },
+    { id: 'c2', omschrijving: 'JL Audio 13W7AE-D1.5', soort: 'subwoofer', merk: 'JL Audio', artikelnummer: '010-03032-00', leverancier: 'JL Audio', inkoopCent: 98926, uren: 2, toebehoren: [] },
+    { id: 'c3', omschrijving: 'Mosconi Pico 6|8 DSP', soort: 'dsp', merk: 'Mosconi', artikelnummer: 'PICO6-8', leverancier: 'Gladen', inkoopCent: 54500, uren: 3, toebehoren: [] },
+    ...Array.from({ length: 10 }, (x, i) => ({
+      id: `v${i}`, omschrijving: `Vulling ${i + 1}`, soort: 'overig', merk: 'Merk',
+      artikelnummer: `V${i}`, leverancier: 'Leverancier', inkoopCent: 1000, uren: 0, toebehoren: [],
+    })),
+  ];
+
+  async function metCatalogus(tab) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=${tab}`);
+    await pagina.evaluate((c) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify({ catalogus: c }));
+    }, CATALOGUS);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(450);
+    return { pagina, fouten };
+  }
+
+  const namenNa = async (pagina, veld, vak, tekst) => {
+    await pagina.fill(veld, tekst);
+    await pagina.waitForTimeout(250);
+    return pagina.evaluate((kies) => [...document.querySelectorAll(`${kies} .wb-regel-kop > span`)]
+      .map((s) => (s.childNodes[0]?.textContent || '').trim()).filter(Boolean), vak);
+  };
+
+  test('in de catalogus vind je een artikelnummer ook zonder streepjes', async () => {
+    const { pagina, fouten } = await metCatalogus('catalogus');
+    for (const [tekst, verwacht] of [
+      ['ILX-F905D', 'Alpine iLX-F905D'], ['ILXF905D', 'Alpine iLX-F905D'],
+      ['ilx f905d', 'Alpine iLX-F905D'], ['010-03032-00', 'JL Audio 13W7AE-D1.5'],
+      ['0100303200', 'JL Audio 13W7AE-D1.5'], ['PICO6-8', 'Mosconi Pico 6|8 DSP'],
+      ['pico68', 'Mosconi Pico 6|8 DSP'], ['pico 6 8', 'Mosconi Pico 6|8 DSP'],
+    ]) {
+      const uit = await namenNa(pagina, '#wb-cat-zoek', '#wb-catalogus', tekst);
+      assert.deepEqual(uit, [verwacht], `"${tekst}" geeft ${uit.length}: ${uit.join(', ')}`);
+    }
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('en je houdt er niet je hele catalogus mee over', async () => {
+    /* Tegenhanger: te ruim zoeken maakt het veld waardeloos. */
+    const { pagina } = await metCatalogus('catalogus');
+    assert.deepEqual(await namenNa(pagina, '#wb-cat-zoek', '#wb-catalogus', 'bestaat niet'), []);
+    assert.deepEqual(await namenNa(pagina, '#wb-cat-zoek', '#wb-catalogus', 'Vulling 7'), ['Vulling 7']);
+    const alles = await namenNa(pagina, '#wb-cat-zoek', '#wb-catalogus', '');
+    assert.equal(alles.length, 12, `zonder zoekterm staan er ${alles.length} in beeld`);
+    await pagina.close();
+  });
+});

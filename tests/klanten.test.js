@@ -7,7 +7,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  kaalNummer, klantSleutels, klantenUit, klantPast, offertePast, zoekKlant,
+  kaalNummer, klantSleutels, klantenUit, klantPast, offertePast, tekstPast, zoekKlant,
 } from '../src/lib/headroom/klanten.js';
 
 const o = (id, datum, klant, extra = {}) => ({ id, nummer: id, datum, klant, regels: [], ...extra });
@@ -232,5 +232,73 @@ describe('zoeken in je offertes', () => {
     assert.ok(klantPast(klanten[0], '2026f004'));
     assert.ok(klantPast(klanten[0], 'XX-99-XX'), 'het kenteken met streepjes vindt de klant niet');
     assert.ok(!klantPast(klanten[0], '2026-F005'), 'een ander factuurnummer vindt hem wél');
+  });
+});
+
+/**
+ * ZOEKEN IN DE CATALOGUS — EEN ARTIKELNUMMER TIKT NIEMAND TWEE KEER HETZELFDE.
+ *
+ * Boven het zoekveld in de catalogus staat "naam, merk of artikelnummer", en
+ * datzelfde veld zit op het tabblad Offerte waarmee je een onderdeel op een
+ * offerte zet. Het deed `.includes(zoek)` en verder niets. Gemeten in de app
+ * met Alpine ILX-F905D, JL Audio 010-03032-00 en Mosconi PICO6-8:
+ *
+ *   ILX-F905D      1 gevonden        ILXF905D        0
+ *   010-03032-00   1 gevonden        0100303200      0
+ *   PICO6-8        1 gevonden        pico68          0
+ *
+ * Een leverancier drukt zijn nummers met streepjes af, de volgende zonder, en
+ * jij tikt wat je voor je ziet. Alle vier de zoekvelden in de app gebruiken
+ * nu dezelfde regel.
+ */
+describe('zoeken op een artikelnummer', () => {
+  const tekstVan = (o) => [o.omschrijving, o.merk, o.artikelnummer, o.leverancier].filter(Boolean).join(' ');
+  const ALPINE = tekstVan({ omschrijving: 'Alpine iLX-F905D', merk: 'Alpine', artikelnummer: 'ILX-F905D', leverancier: 'Alpine' });
+  const JL = tekstVan({ omschrijving: 'JL Audio 13W7AE-D1.5', merk: 'JL Audio', artikelnummer: '010-03032-00', leverancier: 'JL Audio' });
+  const MOSCONI = tekstVan({ omschrijving: 'Mosconi Pico 6|8 DSP', merk: 'Mosconi', artikelnummer: 'PICO6-8', leverancier: 'Gladen' });
+
+  test('met en zonder streepjes vind je hetzelfde onderdeel', () => {
+    for (const zoek of ['ILX-F905D', 'ilx-f905d', 'ILXF905D', 'ilx f905d', 'ilxf905d']) {
+      assert.ok(tekstPast(ALPINE, zoek), `"${zoek}" vindt de Alpine niet`);
+    }
+    for (const zoek of ['010-03032-00', '0100303200', '01003032 00']) {
+      assert.ok(tekstPast(JL, zoek), `"${zoek}" vindt de JL Audio niet`);
+    }
+    for (const zoek of ['PICO6-8', 'pico68', 'pico 6 8']) {
+      assert.ok(tekstPast(MOSCONI, zoek), `"${zoek}" vindt de Mosconi niet`);
+    }
+  });
+
+  test('en je vindt er niet het halve magazijn mee', () => {
+    /* De tegenhanger. Streepjes weglaten maakt het zoeken ruimer; te ruim en
+       je krijgt bij elke zoekopdracht je hele catalogus terug. */
+    for (const zoek of ['ILX-F905D', 'ilxf905d', 'alpine']) {
+      assert.ok(!tekstPast(JL, zoek), `"${zoek}" vindt ten onrechte de JL Audio`);
+      assert.ok(!tekstPast(MOSCONI, zoek), `"${zoek}" vindt ten onrechte de Mosconi`);
+    }
+    for (const zoek of ['pico68', 'mosconi', 'gladen']) {
+      assert.ok(!tekstPast(ALPINE, zoek), `"${zoek}" vindt ten onrechte de Alpine`);
+    }
+  });
+
+  test('op merk en leverancier zoeken blijft gewoon werken', () => {
+    assert.ok(tekstPast(ALPINE, 'Alpine'));
+    assert.ok(tekstPast(MOSCONI, 'Gladen'), 'op leverancier vind je hem niet');
+    assert.ok(tekstPast(JL, 'JL Audio'));
+    assert.ok(tekstPast(JL, 'jl audio'));
+  });
+
+  test('een leeg zoekveld laat de hele lijst staan', () => {
+    for (const zoek of ['', '   ', null, undefined]) {
+      assert.ok(tekstPast(ALPINE, zoek));
+      assert.ok(tekstPast(JL, zoek));
+    }
+  });
+
+  test('een onderdeel zonder naam of nummer laat het zoeken niet omvallen', () => {
+    for (const tekst of ['', null, undefined, 0]) {
+      assert.doesNotThrow(() => tekstPast(tekst, 'alpine'));
+      assert.ok(!tekstPast(tekst, 'alpine'));
+    }
   });
 });

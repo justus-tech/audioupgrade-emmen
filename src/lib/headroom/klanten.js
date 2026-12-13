@@ -161,11 +161,22 @@ export function klantenUit(offertes = [], eigen = {}) {
  *   +31612345678             0              1
  *
  * Een klant belt, je hebt zijn nummer voor je, je tikt het in — en de app
- * zegt "0 van de 12 offertes" terwijl zijn offerte er gewoon staat. Nu
- * gebruiken allebei de lijsten deze ene regel, dus wat de ene vindt, vindt
- * de andere ook.
+ * zegt "0 van de 12 offertes" terwijl zijn offerte er gewoon staat.
+ *
+ * De catalogus had hetzelfde. Daar staat boven het zoekveld "naam, merk of
+ * artikelnummer", en juist een artikelnummer tikt niemand twee keer
+ * hetzelfde. Gemeten met Alpine ILX-F905D, JL Audio 010-03032-00 en Mosconi
+ * PICO6-8 in de lijst:
+ *
+ *   ILX-F905D      1 gevonden        ILXF905D        0
+ *   010-03032-00   1 gevonden        0100303200      0
+ *   PICO6-8        1 gevonden        pico68          0
+ *
+ * Alle vier de zoekvelden gebruiken nu deze ene regel: de offertelijst, de
+ * klantenlijst, de catalogus en het lijstje waarmee je een onderdeel op een
+ * offerte zet. Wat de ene vindt, vindt de andere ook.
  */
-function hooibergPast(hooiberg, zoek, telefoon = '') {
+export function tekstPast(hooiberg, zoek, telefoon = '') {
   const z = kaal(zoek);
   if (!z) return true;
   const laag = String(hooiberg || '').toLowerCase();
@@ -195,7 +206,7 @@ export function hooibergVanOfferte(offerte) {
 
 /** Past deze offerte bij wat je in het zoekveld tikt? */
 export function offertePast(offerte, zoek) {
-  return hooibergPast(hooibergVanOfferte(offerte), zoek, offerte?.klant?.telefoon);
+  return tekstPast(hooibergVanOfferte(offerte), zoek, offerte?.klant?.telefoon);
 }
 
 /** Past deze klant bij wat je in het zoekveld tikt? */
@@ -206,7 +217,7 @@ export function klantPast(klant, zoek) {
     /* Alles van zijn offertes erbij, dus ook de factuurnummers. */
     ...klant.offertes.map(hooibergVanOfferte),
   ].filter(Boolean).join(' ');
-  return hooibergPast(hooiberg, zoek, klant.telefoon);
+  return tekstPast(hooiberg, zoek, klant.telefoon);
 }
 
 /** Zoek de klant terug op een van zijn sleutels. */
