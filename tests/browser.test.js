@@ -6445,3 +6445,87 @@ describe('zoeken op een artikelnummer in de app', alsGebouwd, () => {
     await pagina.close();
   });
 });
+
+/**
+ * HET KENTEKEN OP HET SCHERM: OVERAL DEZELFDE SPELLING.
+ *
+ * In de opslag staat XX99XX. Elk document dat weggaat zet er streepjes in,
+ * op het scherm gebeurde dat maar op één plek. Gemeten met één klus en één
+ * luistersessie op dezelfde auto, allebei in de agenda:
+ *
+ *   de klus            XX99XX
+ *   de luistersessie   XX-99-XX
+ *
+ * Twee spellingen onder elkaar, voor dezelfde auto.
+ */
+describe('het kenteken in de lijsten', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  const STAAT = {
+    offertes: [{
+      id: 'o1', nummer: '2026-010', status: 'verstuurd', datum: '2026-12-01T00:00:00.000Z',
+      klant: { naam: 'Mark de Vries', telefoon: '0612345678' },
+      auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX', bouwjaar: '2018' },
+      regels: [{ id: 'r1', omschrijving: 'DSP', soort: 'dsp', aantal: 1, inkoopCent: 50000, uren: 4, toebehoren: [] }],
+      inbouwdatum: '2026-12-22', inbouwtijd: '09:00',
+    }],
+    sessies: [{ id: 's1', voornaam: 'Mark', kenteken: 'XX99XX', telefoon: '0612345678', datum: '2026-12-18', tijd: '10:00', duurMinuten: 45 }],
+  };
+
+  async function open(tab) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=${tab}`);
+    await pagina.evaluate((s) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, STAAT);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(450);
+    return { pagina, fouten };
+  }
+
+  const tekstVan = (pagina, kies) => pagina.evaluate((k) =>
+    [...document.querySelectorAll(k)].map((e) => e.textContent.replace(/\s+/g, ' ')).join(' | '), kies);
+
+  test('in de agenda staat de klus met dezelfde spelling als de luistersessie', async () => {
+    const { pagina, fouten } = await open('agenda');
+    const tekst = await tekstVan(pagina, '.wb-regel-kop');
+    assert.match(tekst, /XX-99-XX/, `er staat: ${tekst.slice(0, 120)}`);
+    assert.doesNotMatch(tekst, /XX99XX/, `er staat nog een kenteken zonder streepjes: ${tekst.slice(0, 120)}`);
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('en in de offertelijst en de klantenlijst ook', async () => {
+    for (const [tab, kies] of [['offerte', '#wb-bewaard'], ['klanten', '#kl-lijst-vak']]) {
+      const { pagina, fouten } = await open(tab);
+      const tekst = await tekstVan(pagina, kies);
+      assert.match(tekst, /XX-99-XX/, `${tab}: er staat ${tekst.slice(0, 120)}`);
+      assert.doesNotMatch(tekst, /XX99XX/, `${tab}: zonder streepjes — ${tekst.slice(0, 120)}`);
+      assert.deepEqual(fouten, []);
+      await pagina.close();
+    }
+  });
+
+  test('zoeken blijft werken op allebei de schrijfwijzen', async () => {
+    /**
+     * De tegenhanger die het belangrijkst is. In de opslag verandert er
+     * niets, dus het zoeken moet nog steeds op de kale letters werken — én
+     * op wat er nu op het scherm staat.
+     */
+    const { pagina } = await open('offerte');
+    for (const tekst of ['XX99XX', 'XX-99-XX', 'xx99xx', 'xx 99 xx']) {
+      await pagina.fill('#wb-zoek', tekst);
+      await pagina.waitForTimeout(250);
+      const aantal = await pagina.evaluate(() => document.querySelectorAll('#wb-bewaard .wb-regel').length);
+      assert.equal(aantal, 1, `"${tekst}" geeft ${aantal} offertes`);
+    }
+    await pagina.close();
+  });
+});

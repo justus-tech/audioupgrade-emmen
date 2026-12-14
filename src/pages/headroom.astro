@@ -1013,7 +1013,7 @@ import { APP } from '../data/app.js';
   } from '../lib/headroom/bedrading.js';
   /* Dezelfde schrijfwijze als de site: de RDW levert "GOLF VII 1.4 TSI" en dat
      moet "Golf VII 1.4 TSI" worden, niet "Golf Vii 1.4 Tsi". */
-  import { kapitaliseer } from '../lib/match.js';
+  import { kapitaliseer, formatteerKenteken } from '../lib/match.js';
 
   const $ = (kies) => document.querySelector(kies);
   const $$ = (kies) => [...document.querySelectorAll(kies)];
@@ -3772,7 +3772,7 @@ import { APP } from '../data/app.js';
       rij.innerHTML = `
         <div class="wb-regel-kop">
           <span>${ontsnap(eerder.nummer)} · ${ontsnap(wie)}
-            <small>${ontsnap(eerder.auto?.kenteken || '')} ${ontsnap(
+            <small>${ontsnap(formatteerKenteken(eerder.auto?.kenteken || '', eerder.auto?.bouwjaar))} ${ontsnap(
         autoNaam(eerder.auto?.merk, eerder.auto?.model)
       )}</small>
             ${facturen.length ? `<small>Factuur ${ontsnap(facturen.join(' en '))}</small>` : ''}
@@ -4700,7 +4700,7 @@ import { APP } from '../data/app.js';
     $('#kl-lijst').innerHTML = `<p class="wb-uitleg">${zoek.trim() ? `${gevonden.length} van de ${klanten.length} klanten` : `${klanten.length} ${klanten.length === 1 ? 'klant' : 'klanten'}`}</p>`
       + gevonden.map((k) => `<button type="button" class="kl-rij" data-klant="${ontsnap(k.id)}">
           <span><strong>${ontsnap(k.bedrijf || k.naam || 'Zonder naam')}</strong>
-            <small>${ontsnap([k.bedrijf ? k.naam : '', k.telefoon, k.autos.map((a) => a.kenteken || a.naam).join(', ')].filter(Boolean).join(' · '))}</small></span>
+            <small>${ontsnap([k.bedrijf ? k.naam : '', k.telefoon, k.autos.map((a) => formatteerKenteken(a.kenteken) || a.naam).join(', ')].filter(Boolean).join(' · '))}</small></span>
           <em>${k.offertes.length} ${k.offertes.length === 1 ? 'offerte' : 'offertes'}<small>${ontsnap(klDatum(k.laatst))}</small></em>
         </button>`).join('');
   }
@@ -4736,7 +4736,7 @@ import { APP } from '../data/app.js';
       vak.innerHTML = klant.offertes.map((o) => `<div class="wb-kaart kl-offerte">
           <div class="wb-regel-kop">
             <span>${ontsnap(o.nummer)} · ${ontsnap(klDatum(o.datum))}
-              <small>${ontsnap([o.auto?.kenteken, autoNaam(o.auto?.merk, o.auto?.model)].filter(Boolean).join(' · '))}</small>
+              <small>${ontsnap([formatteerKenteken(o.auto?.kenteken || '', o.auto?.bouwjaar), autoNaam(o.auto?.merk, o.auto?.model)].filter(Boolean).join(' · '))}</small>
               <small>${ontsnap((o.regels || []).map((r) => r.omschrijving).filter(Boolean).slice(0, 3).join(', '))}${(o.regels || []).length > 3 ? ' …' : ''}</small>
             </span>
             <strong>${klPrijs(o)}</strong>
@@ -4900,7 +4900,7 @@ import { APP } from '../data/app.js';
 
     const auto = [offerte.auto?.merk, offerte.auto?.model].filter(Boolean).join(' ');
     $('#bd-voor').innerHTML = (auto || offerte.klant?.naam)
-      ? `<strong>${ontsnap(auto || 'Auto nog niet ingevuld')}</strong>${offerte.auto?.kenteken ? ` · ${ontsnap(offerte.auto.kenteken)}` : ''}${offerte.klant?.naam ? ` · ${ontsnap(offerte.klant.naam)}` : ''}<br><span>Offerte ${ontsnap(offerte.nummer)}</span>`
+      ? `<strong>${ontsnap(auto || 'Auto nog niet ingevuld')}</strong>${offerte.auto?.kenteken ? ` · ${ontsnap(formatteerKenteken(offerte.auto.kenteken, offerte.auto?.bouwjaar))}` : ''}${offerte.klant?.naam ? ` · ${ontsnap(offerte.klant.naam)}` : ''}<br><span>Offerte ${ontsnap(offerte.nummer)}</span>`
       : 'Nog geen auto of klant op de offerte. Het plan werkt toch; het komt bij de offerte te staan zodra je die invult.';
     const los = regelsNietInPlan(plan);
     $('#bd-nieuwe-regels').innerHTML = los.length
