@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { join, extname } from 'node:path';
 import { chromium } from 'playwright';
+import { APP } from '../src/data/app.js';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 
@@ -6527,5 +6528,161 @@ describe('het kenteken in de lijsten', alsGebouwd, () => {
       assert.equal(aantal, 1, `"${tekst}" geeft ${aantal} offertes`);
     }
     await pagina.close();
+  });
+});
+
+/**
+ * HEADROOM OPENT OOK ZONDER BEREIK.
+ *
+ * Headroom staat op het beginscherm met een eigen icoon en opent zonder
+ * adresbalk, maar het is een webpagina: die moet elke keer opgehaald worden.
+ * Nagespeeld met de verbinding uit:
+ *
+ *   met verbinding      het hele scherm, de bewaarde offerte erbij
+ *   zonder verbinding   ERR_INTERNET_DISCONNECTED — de foutpagina van de
+ *                       browser, nul tekens van Headroom
+ *
+ * Je offertes stonden nog gewoon in de opslag, maar je kon er niet bij. In
+ * een loods van staal of bij een klant op de oprit is dat precies het moment
+ * dat je ze nodig hebt, en omdat het als een app opent is de eerste gedachte
+ * niet "geen bereik" maar "mijn offertes zijn weg".
+ *
+ * Sinds headroom-sw.js.js bewaart de browser de bestanden van de app zodra je
+ * hem één keer met verbinding hebt geopend.
+ */
+describe('Headroom zonder verbinding', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  const OFFERTE = {
+    id: 'o1', nummer: '2026-010', status: 'verstuurd', datum: '2026-12-01T00:00:00.000Z',
+    klant: { naam: 'Mark de Vries' },
+    auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX' },
+    regels: [{ id: 'r1', omschrijving: 'Composet voor', aantal: 1, vastExclCent: 50000, toebehoren: [] }],
+  };
+
+  /** Een eigen venster, want alleen daar kun je de stekker eruit trekken. */
+  async function metEigenVenster() {
+    const context = await browser.newContext(telefoon);
+    const pagina = await context.newPage();
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=offerte`);
+    await pagina.evaluate((o) => {
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify({ offertes: [o] }));
+    }, OFFERTE);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    /* Wachten tot het hulpje aan staat én alles wat de pagina gebruikt in de
+       kopie zit. Niet op de klok wachten: dan is de test de ene keer wel en
+       de andere keer niet klaar, en dat is precies het soort test waar je
+       later niets meer van gelooft. */
+    /* Met een wekker erop: is er geen hulpje aangemeld, dan blijft
+       serviceWorker.ready eeuwig wachten en hangt de test in plaats van te
+       zakken. Een test die hangt vertelt je niets. */
+    await pagina.evaluate(() => Promise.race([
+      navigator.serviceWorker.ready.then(() => true),
+      new Promise((klaar) => setTimeout(() => klaar(false), 5000)),
+    ]));
+    await pagina.waitForFunction(async (naam) => {
+      const nodig = [...document.querySelectorAll('script[src]')].map((e) => e.src);
+      if (!nodig.length) return false;
+      const kast = await caches.open(naam);
+      const erin = (await kast.keys()).map((v) => v.url);
+      const bronnen = performance.getEntriesByType('resource')
+        .map((r) => r.name)
+        .filter((n) => n.includes('/_astro/'));
+      return [...nodig, ...bronnen].every((a) => erin.some((b) => b.split('?')[0] === a.split('?')[0]));
+    }, APP.kopieNaam, { timeout: 15000 });
+    return { context, pagina, fouten };
+  }
+
+  test('na één keer openen met bereik staat de app in de kopie', async () => {
+    const { context, pagina } = await metEigenVenster();
+    const bewaard = await pagina.evaluate(async (naam) => {
+      const kast = await caches.open(naam);
+      return (await kast.keys()).map((v) => new URL(v.url).pathname);
+    }, APP.kopieNaam);
+    assert.ok(bewaard.some((p) => p.endsWith('/headroom')), `de pagina zelf ontbreekt: ${bewaard.join(', ')}`);
+    assert.ok(bewaard.some((p) => /\/_astro\/.*\.js$/.test(p)),
+      `het script van de app ontbreekt: ${bewaard.join(', ')}`);
+    assert.ok(bewaard.some((p) => /\/_astro\/.*\.css$/.test(p)), 'de opmaak ontbreekt');
+    assert.ok(bewaard.some((p) => p.endsWith('.woff2')), 'de lettertypen ontbreken');
+    await context.close();
+  });
+
+  test('en dan opent hij ook met de stekker eruit', async () => {
+    const { context, pagina, fouten } = await metEigenVenster();
+    await context.setOffline(true);
+    await pagina.reload({ waitUntil: 'domcontentloaded' });
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(600);
+    const uit = await pagina.evaluate(() => ({
+      titel: document.title,
+      offertes: document.querySelectorAll('#wb-bewaard .wb-regel').length,
+      inBeeld: (document.querySelector('[data-paneel]:not([hidden])')?.textContent || '')
+        .replace(/\s+/g, ' ').trim().length,
+      alarm: (() => {
+        const b = document.querySelector('.wb-alarm, #wb-alarm');
+        return !b || b.hidden || getComputedStyle(b).display === 'none' ? '' : b.textContent.trim();
+      })(),
+      opslag: (localStorage.getItem('aue-werkbak-v1') || '').includes('2026-010'),
+    }));
+    assert.match(uit.titel, /Headroom/, `er staat: ${uit.titel}`);
+    assert.equal(uit.offertes, 1, 'je bewaarde offerte staat er niet');
+    assert.ok(uit.inBeeld > 200, `het scherm is bijna leeg (${uit.inBeeld} tekens)`);
+    assert.equal(uit.alarm, '', `er staat een alarmbalk: ${uit.alarm}`);
+    assert.equal(uit.opslag, true);
+    assert.deepEqual(fouten, []);
+    await context.close();
+  });
+
+  test('met bereik wint de server het van de kopie', async () => {
+    /**
+     * De tegenhanger, en die is hier het belangrijkst. Een werkbak die een
+     * oude versie van zichzelf laat zien terwijl er een nieuwe staat, is
+     * erger dan het probleem zelf. Daarom eerst het net en dan pas de kopie.
+     *
+     * Dat toetsen we door er met opzet een verkeerde pagina in te leggen:
+     * met verbinding mag je die nooit te zien krijgen, zonder verbinding
+     * juist wel. Zou de kopie vóór het net gaan, dan zakt de eerste controle
+     * meteen door het ijs.
+     */
+    const { context, pagina } = await metEigenVenster();
+    await pagina.evaluate(async (naam) => {
+      const kast = await caches.open(naam);
+      await kast.put(location.pathname, new Response(
+        '<!doctype html><html><head><title>OUDE VERSIE</title></head><body>oud</body></html>',
+        { headers: { 'content-type': 'text/html; charset=utf-8' } }
+      ));
+    }, APP.kopieNaam);
+
+    await pagina.reload();
+    await pagina.waitForTimeout(400);
+    assert.match(await pagina.title(), /Headroom/,
+      'met verbinding kwam de pagina toch uit de kopie');
+
+    await context.setOffline(true);
+    await pagina.reload({ waitUntil: 'domcontentloaded' });
+    await pagina.waitForTimeout(400);
+    assert.equal(await pagina.title(), 'OUDE VERSIE',
+      'zonder verbinding werd de kopie niet gebruikt');
+    await context.close();
+  });
+
+  test('de RDW gaat niet door de kopie heen', async () => {
+    /* Die hoort gewoon te mislukken zonder verbinding; de app zegt dat zelf
+       al netjes. Een bewaard RDW-antwoord zou een auto van vorige week bij
+       een nieuw kenteken kunnen laten zien. */
+    const { context, pagina } = await metEigenVenster();
+    const bewaard = await pagina.evaluate(async (naam) => {
+      const kast = await caches.open(naam);
+      return (await kast.keys()).map((v) => v.url);
+    }, APP.kopieNaam);
+    assert.ok(!bewaard.some((u) => u.includes('rdw')), `de RDW zit in de kopie: ${bewaard.join(', ')}`);
+    assert.ok(!bewaard.some((u) => u.includes('google') || u.includes('wa.me')));
+    await context.close();
   });
 });

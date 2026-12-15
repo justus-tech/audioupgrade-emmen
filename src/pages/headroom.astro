@@ -1014,6 +1014,7 @@ import { APP } from '../data/app.js';
   /* Dezelfde schrijfwijze als de site: de RDW levert "GOLF VII 1.4 TSI" en dat
      moet "Golf VII 1.4 TSI" worden, niet "Golf Vii 1.4 Tsi". */
   import { kapitaliseer, formatteerKenteken } from '../lib/match.js';
+  import { pad } from '../lib/pad.js';
 
   const $ = (kies) => document.querySelector(kies);
   const $$ = (kies) => [...document.querySelectorAll(kies)];
@@ -5232,6 +5233,62 @@ import { APP } from '../data/app.js';
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') bewaarConcept();
   });
+
+  /**
+   * ZORGEN DAT DE APP OOK ZONDER BEREIK OPENGAAT.
+   *
+   * Headroom staat op het beginscherm en opent zonder adresbalk, maar het is
+   * een webpagina: zonder verbinding kreeg je de foutpagina van de browser en
+   * geen letter van je werk. Nagespeeld met de verbinding uit: nul tekens op
+   * het scherm, terwijl je offertes gewoon in de opslag stonden.
+   *
+   * Dit meldt het hulpje aan dat de bestanden van de app bewaart. Zie
+   * headroom-sw.js.js voor wat het wel en niet doet. Helemaal onderaan en in
+   * een `then`, want het mag het opstarten van de app nooit ophouden, en een
+   * browser die het niet kan (of een pagina die via file:// geopend wordt)
+   * moet gewoon verder draaien.
+   */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register(pad('/headroom-sw.js'), { scope: pad('/') })
+        .then(bewaarBestandenVanDeApp)
+        .catch(() => { /* Geen offlinekopie dan. De app werkt verder gewoon. */ });
+    });
+  }
+
+  /**
+   * DE BESTANDEN BEWAREN DIE DEZE PAGINA ECHT HEEFT GEBRUIKT.
+   *
+   * Het hulpje leest bij het aanmelden de pagina en bewaart waar die naar
+   * verwijst. Dat is niet alles: het script van de app haalt zelf nog twee
+   * stukken op (match.js en pad.js), en die staan nergens in de pagina. Zonder
+   * die twee laadde de app zonder bereik wél de pagina maar niet het script,
+   * en zag je een leeg scherm zonder foutmelding — dat is erger dan een
+   * duidelijke foutpagina.
+   *
+   * Daarom vragen we hier aan de browser wat hij zojuist écht heeft
+   * opgehaald. Dat is per definitie compleet: het is de lijst waarmee de app
+   * nu draait.
+   */
+  async function bewaarBestandenVanDeApp() {
+    if (!('caches' in window)) return;
+    const mappen = [pad('/_astro/'), pad('/fonts/')];
+    const adressen = new Set();
+    for (const bron of performance.getEntriesByType('resource')) {
+      try {
+        const adres = new URL(bron.name);
+        if (adres.origin !== location.origin) continue;
+        if (mappen.some((map) => adres.pathname.startsWith(map))) adressen.add(adres.href);
+      } catch (geenAdres) { /* geen bruikbaar adres, overslaan */ }
+    }
+    if (!adressen.size) return;
+    try {
+      const kast = await caches.open(APP.kopieNaam);
+      await Promise.all([...adressen].map((adres) =>
+        kast.add(adres).catch(() => { /* dit ene bestand dan niet */ })));
+    } catch (geenKast) { /* Geen kopie dan. De app werkt verder gewoon. */ }
+  }
 </script>
 
 <style is:global>
