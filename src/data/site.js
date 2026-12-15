@@ -111,7 +111,7 @@ export const ADRES = `${SITE.street}, ${SITE.postalCode} ${SITE.city}`;
  * Car audio is geen pech maar een wens: mensen regelen dat in hun vrije tijd.
  * Zonder zaterdag moet iemand een halve dag vrij nemen om zijn auto te
  * brengen, en dat stelt hij uit tot nooit. De meeste garages in de omgeving
- * zijn zaterdag dicht. Het CarPlay-pakket is in twee uur klaar: dat is
+ * zijn zaterdag dicht. Het CarPlay-pakket is in een dagdeel klaar: dat is
  * precies een zaterdagochtend.
  *
  * De donderdagavond vangt de klant die van negen tot vijf werkt — en dat is
@@ -387,7 +387,7 @@ export const PACKAGES = [
       'Inclusief carkitfunctie voor kraakhelder bellen.',
     ],
     cta: 'Kies CarPlay',
-    duur: 'Klaar in ± 2 uur',
+    duur: 'Klaar in een dagdeel',
     /* Audio op 2 en niet op 3. Dit pakket raakt je speakers niet aan; het
        enige dat je wint is een betere bron. Stond het hoger, dan leek CarPlay
        op een modelpagina beter te klinken dan de Akoestische Basis ernaast —
