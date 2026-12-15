@@ -35,6 +35,8 @@ import { euro, regelPrijs, totalen, datumNl, btwVan, STANDAARD_INSTELLINGEN } fr
  */
 /** Waar de kolom met bedragen begint, zodat omschrijvingen daar stoppen. */
 const KOLOM_AANTAL = RECHTS - 118;
+/** Waar de omschrijving begint: links ervan staat het volgnummer. */
+const TEKST_X = LINKS + 26;
 
 export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
   const zakelijk = !!offerte.zakelijk;
@@ -109,18 +111,18 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
 
   /* ---- de regels ------------------------------------------------------ */
   const tabelkop = () => {
-    doc.lijn(LINKS, y, RECHTS, y, KLEUR.lijn, 0.9);
-    y += 12;
-    doc.tekst('Omschrijving', LINKS, y, { grootte: 7.5, vet: true, kleur: KLEUR.zacht, spatiering: 0.8 });
-    doc.tekst('Aantal', KOLOM_AANTAL, y, {
-      grootte: 7.5, vet: true, kleur: KLEUR.zacht, uitlijnen: 'rechts', spatiering: 0.8,
-    });
+    doc.tekst('Omschrijving', LINKS, y, { grootte: 7.5, vet: true, kleur: KLEUR.inkt, spatiering: 1 });
+    if (toonAantal) {
+      doc.tekst('Aantal', KOLOM_AANTAL, y, {
+        grootte: 7.5, vet: true, kleur: KLEUR.inkt, uitlijnen: 'rechts', spatiering: 1,
+      });
+    }
     doc.tekst(zakelijk ? 'Bedrag excl. btw' : 'Bedrag', RECHTS, y, {
-      grootte: 7.5, vet: true, kleur: KLEUR.zacht, uitlijnen: 'rechts', spatiering: 0.8,
+      grootte: 7.5, vet: true, kleur: KLEUR.inkt, uitlijnen: 'rechts', spatiering: 1,
     });
-    y += 8;
-    doc.lijn(LINKS, y, RECHTS, y, KLEUR.lijn, 0.9);
-    y += 18;
+    y += 7;
+    doc.lijn(LINKS, y, RECHTS, y, KLEUR.accent, 1.2);
+    y += 20;
   };
 
   /**
@@ -137,14 +139,18 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
     return y;
   };
 
+  const regels = Array.isArray(offerte.regels) ? offerte.regels : [];
+  /* Een kolom die op elke regel 1 zegt, zegt niets: alleen tonen als het ergens meer is. */
+  const toonAantal = regels.some((r) => regelPrijs(r, inst).aantal > 1);
   tabelkop();
 
-  const regels = Array.isArray(offerte.regels) ? offerte.regels : [];
+  let volgNr = 0;
   for (const regel of regels) {
+    volgNr += 1;
     const prijs = regelPrijs(regel, inst);
-    const titelRegels = breekAf(regel.omschrijving || 'Werkzaamheden', KOLOM_AANTAL - LINKS - 16, 10, true);
+    const titelRegels = breekAf(regel.omschrijving || 'Werkzaamheden', KOLOM_AANTAL - TEKST_X - 16, 10, true);
     const uitleg = regel.toelichting
-      ? breekAf(regel.toelichting, KOLOM_AANTAL - LINKS - 16, 8.5)
+      ? breekAf(regel.toelichting, KOLOM_AANTAL - TEKST_X - 16, 8.5)
       : [];
     const hoogte = titelRegels.length * 13 + uitleg.length * 11 + 14;
 
@@ -153,26 +159,31 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
     const bovenkant = y;
     /* De y die terugkomt staat ónder de laatste regel; `onder` is de laatste
        schrijflijn zelf, want daar wordt vanaf verder gerekend. */
+    doc.tekst(String(volgNr).padStart(2, '0'), LINKS, bovenkant, {
+      grootte: 10, vet: true, kleur: KLEUR.accentInkt,
+    });
     let onder = regelsMetOmslag(doc, titelRegels, {
-      x: LINKS, y, stap: 13, nieuweBladzijde,
+      x: TEKST_X, y, stap: 13, nieuweBladzijde,
       grootte: 10, vet: true, kleur: KLEUR.inkt,
     }) - 13;
     if (uitleg.length) {
       onder = regelsMetOmslag(doc, uitleg, {
-        x: LINKS, y: onder + 12, stap: 11, nieuweBladzijde,
+        x: TEKST_X, y: onder + 12, stap: 11, nieuweBladzijde,
         grootte: 8.5, kleur: KLEUR.zacht,
       }) - 11;
     }
 
-    doc.tekst(String(prijs.aantal), KOLOM_AANTAL, bovenkant, {
-      grootte: 10, kleur: KLEUR.zacht, uitlijnen: 'rechts',
-    });
+    if (toonAantal) {
+      doc.tekst(String(prijs.aantal), KOLOM_AANTAL, bovenkant, {
+        grootte: 10, kleur: KLEUR.zacht, uitlijnen: 'rechts',
+      });
+    }
     doc.tekst(euro(zakelijk ? prijs.exclCent : prijs.inclCent), RECHTS, bovenkant, {
       grootte: 10, vet: true, kleur: KLEUR.inkt, uitlijnen: 'rechts',
     });
 
     y = onder + 14;
-    doc.lijn(LINKS, y - 5, RECHTS, y - 5, KLEUR.lijnZacht);
+    doc.lijn(TEKST_X, y - 5, RECHTS, y - 5, KLEUR.lijnZacht);
     y += 5;
   }
 
@@ -183,7 +194,7 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
 
   /* ---- de totalen ----------------------------------------------------- */
   const t = totalen(regels, inst, offerte.kortingExclCent || 0);
-  const totaalHoogte = zakelijk ? 78 : 62;
+  const totaalHoogte = zakelijk ? 100 : 84;
   if (y + totaalHoogte > ONDERGRENS) nieuweBladzijde({ metTabelkop: false });
 
   y += 8;
@@ -213,15 +224,17 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
     y += 12;
   }
 
-  doc.lijn(labelX - 40, y, RECHTS, y, KLEUR.accent, 1.4);
-  y += 17;
-  doc.tekst(zakelijk ? 'Totaal incl. btw' : 'Totaal', labelX, y, {
-    grootte: 11, vet: true, kleur: KLEUR.inkt, uitlijnen: 'rechts',
+  /* Het totaal als oranje band over de volle breedte: het eerste waar het
+     oog op valt, en het onderscheidt de offerte van een standaard rekening. */
+  y += 4;
+  doc.vlak(LINKS, y, RECHTS - LINKS, 38, KLEUR.accent);
+  doc.tekst(zakelijk ? 'Totaal incl. btw' : 'Totaal all-in', LINKS + 14, y + 24, {
+    grootte: 11, vet: true, kleur: KLEUR.bandTekst, spatiering: 0.6,
   });
-  doc.tekst(euro(t.inclCent), RECHTS, y, {
-    grootte: 15, vet: true, kleur: KLEUR.accentInkt, uitlijnen: 'rechts',
+  doc.tekst(euro(t.inclCent), RECHTS - 14, y + 25, {
+    grootte: 16, vet: true, kleur: KLEUR.bandTekst, uitlijnen: 'rechts',
   });
-  y += 14;
+  y += 52;
   doc.tekst(
     zakelijk
       ? `Inclusief montage. Btw ${btwVan(inst)}%: ${euro(t.btwCent)}.`

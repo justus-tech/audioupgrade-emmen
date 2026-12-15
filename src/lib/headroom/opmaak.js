@@ -14,7 +14,7 @@ import { A4 } from './pdf.js';
 import { PALETTE, LICHT } from '../../data/brand.js';
 import { SITE, ADRES } from '../../data/site.js';
 import { datumNl } from './rekenen.js';
-import { breekAf } from './pdf.js';
+import { breekAf, breedteVan } from './pdf.js';
 import { volledigeVoorwaarden } from './voorwaarden.js';
 
 /**
@@ -52,37 +52,46 @@ export const RECHTS = A4.breedte - MARGE;
 export const ONDERGRENS = A4.hoogte - 78;
 
 /**
- * De donkere kopbalk met het woordmerk.
+ * De kop met het woordmerk — lichte huisstijl (sinds 15-12-2026).
+ *
+ * Tot december stond hier een zwarte balk met een oranje streep eronder.
+ * Een concurrent bleek met vrijwel hetzelfde ontwerp te werken, dus de stukken
+ * kregen een eigen gezicht: wit papier, een oranje strook langs de linkerrand
+ * over de hele hoogte, het woordmerk in donkere letters met EMMEN in oranje,
+ * en één donkere lijn die de kop afsluit.
  * `soort` is het woord rechtsboven: OFFERTE of WERKBON.
  */
 export function kopbalk(doc, { soort, nummer, datum, vervolg = false }) {
-  const hoogte = vervolg ? 58 : 104;
-  doc.vlak(0, 0, A4.breedte, hoogte, KLEUR.band);
-  doc.vlak(0, hoogte, A4.breedte, 3, KLEUR.accent);
+  const hoogte = vervolg ? 56 : 96;
+  doc.vlak(0, 0, 9, A4.hoogte, KLEUR.accent);
 
-  doc.tekst('AUDIO UPGRADE EMMEN', LINKS, vervolg ? 34 : 46, {
-    grootte: vervolg ? 12 : 15, vet: true, kleur: KLEUR.bandTekst,
-    spatiering: vervolg ? 1.2 : 1.6,
+  const woordY = vervolg ? 34 : 48;
+  const woordGrootte = vervolg ? 12 : 17;
+  const eerste = 'AUDIO UPGRADE ';
+  doc.tekst(eerste, LINKS, woordY, { grootte: woordGrootte, vet: true, kleur: KLEUR.inkt });
+  doc.tekst('EMMEN', LINKS + breedteVan(eerste, woordGrootte, true), woordY, {
+    grootte: woordGrootte, vet: true, kleur: KLEUR.accentInkt,
   });
 
   if (!vervolg) {
-    doc.tekst('Premium car audio  ·  CarPlay  ·  DSP-tuning  ·  Emmen', LINKS, 63, {
-      grootte: 7.5, kleur: KLEUR.bandZacht, spatiering: 0.5,
+    doc.tekst('Premium car audio  ·  CarPlay  ·  DSP-tuning', LINKS, 64, {
+      grootte: 8, kleur: KLEUR.zacht,
     });
-    doc.tekst(soort.toUpperCase(), RECHTS, 48, {
-      grootte: 20, vet: true, kleur: KLEUR.accent, uitlijnen: 'rechts', spatiering: 1,
+    doc.tekst(soort.toUpperCase(), RECHTS, 46, {
+      grootte: 22, vet: true, kleur: KLEUR.inkt, uitlijnen: 'rechts', spatiering: 2,
     });
-    doc.tekst(`Nr. ${nummer}`, RECHTS, 64, {
-      grootte: 8.5, kleur: KLEUR.bandTekst, uitlijnen: 'rechts',
+    doc.tekst(`Nr. ${nummer}`, RECHTS, 62, {
+      grootte: 9, vet: true, kleur: KLEUR.accentInkt, uitlijnen: 'rechts',
     });
-    doc.tekst(datumNl(datum), RECHTS, 76, {
-      grootte: 8.5, kleur: KLEUR.bandZacht, uitlijnen: 'rechts',
+    doc.tekst(datumNl(datum), RECHTS, 74, {
+      grootte: 8.5, kleur: KLEUR.zacht, uitlijnen: 'rechts',
     });
   } else {
     doc.tekst(`${soort} ${nummer}  ·  vervolg`, RECHTS, 34, {
-      grootte: 8.5, kleur: KLEUR.bandZacht, uitlijnen: 'rechts',
+      grootte: 8.5, kleur: KLEUR.zacht, uitlijnen: 'rechts',
     });
   }
+  doc.lijn(LINKS, hoogte, RECHTS, hoogte, KLEUR.inkt, 1.4);
   return hoogte + 3;
 }
 
