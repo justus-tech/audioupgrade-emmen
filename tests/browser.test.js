@@ -6686,3 +6686,171 @@ describe('Headroom zonder verbinding', alsGebouwd, () => {
     await context.close();
   });
 });
+
+/**
+ * EEN RESERVEKOPIE MAG NIETS KWIJTRAKEN.
+ *
+ * Dit is de enige knop in de app die er is om te voorkómen dat je werk
+ * verdwijnt: bewaar als bestand, en als je telefoon stukgaat lees je hem
+ * weer in. Raakt er iets zoek tussen die twee stappen, dan merk je dat op
+ * het slechtst denkbare moment.
+ *
+ * De staat heeft acht vakken (instellingen, catalogus, offertes, auto's,
+ * luistersessies, het concept, het meetrapport en de rapportnummers). Het
+ * terugzetten schrijft die acht met de hand over. Komt er ooit een negende
+ * bij en vergeet iemand die regel, dan verdwijnt dat vak stilletjes bij elke
+ * teruggezette kopie — precies wat hier eerder al gebeurde met het concept
+ * en het meetrapport.
+ *
+ * Deze test maakt een échte reservekopie met de knop, gooit alles weg, leest
+ * het bestand weer in en kijkt veld voor veld of er niets ontbreekt. Wat de
+ * app erbij zet (standaardinstellingen, de lege velden van een offerte) mag:
+ * het gaat erom dat er niets wegraakt.
+ */
+describe('een reservekopie maken en terugzetten', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true };
+
+  /* Alle acht de vakken gevuld, met velden die er echt in staan. */
+  const STAAT = {
+    instellingen: {
+      uurtariefCent: 8250, margePct: 55, btwPct: 21, geldigDagen: 21, volgnummer: 42,
+      factuurVolgnummer: 9, rapportVolgnummer: 4, aanbetalingPct: 40,
+      bedrijf: 'Audio Upgrade Emmen', iban: 'NL91 KNAB 0417 1643 00',
+      kvk: '96356723', btwNummer: 'NL005205204B66', bestelDagen: 10,
+    },
+    catalogus: [{
+      id: 'c1', omschrijving: 'Mosconi Pico 6|8', soort: 'dsp', merk: 'Mosconi',
+      artikelnummer: 'PICO6-8', leverancier: 'Gladen', inkoopCent: 54500, uren: 3, margePct: 55,
+      toebehoren: [{ omschrijving: 'Kabelset', inkoopCent: 4500, aantal: 1 }],
+    }],
+    offertes: [{
+      id: 'o1', nummer: '2026-041', status: 'aanbetaald', datum: '2026-12-01T00:00:00.000Z',
+      zakelijk: true, opmerking: 'Hek bellen', kortingExclCent: 5000,
+      klant: {
+        naam: 'Mark de Vries', telefoon: '0612345678', email: 'mark@example.nl',
+        adres: 'Hoofdstraat 1', postcode: '7811 AA', plaats: 'Emmen', bedrijf: 'De Vries BV',
+      },
+      auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX', bouwjaar: '2018' },
+      regels: [{ id: 'r1', omschrijving: 'DSP', soort: 'dsp', aantal: 1, inkoopCent: 54500, uren: 3, toebehoren: [] }],
+      inbouwdatum: '2026-12-22', inbouwtijd: '09:00', besteld: true, afgevinkt: ['Deuren uit'],
+      facturen: [{ nummer: '2026-F009', soort: 'aanbetaling', inclCent: 18150, datum: '2026-12-02T00:00:00.000Z' }],
+    }],
+    dossiers: [{
+      sleutel: 'volkswagen-golf', naam: 'Volkswagen Golf VII', vanJaar: '2013', totJaar: '2020',
+      chassis: 'VII', pastVoor: 'Gladen ONE 165', bron: 'eigen werk',
+    }],
+    sessies: [{ id: 's1', voornaam: 'Mark', kenteken: 'XX99XX', telefoon: '0612345678', datum: '2026-12-18', tijd: '10:00', duurMinuten: 45 }],
+    concept: {
+      id: 'o9', nummer: '2026-042', status: 'concept', datum: '2026-12-16T00:00:00.000Z',
+      klant: { naam: 'Sanne Jansen' }, auto: { merk: 'Saab', model: '9-3', kenteken: '92DJHG' },
+      regels: [{ id: 'r9', omschrijving: 'Composet', aantal: 1, vastExclCent: 50000, toebehoren: [] }],
+    },
+    meting: {
+      soort: 'geluid', nummer: '26-004', datum: '2026-12-16', klant: 'Mark de Vries',
+      auto: 'Volkswagen Golf', kenteken: 'XX99XX', bouwjaar: '2018',
+      meetpositie: 'Oorhoogte bestuurder', systeem: [{ wat: 'DSP', merk: 'Mosconi', type: 'Pico 6|8' }],
+      kort: [], responsToelichting: 'Vlakker tussen 80 en 4000 Hz.',
+      accu: { type: 'AGM', metingen: { voor: '12,4' } }, nazorg: {},
+    },
+    rapporten: [{ id: 'rp1', nummer: '26-003', datum: '2026-12-10', soort: 'geluid', klant: 'Mark de Vries', kenteken: 'XX99XX' }],
+  };
+
+  /** Wat er uit `was` verdwenen of veranderd is in `nu`. Erbij mag. */
+  function watIsErWeg(was, nu, plek = '') {
+    const soort = (x) => (x === null ? 'null' : Array.isArray(x) ? 'lijst' : typeof x);
+    if (soort(was) !== soort(nu)) return [`${plek}: was ${soort(was)}, is nu ${soort(nu)}`];
+    if (soort(was) === 'lijst') {
+      if (was.length !== nu.length) return [`${plek}: ${was.length} stuks geworden ${nu.length}`];
+      return was.flatMap((x, i) => watIsErWeg(x, nu[i], `${plek}[${i}]`));
+    }
+    if (soort(was) === 'object') {
+      return Object.keys(was).flatMap((sleutel) => (
+        sleutel in nu
+          ? watIsErWeg(was[sleutel], nu[sleutel], `${plek}.${sleutel}`)
+          : [`${plek}.${sleutel}: weg (was ${JSON.stringify(was[sleutel]).slice(0, 40)})`]
+      ));
+    }
+    return was === nu ? [] : [`${plek}: ${JSON.stringify(was)} werd ${JSON.stringify(nu)}`];
+  }
+
+  test('alles komt heel terug uit het bestand', async () => {
+    const context = await browser.newContext(telefoon);
+    const pagina = await context.newPage();
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+
+    await pagina.goto(`${paginaUrl('headroom')}?tab=catalogus`);
+    await pagina.evaluate((s) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, STAAT);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(500);
+
+    /* De échte knop gebruiken, niet het bestand zelf in elkaar zetten. */
+    const [download] = await Promise.all([
+      pagina.waitForEvent('download', { timeout: 15000 }),
+      pagina.click('#wb-export'),
+    ]);
+    assert.match(download.suggestedFilename(), /^headroom-\d{4}-\d{2}-\d{2}\.json$/,
+      `het bestand heet ${download.suggestedFilename()}`);
+    const bestand = await download.path();
+
+    /* Alles weg, zoals na een nieuwe telefoon. */
+    await pagina.evaluate(() => localStorage.removeItem('aue-werkbak-v1'));
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(400);
+    await pagina.setInputFiles('#wb-import', bestand);
+    await pagina.waitForTimeout(900);
+
+    const terug = await pagina.evaluate(() =>
+      JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}'));
+
+    const kwijt = Object.keys(STAAT).flatMap((veld) => (
+      veld in terug
+        ? watIsErWeg(STAAT[veld], terug[veld], veld)
+        : [`${veld}: het hele vak is weg`]
+    ));
+    assert.deepEqual(kwijt, [], `\n${kwijt.join('\n')}`);
+    assert.deepEqual(fouten, []);
+    await context.close();
+  });
+
+  test('en het bestand zelf bevat alle acht de vakken', async () => {
+    /**
+     * De tegenhanger bij de test hierboven: die kijkt naar wat er ná het
+     * terugzetten staat, en zou dus ook groen blijven als de app een vak
+     * zelf opnieuw verzint in plaats van het uit het bestand te halen. Hier
+     * kijken we in het bestand.
+     */
+    const context = await browser.newContext(telefoon);
+    const pagina = await context.newPage();
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.goto(`${paginaUrl('headroom')}?tab=catalogus`);
+    await pagina.evaluate((s) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, STAAT);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(500);
+    const [download] = await Promise.all([
+      pagina.waitForEvent('download', { timeout: 15000 }),
+      pagina.click('#wb-export'),
+    ]);
+    const inhoud = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    assert.equal(inhoud.soort, 'reservekopie',
+      'zonder dit merkje leest de app het bestand als een prijslijst en vervangt hij niets');
+    for (const veld of Object.keys(STAAT)) {
+      assert.ok(veld in inhoud, `${veld} staat niet in de reservekopie`);
+    }
+    assert.deepEqual(watIsErWeg(STAAT, { ...STAAT, ...inhoud }), [],
+      'het bestand komt niet overeen met wat er in de app stond');
+    await context.close();
+  });
+});
