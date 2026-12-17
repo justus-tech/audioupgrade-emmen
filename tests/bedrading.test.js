@@ -14,6 +14,7 @@ import {
   leegPlan, nieuwComponent, planUitOfferte, bouwPlan, stroomSchema, audioSchema,
   zoekDing, bedradingHtml, kabellijst, autoMaten, routeTussen, inbouwSchema, inbouwLijst,
   plekkenVan, GEMIDDELDE_AUTO, waaromGeenKabel, MAX_VERLIES, KOPER, zekeringType,
+  SPANNING, RENDEMENT,
 } from '../src/lib/headroom/bedrading.js';
 
 /** Een plan met een 4-kanaals versterker, een monoblok en een sub. */
@@ -601,5 +602,135 @@ describe('de inbouw in deze auto', () => {
     assert.match(tekst, /passagiersstoel/);
     assert.match(tekst, /op twee rubbers/);
     assert.match(tekst, /250 × 180 × 50 mm/);
+  });
+});
+
+/**
+ * DE STROOMBEREKENING, GETOETST OVER HET HELE SPEELVELD.
+ *
+ * De tests hierboven rekenen elk één situatie na. Deze gooit er
+ * tweehonderdduizend willekeurige doorheen — van een halve ampère tot ruim
+ * driehonderd, kabels van dertig centimeter tot dertig meter, OFC en CCA, en
+ * alle drie de verliesbudgetten — en kijkt alleen of de regels die altijd
+ * moeten gelden ook altijd gelden.
+ *
+ * WAAROM JUIST HIER
+ * Dit is het enige deel van de app waar een fout gevaarlijk is in plaats van
+ * vervelend. Een te dunne kabel achter een te zware zekering wordt warm
+ * zonder dat de zekering ooit doorslaat, en dat is hoe een auto in brand
+ * vliegt. De getallen die hier uitkomen zijn de getallen die Justus
+ * daadwerkelijk inbouwt.
+ *
+ * De dobbelsteen heeft een vast zaad: valt er iets om, dan valt het morgen op
+ * precies dezelfde manier om.
+ */
+describe('de stroomberekening met willekeurige situaties', () => {
+  const dikte = (maat) => (maat ? VOEDING.findIndex((m) => m.awg === maat.awg) : Infinity);
+
+  test('elke regel houdt stand, van een halve tot driehonderd ampère', () => {
+    let zaad = 20261217;
+    const rnd = () => { zaad = (zaad * 1103515245 + 12345) % 2147483648; return zaad / 2147483648; };
+    const tussen = (a, b) => a + (b - a) * rnd();
+    const kies = (l) => l[Math.floor(rnd() * l.length)];
+
+    const fouten = new Map();
+    const meld = (wat, gegevens) => { if (!fouten.has(wat)) fouten.set(wat, JSON.stringify(gegevens)); };
+    const BUDGET = [MAX_VERLIES.hoofd, MAX_VERLIES.tak, MAX_VERLIES.enkel];
+
+    for (let i = 0; i < 200000; i += 1) {
+      const stroomA = Math.round(tussen(0.5, 320) * 10) / 10;
+      const lengteM = Math.round(tussen(0.3, 30) * 10) / 10;
+      const koper = kies(['ofc', 'cca']);
+      const maxVerlies = kies(BUDGET);
+      const belast = KOPER[koper].belast;
+
+      /* De zekering is nooit kleiner dan de stroom die eroverheen gaat. */
+      const zekering = kiesZekering(stroomA);
+      if (zekering !== null && zekering < stroomA) meld('zekering kleiner dan de stroom', { stroomA, zekering });
+      if (zekering === null && stroomA <= ZEKERINGEN[ZEKERINGEN.length - 1]) {
+        meld('geen zekering terwijl er een past', { stroomA });
+      }
+      const meer = kiesZekering(stroomA + 1);
+      if (zekering !== null && meer !== null && meer < zekering) {
+        meld('meer stroom gaf een kleinere zekering', { stroomA, zekering, meer });
+      }
+      if (zekering === null) continue;
+      if (!zekeringType(zekering)) meld('een zekeringwaarde zonder soort', { zekering });
+
+      const maat = kiesVoeding({ zekeringA: zekering, stroomA, lengteM, maxVerlies, koper });
+      if (!maat) {
+        /* Niets teruggeven mag alleen als er echt geen maat voldoet, en dan
+           hoort er een reden bij die je kunt uitleggen. */
+        const bestaat = VOEDING.some((m) => m.maxA * belast >= zekering
+          && verlies(stroomA, lengteM, m.mm2, koper) <= maxVerlies);
+        if (bestaat) meld('geen kabel terwijl er een past', { stroomA, lengteM, koper, maxVerlies, zekering });
+        if (!waaromGeenKabel({ zekeringA: zekering, stroomA, lengteM, maxVerlies, koper })) {
+          meld('geen kabel en geen reden erbij', { stroomA, lengteM, koper, maxVerlies, zekering });
+        }
+        continue;
+      }
+
+      /* DE BELANGRIJKSTE: de kabel moet de zekering kunnen dragen. */
+      if (maat.maxA * belast < zekering) {
+        meld('kabel te dun voor de zekering', { zekering, awg: maat.awg, maxA: maat.maxA, koper });
+      }
+      /* En het spanningsverlies blijft binnen wat er is afgesproken. */
+      const v = verlies(stroomA, lengteM, maat.mm2, koper);
+      if (v > maxVerlies + 1e-9) meld('te veel spanningsverlies', { stroomA, lengteM, awg: maat.awg, v, maxVerlies, koper });
+
+      /* Dikker worden mag, dunner nooit: meer stroom, meer lengte, een
+         zwaardere zekering of slechter koper geven nooit een dunnere kabel. */
+      const zwaarder = kiesVoeding({ zekeringA: zekering, stroomA: stroomA * 1.5, lengteM, maxVerlies, koper });
+      if (zwaarder && dikte(zwaarder) < dikte(maat)) meld('meer stroom gaf een dunnere kabel', { stroomA, was: maat.awg, nu: zwaarder.awg });
+      const langer = kiesVoeding({ zekeringA: zekering, stroomA, lengteM: lengteM * 1.5, maxVerlies, koper });
+      if (langer && dikte(langer) < dikte(maat)) meld('een langere kabel werd dunner', { lengteM, was: maat.awg, nu: langer.awg });
+      const grotere = ZEKERINGEN.find((z) => z > zekering);
+      if (grotere) {
+        const bij = kiesVoeding({ zekeringA: grotere, stroomA, lengteM, maxVerlies, koper });
+        if (bij && dikte(bij) < dikte(maat)) meld('een grotere zekering gaf een dunnere kabel', { zekering, grotere, was: maat.awg, nu: bij.awg });
+      }
+      if (koper === 'ofc') {
+        const cca = kiesVoeding({ zekeringA: zekering, stroomA, lengteM, maxVerlies, koper: 'cca' });
+        if (cca && dikte(cca) < dikte(maat)) meld('CCA dunner dan OFC', { stroomA, lengteM, ofc: maat.awg, cca: cca.awg });
+      }
+      /* Een opgegeven ondergrens wordt nooit onderschreden. */
+      const grens = kies(VOEDING);
+      const metGrens = kiesVoeding({ zekeringA: zekering, stroomA, lengteM, maxVerlies, koper, minimaal: grens });
+      if (metGrens && dikte(metGrens) < dikte(grens)) meld('dunner dan de opgegeven ondergrens', { grens: grens.awg, uit: metGrens.awg });
+    }
+    assert.deepEqual([...fouten].map(([w, g]) => `${w} — ${g}`), []);
+  });
+
+  test('de impedantie van een subwoofer klopt bij elke schakeling', () => {
+    for (const ohm of [1, 2, 4, 8]) {
+      assert.equal(subImpedantie({ spoelen: 1, ohmPerSpoel: ohm }), ohm);
+      assert.equal(subImpedantie({ spoelen: 2, ohmPerSpoel: ohm, schakeling: 'serie' }), ohm * 2,
+        'twee spoelen in serie is het dubbele');
+      assert.equal(subImpedantie({ spoelen: 2, ohmPerSpoel: ohm, schakeling: 'parallel' }), ohm / 2,
+        'twee spoelen parallel is de helft');
+      for (const aantal of [1, 2, 3, 4]) {
+        const eind = eindImpedantie({ spoelen: 1, ohmPerSpoel: ohm, aantal });
+        assert.equal(eind, ohm / aantal, `${aantal} subs parallel klopt niet`);
+        assert.ok(eind <= ohm, 'meer subs mag de impedantie nooit omhoog doen');
+      }
+    }
+  });
+
+  test('de stroom van een versterker loopt op met vermogen en kanalen', () => {
+    for (const klasse of ['D', 'AB']) {
+      for (const watt of [50, 100, 250, 500, 1000]) {
+        for (const kanalen of [1, 2, 4, 6]) {
+          const a = versterkerStroom({ wattPerKanaal: watt, kanalen, klasse });
+          assert.ok(Math.abs(a - (watt * kanalen) / RENDEMENT[klasse] / SPANNING) < 1e-9);
+          assert.ok(versterkerStroom({ wattPerKanaal: watt, kanalen: kanalen + 1, klasse }) >= a,
+            'een kanaal erbij mag nooit minder stroom geven');
+          assert.ok(versterkerStroom({ wattPerKanaal: watt * 2, kanalen, klasse }) >= a,
+            'meer watt mag nooit minder stroom geven');
+        }
+      }
+      /* Klasse AB haalt minder rendement, dus die trekt meer stroom. */
+      assert.ok(versterkerStroom({ wattPerKanaal: 500, kanalen: 2, klasse: 'AB' })
+        > versterkerStroom({ wattPerKanaal: 500, kanalen: 2, klasse: 'D' }));
+    }
   });
 });
