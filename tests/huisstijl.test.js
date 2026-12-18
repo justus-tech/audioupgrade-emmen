@@ -180,6 +180,72 @@ describe('geen losse kleurcodes buiten brand.js', () => {
       'zet deze kleur in src/data/brand.js met een duidelijke naam en gebruik var(--...)');
   });
 
+  /**
+   * EN IN DE .JS-BESTANDEN, WANT DAAR KEEK NIEMAND.
+   *
+   * De controle hierboven loopt alleen door .css en .astro — net als de grep
+   * in CLAUDE.md. Daardoor viel scripts/favicon.mjs erbuiten, en daar stond
+   * het zwart van de site met de hand ingetikt: `const INKT = '#121212'`,
+   * met "zie brand.js" als commentaar erachter. Precies de kopie die uit
+   * elkaar loopt zodra iemand dat zwart aanpast, en niemand zou het merken.
+   *
+   * Nu kijken we ook in de .js en .mjs van src/ en scripts/. Drie bestanden
+   * staan er met opzet buiten; die staan hieronder met de reden erbij, zodat
+   * een uitzondering een besluit is en geen gat.
+   */
+  describe('ook in de .js-bestanden', () => {
+    const MAPPEN = ['../src/', '../scripts/'];
+    const BUITEN = new Map([
+      ['src/data/brand.js', 'dit is de bron zelf'],
+      ['src/lib/kleuren.js', 'de lakkleuren van de RDW — een auto is grasgroen of niet, dat is geen huisstijl. Zie de tests bij "RDW-kleuren".'],
+      ['src/lib/headroom/pdf.js', 'zwarte inkt als terugval van de pdf-schrijver: de standaard van het medium, geen huisstijlkleur'],
+    ]);
+
+    const jsBestanden = [];
+    for (const map of MAPPEN) {
+      const wortel = fileURLToPath(new URL(map, import.meta.url));
+      (function loop(hier) {
+        for (const naam of readdirSync(hier)) {
+          const pad = join(hier, naam);
+          if (statSync(pad).isDirectory()) loop(pad);
+          else if (/\.(js|mjs)$/.test(naam)) jsBestanden.push(pad);
+        }
+      })(wortel);
+    }
+
+    const projectPad = (pad) => relative(fileURLToPath(new URL('../', import.meta.url)), pad);
+
+    test('er zijn .js-bestanden om te controleren', () => {
+      assert.ok(jsBestanden.length > 20, `maar ${jsBestanden.length} bestanden gevonden`);
+    });
+
+    test('elke uitzondering bestaat nog echt', () => {
+      /* Hernoemt iemand zo'n bestand, dan moet de uitzondering mee — anders
+         staat er een naam in deze lijst die niets meer buitensluit. */
+      for (const naam of BUITEN.keys()) {
+        assert.ok(jsBestanden.some((pad) => projectPad(pad) === naam),
+          `${naam} staat als uitzondering in de lijst maar bestaat niet meer`);
+      }
+    });
+
+    test('geen enkel script zet een kleurcode los in de code', () => {
+      const gevonden = [];
+      for (const pad of jsBestanden) {
+        const naam = projectPad(pad);
+        if (BUITEN.has(naam)) continue;
+        const tekst = zonderUitleg(readFileSync(pad, 'utf8'));
+        /* In javascript staat een kleur tussen aanhalingstekens. Daarmee
+           vallen ids (#plaat), ankers en regexen vanzelf af. */
+        for (const m of tekst.matchAll(/['"`]#([0-9a-fA-F]{3,8})['"`]/g)) {
+          if (![3, 4, 6, 8].includes(m[1].length)) continue;
+          gevonden.push(`${naam}: ${m[0]}`);
+        }
+      }
+      assert.deepEqual(gevonden, [],
+        'zet deze kleur in src/data/brand.js met een duidelijke naam en haal hem daar op');
+    });
+  });
+
   test('de kentekenplaat haalt zijn kleuren uit brand.js', () => {
     for (const naam of ['--plaat-inkt', '--plaat-geslepen', '--plaat-metaal']) {
       assert.match(cssThema, new RegExp(`${naam}:`), `${naam} staat niet in de uitgestuurde css`);

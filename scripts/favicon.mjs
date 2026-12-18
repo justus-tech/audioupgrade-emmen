@@ -30,9 +30,13 @@
  */
 import sharp from 'sharp';
 import { readFile, writeFile } from 'fs/promises';
+import { ICOON } from '../src/data/brand.js';
 
-const INKT = '#121212';   // het zwart van de site zelf, zie brand.js
-const PAPIER = '#ffffff';
+/* Uit brand.js, want daar staan de kleuren. Hier stonden ze met de hand
+   ingetikt met "zie brand.js" erbij; zo'n kopie loopt vroeg of laat uit
+   elkaar met het origineel. */
+const INKT = ICOON.inkt;
+const PAPIER = ICOON.papier;
 
 /* De werkelijke inhoud van logo.svg, op pixelniveau gemeten — zie de uitleg
    in src/components/Logo.astro. De SVG zelf is een vierkant van 1500 met veel
