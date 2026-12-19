@@ -482,10 +482,10 @@ export const PACKAGES = [
      * klant er componenten in die daar niet in zitten, dan is dat een ander
      * gesprek — en dat gesprek heet The Competition Build.
      */
-    price: '€ 5.495,00',
-    bedrag: 5495,
+    price: '€ 5.995,00',
+    bedrag: 5995,
     priceNote: 'Inclusief BTW & Montage',
-    priceExcl: '€ 4.541,32 excl. btw',
+    priceExcl: '€ 4.954,55 excl. btw',
     /**
      * Het label stond eerst op The OEM+ Executive en zei "Meest gekozen".
      * Twee dingen daaraan veranderd, en het tweede is het belangrijkst:
@@ -634,10 +634,10 @@ export const PACKAGES = [
     slug: 'accu-voeding',
     name: 'Accu & Voeding',
     tagline: 'Stroom die niet inzakt.',
-    price: '€ 495,00',
-    bedrag: 495,
+    price: '€ 525,00',
+    bedrag: 525,
     priceNote: 'Inclusief BTW & Montage',
-    priceExcl: '€ 409,09 excl. btw',
+    priceExcl: '€ 433,88 excl. btw',
     short: 'Een gezonde accu en zware voeding, zodat je installatie krijgt waar hij om vraagt.',
     body: 'Een DSP-versterker met subwoofer vraagt meer stroom dan de fabrieksbedrading ooit hoefde te leveren. Zakt de spanning in, dan hoor je dat als slappe bas en zie je het als dimmende koplampen. Wij vervangen de accu door een AGM-accu die bij je auto past, melden hem aan bij het accubeheer zodat hij ook goed geladen wordt, trekken een dikkere hoofdkabel met zekering en versterken de massaverbinding. Voor en na meten we de spanning, en die waarden komen op je werkbon te staan.',
     features: [

@@ -349,14 +349,14 @@ describe('pakketten en prijzen', () => {
       'oem-plus-executive': '€ 3.195,00',
       // Zonder "vanaf": het bedrag hoort bij een vastgelegde samenstelling.
       // Zie de uitleg bij dit pakket in site.js.
-      'reference-edition': '€ 5.495,00',
+      'reference-edition': '€ 5.995,00',
       // Het duurste pakket, en het enige waar de prijs per project verschilt.
       // Het startbedrag staat in de kleine regel eronder — dat is het anker
       // dat 3.695 ernaast leesbaar houdt.
       'competitie-show': 'Prijs op aanvraag',
       // Losse optie, met een vaste prijs: 'prijs op aanvraag' kost Justus werk
       // en klanten haken erop af.
-      'accu-voeding': '€ 495,00',
+      'accu-voeding': '€ 525,00',
       // Vaste prijs voor de twee voordeuren; vloer en dak blijven maatwerk.
       'akoestische-isolatie': 'Vanaf € 525,00',
     };

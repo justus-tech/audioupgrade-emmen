@@ -91,9 +91,9 @@ const PAKKETTEN_DE = {
   },
   'reference-edition': {
     naam: "The Reference Edition",
-    prijs: "5.495 €",
+    prijs: "5.995 €",
     prijsNoot: "Inklusive MwSt. und Einbau",
-    prijsExcl: "4.541,32 € zzgl. MwSt.",
+    prijsExcl: "4.954,55 € zzgl. MwSt.",
     tagline: 'Kompromisslose audiophile Perfektion.',
     short: 'Audiophile Perfektion für alle, die sich weigern, Kompromisse zu machen.',
     body:
@@ -145,9 +145,9 @@ const PAKKETTEN_DE = {
   },
   'accu-voeding': {
     naam: "Batterie & Stromversorgung",
-    prijs: "495 €",
+    prijs: "525 €",
     prijsNoot: "Inklusive MwSt. und Einbau",
-    prijsExcl: "409,09 € zzgl. MwSt.",
+    prijsExcl: "433,88 € zzgl. MwSt.",
     tagline: 'Strom, der nicht einbricht.',
     short: 'Eine gesunde Batterie und eine kräftige Stromversorgung, damit Ihre Anlage bekommt, was sie braucht.',
     body:
@@ -245,9 +245,9 @@ const PAKKETTEN_EN = {
   },
   'reference-edition': {
     naam: "The Reference Edition",
-    prijs: "€5,495",
+    prijs: "€5,995",
     prijsNoot: "VAT and fitting included",
-    prijsExcl: "€4,541.32 excl. VAT",
+    prijsExcl: "€4,954.55 excl. VAT",
     tagline: 'Audiophile perfection, no compromises.',
     short: 'Audiophile perfection for those who refuse to compromise.',
     body:
@@ -296,9 +296,9 @@ const PAKKETTEN_EN = {
   },
   'accu-voeding': {
     naam: "Battery & Power",
-    prijs: "€495",
+    prijs: "€525",
     prijsNoot: "VAT and fitting included",
-    prijsExcl: "€409.09 excl. VAT",
+    prijsExcl: "€433.88 excl. VAT",
     tagline: 'Power that does not sag.',
     short: 'A healthy battery and heavy wiring, so your system gets what it asks for.',
     body:
@@ -435,12 +435,12 @@ const DE = {
       {
         vraag: 'Was kostet es?',
         antwoord:
-          'Die Pakete beginnen bei 695 €, und das ist ein Festpreis inklusive Mehrwertsteuer und Einbau. Es kommen keine Montage- oder Anfahrtskosten dazu. Was genau Ihr Auto kostet, steht vorher im Angebot. Mehrarbeit oder zusätzliche Hör- und Abstimmungszeit nach der Übergabe berechnen wir nur nach Ihrer Zustimmung, mit 105 € pro Stunde.',
+          'Die Pakete beginnen bei 695 €, und das ist ein Festpreis inklusive Mehrwertsteuer und Einbau. Es kommen keine Montage- oder Anfahrtskosten dazu. Was genau Ihr Auto kostet, steht vorher im Angebot. Mehrarbeit oder zusätzliche Hör- und Abstimmungszeit nach der Übergabe berechnen wir nur nach Ihrer Zustimmung, mit 140 € pro Stunde.',
       },
       {
         vraag: 'Ich habe schon einen DSP. Können Sie ihn einmessen und abstimmen?',
         antwoord:
-          'Ja, auch wenn er woanders eingebaut wurde. Wir messen ihn in Ihrem Auto ein und stimmen ihn auf Ihren Platz hinter dem Lenkrad ab, mit einer halben Stunde gemeinsamen Hörens Ihrer eigenen Musik. Das kostet pauschal 265 € inklusive MwSt. für bis zu 2,5 Stunden. Dauert es länger, berechnen wir 105 € pro Stunde, und das erfahren Sie vorher.',
+          'Ja, auch wenn er woanders eingebaut wurde. Wir messen ihn in Ihrem Auto ein und stimmen ihn auf Ihren Platz hinter dem Lenkrad ab, mit einer halben Stunde gemeinsamen Hörens Ihrer eigenen Musik. Das kostet pauschal 349 € inklusive MwSt. für bis zu 2,5 Stunden. Dauert es länger, berechnen wir 140 € pro Stunde, und das erfahren Sie vorher.',
       },
       {
         vraag: 'Gibt es Garantie auf die Arbeit selbst?',
@@ -656,12 +656,12 @@ const EN = {
       {
         vraag: 'What does it cost?',
         antwoord:
-          'Packages start at €695, and that is an all-in price including VAT and fitting. There are no separate labour or call-out charges. What your own car will cost is in the quote, before any work starts. Extra work, or extra listening and tuning time after handover, is only charged once you agree, at €105 an hour.',
+          'Packages start at €695, and that is an all-in price including VAT and fitting. There are no separate labour or call-out charges. What your own car will cost is in the quote, before any work starts. Extra work, or extra listening and tuning time after handover, is only charged once you agree, at €140 an hour.',
       },
       {
         vraag: 'I already have a DSP. Can you measure and tune it?',
         antwoord:
-          'Yes, even if it was fitted somewhere else. We measure it in your car and tune it to your own seat behind the wheel, with half an hour of listening to your own music together. It costs a fixed €265 including VAT, for up to 2.5 hours. If it takes longer we charge €105 an hour, and you hear that beforehand.',
+          'Yes, even if it was fitted somewhere else. We measure it in your car and tune it to your own seat behind the wheel, with half an hour of listening to your own music together. It costs a fixed €349 including VAT, for up to 2.5 hours. If it takes longer we charge €140 an hour, and you hear that beforehand.',
       },
       {
         vraag: 'Is there a guarantee on the work itself?',
