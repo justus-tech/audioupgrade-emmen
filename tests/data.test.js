@@ -341,7 +341,7 @@ describe('pakketten en prijzen', () => {
   });
 
   test('de prijzen staan er precies zoals op de oude site', () => {
-    // Deze bedragen zijn met Justus vastgelegd (nieuwe prijzen per 1 januari 2027). Wijzigt hier iets zonder dat
+    // Deze bedragen zijn met Justus vastgelegd (nieuwe prijzen, ingegaan 19 december 2026). Wijzigt hier iets zonder dat
     // hij dat gevraagd heeft, dan hoort deze test te klappen.
     const verwacht = {
       'carplay-upgrade': 'Vanaf € 695,00',

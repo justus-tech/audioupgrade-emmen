@@ -655,7 +655,7 @@ export const PACKAGES = [
     slug: 'akoestische-isolatie',
     name: 'Akoestische Isolatie',
     tagline: 'Alleen op zoek naar stilte?',
-    /* Vaste prijzen per 1 januari 2027, met Justus vastgelegd: € 525 voor
+    /* Vaste prijzen met Justus vastgelegd, ingegaan 19 december 2026: € 525 voor
        de twee voordeuren (een halve dag) en € 995 voor alle vier (een dag).
        Vloer, dak en kofferbak blijven maatwerk, vandaar "vanaf". Geen
        `bedrag`: dit is geen pakket met één prijs, en zo blijft het buiten de

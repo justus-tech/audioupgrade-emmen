@@ -73,7 +73,7 @@ export const VRAGEN = [
     antwoord: `De pakketten beginnen bij € ${goedkoopste},- en dat is een all-inprijs: inclusief btw en montage. Er komen achteraf geen montage- of voorrijkosten bij. Wat jouw auto precies kost, hoor je in de offerte vooraf. Zien we tijdens de inbouw iets wat niet in de offerte staat, of wil je na de oplevering langer luisteren en bijstellen, dan doen we dat alleen na jouw akkoord, tegen € 105 per uur.`,
   },
   {
-    /* Vaste prijs per 1 januari 2027, met Justus vastgelegd: inmeten en
+    /* Vaste prijs met Justus vastgelegd, ingegaan 19 december 2026: inmeten en
        afstellen tot 2,5 uur, met een half uur samen luisteren. Daarna het
        uurtarief uit artikel 5 van de voorwaarden. */
     vraag: 'Ik heb al een DSP. Kunnen jullie die inmeten en afstellen?',
