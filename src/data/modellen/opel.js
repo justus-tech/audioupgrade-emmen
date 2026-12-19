@@ -90,7 +90,7 @@ export default [
       },
       {
         q: 'Wat kost dit ongeveer?',
-        a: 'De Akoestische Basis ligt op € 995 all-in. Alleen isolatie maken we op maat.',
+        a: 'De Akoestische Basis ligt op € 1.095 all-in. Alleen isolatie maken we op maat.',
       },
     ],
   },
@@ -258,7 +258,7 @@ export default [
       },
       {
         q: 'Wat pakt de galm in de Meriva aan?',
-        a: 'De Akoestische Basis, € 995 all-in. In de Meriva zit de winst vooral in de demping — die hoge panelen galmen mee — en in speakers die niet dichtknijpen zodra je opendraait.',
+        a: 'De Akoestische Basis, € 1.095 all-in. In de Meriva zit de winst vooral in de demping — die hoge panelen galmen mee — en in speakers die niet dichtknijpen zodra je opendraait.',
       },
     ],
   },
@@ -296,7 +296,7 @@ export default [
       },
       {
         q: 'Waar zit bij de Crossland de meeste winst?',
-        a: 'De Akoestische Basis, € 995 all-in. Bij de Crossland doet de demping het meeste werk: die haalt het rammelen uit het harde kunststof, en de speakers voorin brengen het beeld terug naar voren.',
+        a: 'De Akoestische Basis, € 1.095 all-in. Bij de Crossland doet de demping het meeste werk: die haalt het rammelen uit het harde kunststof, en de speakers voorin brengen het beeld terug naar voren.',
       },
       {
         q: 'In een auto van dit formaat is elke liter er een. Kost dit ruimte?',

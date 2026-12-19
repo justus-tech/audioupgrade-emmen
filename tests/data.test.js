@@ -341,23 +341,24 @@ describe('pakketten en prijzen', () => {
   });
 
   test('de prijzen staan er precies zoals op de oude site', () => {
-    // Deze bedragen zijn met Justus vastgelegd. Wijzigt hier iets zonder dat
+    // Deze bedragen zijn met Justus vastgelegd (nieuwe prijzen per 1 januari 2027). Wijzigt hier iets zonder dat
     // hij dat gevraagd heeft, dan hoort deze test te klappen.
     const verwacht = {
       'carplay-upgrade': 'Vanaf € 695,00',
-      'akoestische-basis': '€ 995,00',
-      'oem-plus-executive': '€ 2.195,00',
+      'akoestische-basis': '€ 1.095,00',
+      'oem-plus-executive': '€ 3.195,00',
       // Zonder "vanaf": het bedrag hoort bij een vastgelegde samenstelling.
       // Zie de uitleg bij dit pakket in site.js.
-      'reference-edition': '€ 3.695,00',
+      'reference-edition': '€ 5.495,00',
       // Het duurste pakket, en het enige waar de prijs per project verschilt.
       // Het startbedrag staat in de kleine regel eronder — dat is het anker
       // dat 3.695 ernaast leesbaar houdt.
       'competitie-show': 'Prijs op aanvraag',
       // Losse optie, met een vaste prijs: 'prijs op aanvraag' kost Justus werk
       // en klanten haken erop af.
-      'accu-voeding': '€ 395,00',
-      'akoestische-isolatie': 'Prijs op aanvraag',
+      'accu-voeding': '€ 495,00',
+      // Vaste prijs voor de twee voordeuren; vloer en dak blijven maatwerk.
+      'akoestische-isolatie': 'Vanaf € 525,00',
     };
     for (const p of PACKAGES) {
       assert.equal(p.price, verwacht[p.slug], `prijs van ${p.slug} is gewijzigd`);

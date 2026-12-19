@@ -48,7 +48,7 @@ export default [
       },
       {
         q: 'Wat is de eerste stap die het meest oplevert?',
-        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Dat is bij een Clio de grootste sprong per euro. Wil je daarna meer diepgang, dan bouwen we door naar een DSP met subwoofer.',
+        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 1.095 all-in. Dat is bij een Clio de grootste sprong per euro. Wil je daarna meer diepgang, dan bouwen we door naar een DSP met subwoofer.',
       },
     ],
   },
@@ -90,7 +90,7 @@ export default [
       },
       {
         q: 'Wat kost dit ongeveer?',
-        a: 'De Akoestische Basis met premium speakers en deurdemping ligt op € 995 all-in. Wil je alleen minder rijgeluid, dan maken we een prijs op maat voor alleen isolatie.',
+        a: 'De Akoestische Basis met premium speakers en deurdemping ligt op € 1.095 all-in. Wil je alleen minder rijgeluid, dan maken we een prijs op maat voor alleen isolatie.',
       },
     ],
   },
