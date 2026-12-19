@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
-import { join, extname } from 'node:path';
+import { join, extname, relative } from 'node:path';
 import { chromium } from 'playwright';
 import { APP } from '../src/data/app.js';
 
@@ -6852,5 +6852,92 @@ describe('een reservekopie maken en terugzetten', alsGebouwd, () => {
     assert.deepEqual(watIsErWeg(STAAT, { ...STAAT, ...inhoud }), [],
       'het bestand komt niet overeen met wat er in de app stond');
     await context.close();
+  });
+});
+
+/**
+ * GEEN ENKELE PAGINA MAG ZIJWAARTS SCHUIVEN OP EEN TELEFOON.
+ *
+ * CLAUDE.md zet het bovenaan bij "Mobiel is de site": 99 van de 100 bezoekers
+ * zit op een telefoon, geen horizontale overflow, en controleer het met
+ * `document.documentElement.scrollWidth`. Voor Headroom staat die controle er
+ * al. Voor de site zelf werd hij op een handvol pagina's gedaan.
+ *
+ * Juist daar groeit het: een nieuwe modelpagina is één record in models.js,
+ * en die records bevatten vrije tekst — een lange modelnaam, een lange vraag.
+ * Een van de honderdvijftig modelpagina's die scheef gaat staan, ziet niemand
+ * tot een klant het meldt.
+ *
+ * Deze test loopt daarom álle gebouwde pagina's af, op 390 pixels, en zegt bij
+ * een treffer meteen welk element eruit steekt. Elementen die binnen een vak
+ * met eigen schuifbalk vallen tellen niet mee: een tabel of een schema dat
+ * zélf mag schuiven is geen fout, de pagina eromheen schuiven wel.
+ *
+ * Kosten: ongeveer tien seconden voor tweehonderdacht pagina's.
+ */
+describe('geen enkele pagina schuift zijwaarts op 390 pixels', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  /** Elke .html die de bouw heeft opgeleverd, als adres. */
+  function allePaginas(map = DIST, uit = []) {
+    for (const naam of readdirSync(map)) {
+      const pad = join(map, naam);
+      if (statSync(pad).isDirectory()) { allePaginas(pad, uit); continue; }
+      if (!naam.endsWith('.html')) continue;
+      uit.push(`/${relative(DIST, pad).replace(/\.html$/, '').replace(/\/index$/, '')}`);
+    }
+    return uit;
+  }
+
+  test('alle gebouwde pagina\'s passen op een telefoon', async () => {
+    const paginas = allePaginas().sort();
+    assert.ok(paginas.length > 150, `maar ${paginas.length} pagina's gevonden om te controleren`);
+
+    const pagina = await browser.newPage(telefoon);
+    /* De kaart en de RDW horen hier niet bij; die hebben hun eigen tests. */
+    await pagina.route('https://www.google.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: 'kaart' }));
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+
+    const meet = () => pagina.evaluate(() => document.fonts.ready).then(() => pagina.evaluate(() => {
+      const breed = document.documentElement.scrollWidth;
+      if (breed <= 390) return { breed };
+      /* Zit het element in een vak dat zelf mag schuiven, dan is het geen
+         fout: dan schuift dat vak en niet de pagina. */
+      const knipt = (el) => {
+        let ouder = el.parentElement;
+        while (ouder && ouder !== document.body) {
+          if (['hidden', 'auto', 'scroll', 'clip'].includes(getComputedStyle(ouder).overflowX)) return true;
+          ouder = ouder.parentElement;
+        }
+        return false;
+      };
+      for (const el of document.querySelectorAll('body *')) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || r.right <= 391 || el.children.length || knipt(el)) continue;
+        return {
+          breed,
+          wie: `${el.tagName}${el.id ? `#${el.id}` : ''}${el.className ? `.${String(el.className).split(' ')[0]}` : ''}`,
+          tot: Math.round(r.right),
+          tekst: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50),
+        };
+      }
+      return { breed, wie: '(geen los element aan te wijzen)' };
+    }));
+
+    const scheef = [];
+    for (const pad of paginas) {
+      await pagina.goto(`${paginaUrl('')}${pad}`.replace(/\/\//g, '/').replace(':/', '://'), { waitUntil: 'load' });
+      let uit;
+      /* Eén herkansing: vlak na het laden kan een meting net tussen twee
+         stappen van de browser vallen. */
+      try { uit = await meet(); } catch (eenKeer) { uit = await meet(); }
+      if (uit.breed > 390) {
+        scheef.push(`${pad}: ${uit.breed}px — ${uit.wie}${uit.tot ? ` tot ${uit.tot}px` : ''} "${uit.tekst || ''}"`);
+      }
+    }
+    await pagina.close();
+    assert.deepEqual(scheef, [], `\n${scheef.join('\n')}`);
   });
 });
