@@ -183,6 +183,26 @@ const PLAAT = {
     + '#c6c6c6 56%, #eeeeee 78%, #b4b4b4 100%)',
 };
 
+/**
+ * HET ICOON OP HET BEGINSCHERM
+ *
+ * scripts/favicon.mjs maakt het favicon, het icoon voor Android en het
+ * apple-touch-icon. Daar stonden deze twee kleuren met de hand ingetikt, met
+ * een regel commentaar erbij die naar dit bestand verwees — precies het soort
+ * kopie dat uit elkaar loopt zodra iemand het zwart van de site aanpast.
+ *
+ * De controle in CLAUDE.md keek er niet naar: die zocht alleen in .css en
+ * .astro, en dit is een .mjs buiten src/. Die controle kijkt nu wel mee.
+ *
+ * Het papier is met opzet zuiver wit en niet het bijna-wit van de site. Een
+ * icoon staat op het beginscherm van een telefoon, niet op een pagina van
+ * ons: daar hoort het vlak eromheen wit te zijn, zoals bij elk ander icoon.
+ */
+export const ICOON = {
+  inkt: PALETTE.black,
+  papier: '#ffffff',
+};
+
 /** Zet één set kleuren om naar CSS-variabelen. */
 function naarVariabelen(set) {
   return [

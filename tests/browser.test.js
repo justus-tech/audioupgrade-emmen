@@ -14,8 +14,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
-import { join, extname } from 'node:path';
+import { join, extname, relative } from 'node:path';
 import { chromium } from 'playwright';
+import { APP } from '../src/data/app.js';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 
@@ -6365,5 +6366,578 @@ describe('zoeken in de lijst met bewaarde offertes', alsGebouwd, () => {
     assert.deepEqual(await zoek(pagina, 'piet'), []);
     assert.deepEqual((await zoek(pagina, '')).sort(), ['2026-010', '2026-011']);
     await pagina.close();
+  });
+});
+
+/**
+ * ZOEKEN IN DE CATALOGUS EN IN HET ONDERDELENLIJSTJE OP DE OFFERTE.
+ *
+ * Twee zoekvelden met dezelfde tekst erboven: "naam, merk of artikelnummer".
+ * Allebei zochten ze op wat er letterlijk stond. Gemeten in de app met Alpine
+ * ILX-F905D, JL Audio 010-03032-00 en Mosconi PICO6-8 in de catalogus:
+ *
+ *   ILXF905D     0 gevonden        0100303200    0 gevonden
+ *   ilx f905d    0 gevonden        pico68        0 gevonden
+ *
+ * De ene leverancier drukt zijn nummers met streepjes af, de volgende zonder,
+ * en jij tikt wat je voor je ziet.
+ */
+describe('zoeken op een artikelnummer in de app', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  /* Dertien stuks: het zoekveld verschijnt pas boven de twaalf. */
+  const CATALOGUS = [
+    { id: 'c1', omschrijving: 'Alpine iLX-F905D', soort: 'carplay', merk: 'Alpine', artikelnummer: 'ILX-F905D', leverancier: 'Alpine', inkoopCent: 89900, uren: 3, toebehoren: [] },
+    { id: 'c2', omschrijving: 'JL Audio 13W7AE-D1.5', soort: 'subwoofer', merk: 'JL Audio', artikelnummer: '010-03032-00', leverancier: 'JL Audio', inkoopCent: 98926, uren: 2, toebehoren: [] },
+    { id: 'c3', omschrijving: 'Mosconi Pico 6|8 DSP', soort: 'dsp', merk: 'Mosconi', artikelnummer: 'PICO6-8', leverancier: 'Gladen', inkoopCent: 54500, uren: 3, toebehoren: [] },
+    ...Array.from({ length: 10 }, (x, i) => ({
+      id: `v${i}`, omschrijving: `Vulling ${i + 1}`, soort: 'overig', merk: 'Merk',
+      artikelnummer: `V${i}`, leverancier: 'Leverancier', inkoopCent: 1000, uren: 0, toebehoren: [],
+    })),
+  ];
+
+  async function metCatalogus(tab) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=${tab}`);
+    await pagina.evaluate((c) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify({ catalogus: c }));
+    }, CATALOGUS);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(450);
+    return { pagina, fouten };
+  }
+
+  const namenNa = async (pagina, veld, vak, tekst) => {
+    await pagina.fill(veld, tekst);
+    await pagina.waitForTimeout(250);
+    return pagina.evaluate((kies) => [...document.querySelectorAll(`${kies} .wb-regel-kop > span`)]
+      .map((s) => (s.childNodes[0]?.textContent || '').trim()).filter(Boolean), vak);
+  };
+
+  test('in de catalogus vind je een artikelnummer ook zonder streepjes', async () => {
+    const { pagina, fouten } = await metCatalogus('catalogus');
+    for (const [tekst, verwacht] of [
+      ['ILX-F905D', 'Alpine iLX-F905D'], ['ILXF905D', 'Alpine iLX-F905D'],
+      ['ilx f905d', 'Alpine iLX-F905D'], ['010-03032-00', 'JL Audio 13W7AE-D1.5'],
+      ['0100303200', 'JL Audio 13W7AE-D1.5'], ['PICO6-8', 'Mosconi Pico 6|8 DSP'],
+      ['pico68', 'Mosconi Pico 6|8 DSP'], ['pico 6 8', 'Mosconi Pico 6|8 DSP'],
+    ]) {
+      const uit = await namenNa(pagina, '#wb-cat-zoek', '#wb-catalogus', tekst);
+      assert.deepEqual(uit, [verwacht], `"${tekst}" geeft ${uit.length}: ${uit.join(', ')}`);
+    }
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('en je houdt er niet je hele catalogus mee over', async () => {
+    /* Tegenhanger: te ruim zoeken maakt het veld waardeloos. */
+    const { pagina } = await metCatalogus('catalogus');
+    assert.deepEqual(await namenNa(pagina, '#wb-cat-zoek', '#wb-catalogus', 'bestaat niet'), []);
+    assert.deepEqual(await namenNa(pagina, '#wb-cat-zoek', '#wb-catalogus', 'Vulling 7'), ['Vulling 7']);
+    const alles = await namenNa(pagina, '#wb-cat-zoek', '#wb-catalogus', '');
+    assert.equal(alles.length, 12, `zonder zoekterm staan er ${alles.length} in beeld`);
+    await pagina.close();
+  });
+});
+
+/**
+ * HET KENTEKEN OP HET SCHERM: OVERAL DEZELFDE SPELLING.
+ *
+ * In de opslag staat XX99XX. Elk document dat weggaat zet er streepjes in,
+ * op het scherm gebeurde dat maar op één plek. Gemeten met één klus en één
+ * luistersessie op dezelfde auto, allebei in de agenda:
+ *
+ *   de klus            XX99XX
+ *   de luistersessie   XX-99-XX
+ *
+ * Twee spellingen onder elkaar, voor dezelfde auto.
+ */
+describe('het kenteken in de lijsten', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  const STAAT = {
+    offertes: [{
+      id: 'o1', nummer: '2026-010', status: 'verstuurd', datum: '2026-12-01T00:00:00.000Z',
+      klant: { naam: 'Mark de Vries', telefoon: '0612345678' },
+      auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX', bouwjaar: '2018' },
+      regels: [{ id: 'r1', omschrijving: 'DSP', soort: 'dsp', aantal: 1, inkoopCent: 50000, uren: 4, toebehoren: [] }],
+      inbouwdatum: '2026-12-22', inbouwtijd: '09:00',
+    }],
+    sessies: [{ id: 's1', voornaam: 'Mark', kenteken: 'XX99XX', telefoon: '0612345678', datum: '2026-12-18', tijd: '10:00', duurMinuten: 45 }],
+  };
+
+  async function open(tab) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=${tab}`);
+    await pagina.evaluate((s) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, STAAT);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(450);
+    return { pagina, fouten };
+  }
+
+  const tekstVan = (pagina, kies) => pagina.evaluate((k) =>
+    [...document.querySelectorAll(k)].map((e) => e.textContent.replace(/\s+/g, ' ')).join(' | '), kies);
+
+  test('in de agenda staat de klus met dezelfde spelling als de luistersessie', async () => {
+    const { pagina, fouten } = await open('agenda');
+    const tekst = await tekstVan(pagina, '.wb-regel-kop');
+    assert.match(tekst, /XX-99-XX/, `er staat: ${tekst.slice(0, 120)}`);
+    assert.doesNotMatch(tekst, /XX99XX/, `er staat nog een kenteken zonder streepjes: ${tekst.slice(0, 120)}`);
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('en in de offertelijst en de klantenlijst ook', async () => {
+    for (const [tab, kies] of [['offerte', '#wb-bewaard'], ['klanten', '#kl-lijst-vak']]) {
+      const { pagina, fouten } = await open(tab);
+      const tekst = await tekstVan(pagina, kies);
+      assert.match(tekst, /XX-99-XX/, `${tab}: er staat ${tekst.slice(0, 120)}`);
+      assert.doesNotMatch(tekst, /XX99XX/, `${tab}: zonder streepjes — ${tekst.slice(0, 120)}`);
+      assert.deepEqual(fouten, []);
+      await pagina.close();
+    }
+  });
+
+  test('zoeken blijft werken op allebei de schrijfwijzen', async () => {
+    /**
+     * De tegenhanger die het belangrijkst is. In de opslag verandert er
+     * niets, dus het zoeken moet nog steeds op de kale letters werken — én
+     * op wat er nu op het scherm staat.
+     */
+    const { pagina } = await open('offerte');
+    for (const tekst of ['XX99XX', 'XX-99-XX', 'xx99xx', 'xx 99 xx']) {
+      await pagina.fill('#wb-zoek', tekst);
+      await pagina.waitForTimeout(250);
+      const aantal = await pagina.evaluate(() => document.querySelectorAll('#wb-bewaard .wb-regel').length);
+      assert.equal(aantal, 1, `"${tekst}" geeft ${aantal} offertes`);
+    }
+    await pagina.close();
+  });
+});
+
+/**
+ * HEADROOM OPENT OOK ZONDER BEREIK.
+ *
+ * Headroom staat op het beginscherm met een eigen icoon en opent zonder
+ * adresbalk, maar het is een webpagina: die moet elke keer opgehaald worden.
+ * Nagespeeld met de verbinding uit:
+ *
+ *   met verbinding      het hele scherm, de bewaarde offerte erbij
+ *   zonder verbinding   ERR_INTERNET_DISCONNECTED — de foutpagina van de
+ *                       browser, nul tekens van Headroom
+ *
+ * Je offertes stonden nog gewoon in de opslag, maar je kon er niet bij. In
+ * een loods van staal of bij een klant op de oprit is dat precies het moment
+ * dat je ze nodig hebt, en omdat het als een app opent is de eerste gedachte
+ * niet "geen bereik" maar "mijn offertes zijn weg".
+ *
+ * Sinds headroom-sw.js.js bewaart de browser de bestanden van de app zodra je
+ * hem één keer met verbinding hebt geopend.
+ */
+describe('Headroom zonder verbinding', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  const OFFERTE = {
+    id: 'o1', nummer: '2026-010', status: 'verstuurd', datum: '2026-12-01T00:00:00.000Z',
+    klant: { naam: 'Mark de Vries' },
+    auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX' },
+    regels: [{ id: 'r1', omschrijving: 'Composet voor', aantal: 1, vastExclCent: 50000, toebehoren: [] }],
+  };
+
+  /** Een eigen venster, want alleen daar kun je de stekker eruit trekken. */
+  async function metEigenVenster() {
+    const context = await browser.newContext(telefoon);
+    const pagina = await context.newPage();
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=offerte`);
+    await pagina.evaluate((o) => {
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify({ offertes: [o] }));
+    }, OFFERTE);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    /* Wachten tot het hulpje aan staat én alles wat de pagina gebruikt in de
+       kopie zit. Niet op de klok wachten: dan is de test de ene keer wel en
+       de andere keer niet klaar, en dat is precies het soort test waar je
+       later niets meer van gelooft. */
+    /* Met een wekker erop: is er geen hulpje aangemeld, dan blijft
+       serviceWorker.ready eeuwig wachten en hangt de test in plaats van te
+       zakken. Een test die hangt vertelt je niets. */
+    await pagina.evaluate(() => Promise.race([
+      navigator.serviceWorker.ready.then(() => true),
+      new Promise((klaar) => setTimeout(() => klaar(false), 5000)),
+    ]));
+    await pagina.waitForFunction(async (naam) => {
+      const nodig = [...document.querySelectorAll('script[src]')].map((e) => e.src);
+      if (!nodig.length) return false;
+      const kast = await caches.open(naam);
+      const erin = (await kast.keys()).map((v) => v.url);
+      const bronnen = performance.getEntriesByType('resource')
+        .map((r) => r.name)
+        .filter((n) => n.includes('/_astro/'));
+      return [...nodig, ...bronnen].every((a) => erin.some((b) => b.split('?')[0] === a.split('?')[0]));
+    }, APP.kopieNaam, { timeout: 15000 });
+    return { context, pagina, fouten };
+  }
+
+  test('na één keer openen met bereik staat de app in de kopie', async () => {
+    const { context, pagina } = await metEigenVenster();
+    const bewaard = await pagina.evaluate(async (naam) => {
+      const kast = await caches.open(naam);
+      return (await kast.keys()).map((v) => new URL(v.url).pathname);
+    }, APP.kopieNaam);
+    assert.ok(bewaard.some((p) => p.endsWith('/headroom')), `de pagina zelf ontbreekt: ${bewaard.join(', ')}`);
+    assert.ok(bewaard.some((p) => /\/_astro\/.*\.js$/.test(p)),
+      `het script van de app ontbreekt: ${bewaard.join(', ')}`);
+    assert.ok(bewaard.some((p) => /\/_astro\/.*\.css$/.test(p)), 'de opmaak ontbreekt');
+    assert.ok(bewaard.some((p) => p.endsWith('.woff2')), 'de lettertypen ontbreken');
+    await context.close();
+  });
+
+  test('en dan opent hij ook met de stekker eruit', async () => {
+    const { context, pagina, fouten } = await metEigenVenster();
+    await context.setOffline(true);
+    await pagina.reload({ waitUntil: 'domcontentloaded' });
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(600);
+    const uit = await pagina.evaluate(() => ({
+      titel: document.title,
+      offertes: document.querySelectorAll('#wb-bewaard .wb-regel').length,
+      inBeeld: (document.querySelector('[data-paneel]:not([hidden])')?.textContent || '')
+        .replace(/\s+/g, ' ').trim().length,
+      alarm: (() => {
+        const b = document.querySelector('.wb-alarm, #wb-alarm');
+        return !b || b.hidden || getComputedStyle(b).display === 'none' ? '' : b.textContent.trim();
+      })(),
+      opslag: (localStorage.getItem('aue-werkbak-v1') || '').includes('2026-010'),
+    }));
+    assert.match(uit.titel, /Headroom/, `er staat: ${uit.titel}`);
+    assert.equal(uit.offertes, 1, 'je bewaarde offerte staat er niet');
+    assert.ok(uit.inBeeld > 200, `het scherm is bijna leeg (${uit.inBeeld} tekens)`);
+    assert.equal(uit.alarm, '', `er staat een alarmbalk: ${uit.alarm}`);
+    assert.equal(uit.opslag, true);
+    assert.deepEqual(fouten, []);
+    await context.close();
+  });
+
+  test('met bereik wint de server het van de kopie', async () => {
+    /**
+     * De tegenhanger, en die is hier het belangrijkst. Een werkbak die een
+     * oude versie van zichzelf laat zien terwijl er een nieuwe staat, is
+     * erger dan het probleem zelf. Daarom eerst het net en dan pas de kopie.
+     *
+     * Dat toetsen we door er met opzet een verkeerde pagina in te leggen:
+     * met verbinding mag je die nooit te zien krijgen, zonder verbinding
+     * juist wel. Zou de kopie vóór het net gaan, dan zakt de eerste controle
+     * meteen door het ijs.
+     */
+    const { context, pagina } = await metEigenVenster();
+    await pagina.evaluate(async (naam) => {
+      const kast = await caches.open(naam);
+      await kast.put(location.pathname, new Response(
+        '<!doctype html><html><head><title>OUDE VERSIE</title></head><body>oud</body></html>',
+        { headers: { 'content-type': 'text/html; charset=utf-8' } }
+      ));
+    }, APP.kopieNaam);
+
+    await pagina.reload();
+    await pagina.waitForTimeout(400);
+    assert.match(await pagina.title(), /Headroom/,
+      'met verbinding kwam de pagina toch uit de kopie');
+
+    await context.setOffline(true);
+    await pagina.reload({ waitUntil: 'domcontentloaded' });
+    await pagina.waitForTimeout(400);
+    assert.equal(await pagina.title(), 'OUDE VERSIE',
+      'zonder verbinding werd de kopie niet gebruikt');
+    await context.close();
+  });
+
+  test('de RDW gaat niet door de kopie heen', async () => {
+    /* Die hoort gewoon te mislukken zonder verbinding; de app zegt dat zelf
+       al netjes. Een bewaard RDW-antwoord zou een auto van vorige week bij
+       een nieuw kenteken kunnen laten zien. */
+    const { context, pagina } = await metEigenVenster();
+    const bewaard = await pagina.evaluate(async (naam) => {
+      const kast = await caches.open(naam);
+      return (await kast.keys()).map((v) => v.url);
+    }, APP.kopieNaam);
+    assert.ok(!bewaard.some((u) => u.includes('rdw')), `de RDW zit in de kopie: ${bewaard.join(', ')}`);
+    assert.ok(!bewaard.some((u) => u.includes('google') || u.includes('wa.me')));
+    await context.close();
+  });
+});
+
+/**
+ * EEN RESERVEKOPIE MAG NIETS KWIJTRAKEN.
+ *
+ * Dit is de enige knop in de app die er is om te voorkómen dat je werk
+ * verdwijnt: bewaar als bestand, en als je telefoon stukgaat lees je hem
+ * weer in. Raakt er iets zoek tussen die twee stappen, dan merk je dat op
+ * het slechtst denkbare moment.
+ *
+ * De staat heeft acht vakken (instellingen, catalogus, offertes, auto's,
+ * luistersessies, het concept, het meetrapport en de rapportnummers). Het
+ * terugzetten schrijft die acht met de hand over. Komt er ooit een negende
+ * bij en vergeet iemand die regel, dan verdwijnt dat vak stilletjes bij elke
+ * teruggezette kopie — precies wat hier eerder al gebeurde met het concept
+ * en het meetrapport.
+ *
+ * Deze test maakt een échte reservekopie met de knop, gooit alles weg, leest
+ * het bestand weer in en kijkt veld voor veld of er niets ontbreekt. Wat de
+ * app erbij zet (standaardinstellingen, de lege velden van een offerte) mag:
+ * het gaat erom dat er niets wegraakt.
+ */
+describe('een reservekopie maken en terugzetten', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true };
+
+  /* Alle acht de vakken gevuld, met velden die er echt in staan. */
+  const STAAT = {
+    instellingen: {
+      uurtariefCent: 8250, margePct: 55, btwPct: 21, geldigDagen: 21, volgnummer: 42,
+      factuurVolgnummer: 9, rapportVolgnummer: 4, aanbetalingPct: 40,
+      bedrijf: 'Audio Upgrade Emmen', iban: 'NL91 KNAB 0417 1643 00',
+      kvk: '96356723', btwNummer: 'NL005205204B66', bestelDagen: 10,
+    },
+    catalogus: [{
+      id: 'c1', omschrijving: 'Mosconi Pico 6|8', soort: 'dsp', merk: 'Mosconi',
+      artikelnummer: 'PICO6-8', leverancier: 'Gladen', inkoopCent: 54500, uren: 3, margePct: 55,
+      toebehoren: [{ omschrijving: 'Kabelset', inkoopCent: 4500, aantal: 1 }],
+    }],
+    offertes: [{
+      id: 'o1', nummer: '2026-041', status: 'aanbetaald', datum: '2026-12-01T00:00:00.000Z',
+      zakelijk: true, opmerking: 'Hek bellen', kortingExclCent: 5000,
+      klant: {
+        naam: 'Mark de Vries', telefoon: '0612345678', email: 'mark@example.nl',
+        adres: 'Hoofdstraat 1', postcode: '7811 AA', plaats: 'Emmen', bedrijf: 'De Vries BV',
+      },
+      auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX', bouwjaar: '2018' },
+      regels: [{ id: 'r1', omschrijving: 'DSP', soort: 'dsp', aantal: 1, inkoopCent: 54500, uren: 3, toebehoren: [] }],
+      inbouwdatum: '2026-12-22', inbouwtijd: '09:00', besteld: true, afgevinkt: ['Deuren uit'],
+      facturen: [{ nummer: '2026-F009', soort: 'aanbetaling', inclCent: 18150, datum: '2026-12-02T00:00:00.000Z' }],
+    }],
+    dossiers: [{
+      sleutel: 'volkswagen-golf', naam: 'Volkswagen Golf VII', vanJaar: '2013', totJaar: '2020',
+      chassis: 'VII', pastVoor: 'Gladen ONE 165', bron: 'eigen werk',
+    }],
+    sessies: [{ id: 's1', voornaam: 'Mark', kenteken: 'XX99XX', telefoon: '0612345678', datum: '2026-12-18', tijd: '10:00', duurMinuten: 45 }],
+    concept: {
+      id: 'o9', nummer: '2026-042', status: 'concept', datum: '2026-12-16T00:00:00.000Z',
+      klant: { naam: 'Sanne Jansen' }, auto: { merk: 'Saab', model: '9-3', kenteken: '92DJHG' },
+      regels: [{ id: 'r9', omschrijving: 'Composet', aantal: 1, vastExclCent: 50000, toebehoren: [] }],
+    },
+    meting: {
+      soort: 'geluid', nummer: '26-004', datum: '2026-12-16', klant: 'Mark de Vries',
+      auto: 'Volkswagen Golf', kenteken: 'XX99XX', bouwjaar: '2018',
+      meetpositie: 'Oorhoogte bestuurder', systeem: [{ wat: 'DSP', merk: 'Mosconi', type: 'Pico 6|8' }],
+      kort: [], responsToelichting: 'Vlakker tussen 80 en 4000 Hz.',
+      accu: { type: 'AGM', metingen: { voor: '12,4' } }, nazorg: {},
+    },
+    rapporten: [{ id: 'rp1', nummer: '26-003', datum: '2026-12-10', soort: 'geluid', klant: 'Mark de Vries', kenteken: 'XX99XX' }],
+  };
+
+  /** Wat er uit `was` verdwenen of veranderd is in `nu`. Erbij mag. */
+  function watIsErWeg(was, nu, plek = '') {
+    const soort = (x) => (x === null ? 'null' : Array.isArray(x) ? 'lijst' : typeof x);
+    if (soort(was) !== soort(nu)) return [`${plek}: was ${soort(was)}, is nu ${soort(nu)}`];
+    if (soort(was) === 'lijst') {
+      if (was.length !== nu.length) return [`${plek}: ${was.length} stuks geworden ${nu.length}`];
+      return was.flatMap((x, i) => watIsErWeg(x, nu[i], `${plek}[${i}]`));
+    }
+    if (soort(was) === 'object') {
+      return Object.keys(was).flatMap((sleutel) => (
+        sleutel in nu
+          ? watIsErWeg(was[sleutel], nu[sleutel], `${plek}.${sleutel}`)
+          : [`${plek}.${sleutel}: weg (was ${JSON.stringify(was[sleutel]).slice(0, 40)})`]
+      ));
+    }
+    return was === nu ? [] : [`${plek}: ${JSON.stringify(was)} werd ${JSON.stringify(nu)}`];
+  }
+
+  test('alles komt heel terug uit het bestand', async () => {
+    const context = await browser.newContext(telefoon);
+    const pagina = await context.newPage();
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+
+    await pagina.goto(`${paginaUrl('headroom')}?tab=catalogus`);
+    await pagina.evaluate((s) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, STAAT);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(500);
+
+    /* De échte knop gebruiken, niet het bestand zelf in elkaar zetten. */
+    const [download] = await Promise.all([
+      pagina.waitForEvent('download', { timeout: 15000 }),
+      pagina.click('#wb-export'),
+    ]);
+    assert.match(download.suggestedFilename(), /^headroom-\d{4}-\d{2}-\d{2}\.json$/,
+      `het bestand heet ${download.suggestedFilename()}`);
+    const bestand = await download.path();
+
+    /* Alles weg, zoals na een nieuwe telefoon. */
+    await pagina.evaluate(() => localStorage.removeItem('aue-werkbak-v1'));
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(400);
+    await pagina.setInputFiles('#wb-import', bestand);
+    await pagina.waitForTimeout(900);
+
+    const terug = await pagina.evaluate(() =>
+      JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}'));
+
+    const kwijt = Object.keys(STAAT).flatMap((veld) => (
+      veld in terug
+        ? watIsErWeg(STAAT[veld], terug[veld], veld)
+        : [`${veld}: het hele vak is weg`]
+    ));
+    assert.deepEqual(kwijt, [], `\n${kwijt.join('\n')}`);
+    assert.deepEqual(fouten, []);
+    await context.close();
+  });
+
+  test('en het bestand zelf bevat alle acht de vakken', async () => {
+    /**
+     * De tegenhanger bij de test hierboven: die kijkt naar wat er ná het
+     * terugzetten staat, en zou dus ook groen blijven als de app een vak
+     * zelf opnieuw verzint in plaats van het uit het bestand te halen. Hier
+     * kijken we in het bestand.
+     */
+    const context = await browser.newContext(telefoon);
+    const pagina = await context.newPage();
+    pagina.on('dialog', (venster) => venster.accept());
+    await pagina.goto(`${paginaUrl('headroom')}?tab=catalogus`);
+    await pagina.evaluate((s) => {
+      localStorage.clear();
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, STAAT);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(500);
+    const [download] = await Promise.all([
+      pagina.waitForEvent('download', { timeout: 15000 }),
+      pagina.click('#wb-export'),
+    ]);
+    const inhoud = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    assert.equal(inhoud.soort, 'reservekopie',
+      'zonder dit merkje leest de app het bestand als een prijslijst en vervangt hij niets');
+    for (const veld of Object.keys(STAAT)) {
+      assert.ok(veld in inhoud, `${veld} staat niet in de reservekopie`);
+    }
+    assert.deepEqual(watIsErWeg(STAAT, { ...STAAT, ...inhoud }), [],
+      'het bestand komt niet overeen met wat er in de app stond');
+    await context.close();
+  });
+});
+
+/**
+ * GEEN ENKELE PAGINA MAG ZIJWAARTS SCHUIVEN OP EEN TELEFOON.
+ *
+ * CLAUDE.md zet het bovenaan bij "Mobiel is de site": 99 van de 100 bezoekers
+ * zit op een telefoon, geen horizontale overflow, en controleer het met
+ * `document.documentElement.scrollWidth`. Voor Headroom staat die controle er
+ * al. Voor de site zelf werd hij op een handvol pagina's gedaan.
+ *
+ * Juist daar groeit het: een nieuwe modelpagina is één record in models.js,
+ * en die records bevatten vrije tekst — een lange modelnaam, een lange vraag.
+ * Een van de honderdvijftig modelpagina's die scheef gaat staan, ziet niemand
+ * tot een klant het meldt.
+ *
+ * Deze test loopt daarom álle gebouwde pagina's af, op 390 pixels, en zegt bij
+ * een treffer meteen welk element eruit steekt. Elementen die binnen een vak
+ * met eigen schuifbalk vallen tellen niet mee: een tabel of een schema dat
+ * zélf mag schuiven is geen fout, de pagina eromheen schuiven wel.
+ *
+ * Kosten: ongeveer tien seconden voor tweehonderdacht pagina's.
+ */
+describe('geen enkele pagina schuift zijwaarts op 390 pixels', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  /** Elke .html die de bouw heeft opgeleverd, als adres. */
+  function allePaginas(map = DIST, uit = []) {
+    for (const naam of readdirSync(map)) {
+      const pad = join(map, naam);
+      if (statSync(pad).isDirectory()) { allePaginas(pad, uit); continue; }
+      if (!naam.endsWith('.html')) continue;
+      uit.push(`/${relative(DIST, pad).replace(/\.html$/, '').replace(/\/index$/, '')}`);
+    }
+    return uit;
+  }
+
+  test('alle gebouwde pagina\'s passen op een telefoon', async () => {
+    const paginas = allePaginas().sort();
+    assert.ok(paginas.length > 150, `maar ${paginas.length} pagina's gevonden om te controleren`);
+
+    const pagina = await browser.newPage(telefoon);
+    /* De kaart en de RDW horen hier niet bij; die hebben hun eigen tests. */
+    await pagina.route('https://www.google.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: 'kaart' }));
+    await pagina.route('https://opendata.rdw.nl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+
+    const meet = () => pagina.evaluate(() => document.fonts.ready).then(() => pagina.evaluate(() => {
+      const breed = document.documentElement.scrollWidth;
+      if (breed <= 390) return { breed };
+      /* Zit het element in een vak dat zelf mag schuiven, dan is het geen
+         fout: dan schuift dat vak en niet de pagina. */
+      const knipt = (el) => {
+        let ouder = el.parentElement;
+        while (ouder && ouder !== document.body) {
+          if (['hidden', 'auto', 'scroll', 'clip'].includes(getComputedStyle(ouder).overflowX)) return true;
+          ouder = ouder.parentElement;
+        }
+        return false;
+      };
+      for (const el of document.querySelectorAll('body *')) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || r.right <= 391 || el.children.length || knipt(el)) continue;
+        return {
+          breed,
+          wie: `${el.tagName}${el.id ? `#${el.id}` : ''}${el.className ? `.${String(el.className).split(' ')[0]}` : ''}`,
+          tot: Math.round(r.right),
+          tekst: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50),
+        };
+      }
+      return { breed, wie: '(geen los element aan te wijzen)' };
+    }));
+
+    const scheef = [];
+    for (const pad of paginas) {
+      await pagina.goto(`${paginaUrl('')}${pad}`.replace(/\/\//g, '/').replace(':/', '://'), { waitUntil: 'load' });
+      let uit;
+      /* Eén herkansing: vlak na het laden kan een meting net tussen twee
+         stappen van de browser vallen. */
+      try { uit = await meet(); } catch (eenKeer) { uit = await meet(); }
+      if (uit.breed > 390) {
+        scheef.push(`${pad}: ${uit.breed}px — ${uit.wie}${uit.tot ? ` tot ${uit.tot}px` : ''} "${uit.tekst || ''}"`);
+      }
+    }
+    await pagina.close();
+    assert.deepEqual(scheef, [], `\n${scheef.join('\n')}`);
   });
 });

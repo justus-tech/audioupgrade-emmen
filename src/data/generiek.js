@@ -92,7 +92,7 @@ export const WERKWIJZE = [
     nummer: '03',
     kop: 'De premium inbouw',
     tekst:
-      'We plannen een datum. Je levert de auto \'s ochtends af, en je weet vooraf hoe lang hij blijft staan: van twee uur voor CarPlay tot een paar dagen voor een volledige opbouw. Je rijdt weg met een systeem dat op jouw auto is afgestemd.',
+      'We plannen een datum. Je levert de auto \'s ochtends af, en je weet vooraf hoe lang hij blijft staan: van een dagdeel voor CarPlay tot een paar dagen voor een volledige opbouw. Je rijdt weg met een systeem dat op jouw auto is afgestemd.',
   },
 ];
 

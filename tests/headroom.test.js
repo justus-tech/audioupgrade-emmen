@@ -4442,3 +4442,69 @@ describe('alle documenten van willekeurige offertes', () => {
       `\n${[...fouten].map(([k, v]) => `${k}\n      ${v}`).join('\n')}`);
   });
 });
+
+/**
+ * HET KENTEKEN LEEST OVERAL ZOALS HET OP DE PLAAT STAAT.
+ *
+ * In de opslag staat een kenteken zonder streepjes: XX99XX. Elk document dat
+ * de deur uit gaat zet ze er wél in — de offerte, de factuur, de werkbon, het
+ * meetrapport en de bevestiging van een luistersessie. Op het scherm van de
+ * app gebeurde dat maar op één plek. Gemeten met één klus en één
+ * luistersessie op dezelfde auto, allebei in de agenda:
+ *
+ *   de klus            XX99XX
+ *   de luistersessie   XX-99-XX
+ *
+ * Twee spellingen onder elkaar in dezelfde lijst, voor dezelfde auto. Ook de
+ * lijst met bewaarde offertes en de klantenlijst lieten hem zonder streepjes
+ * zien. Het kenteken is juist het ding waaraan Justus en de klant de auto
+ * herkennen, en op de plaat staan die streepjes.
+ *
+ * In de opslag verandert er niets: het zoeken werkt op de kale letters, dus
+ * dat blijft werken zoals het was. Dit gaat alleen over wat je ziet.
+ */
+describe('het kenteken op het scherm', () => {
+  const klus = (over = {}) => ({
+    id: 'o1', nummer: '2026-010', status: 'verstuurd', datum: '2026-12-01T00:00:00.000Z',
+    klant: { naam: 'Mark de Vries', telefoon: '0612345678' },
+    auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX', bouwjaar: '2018', ...over },
+    regels: [{ id: 'r1', omschrijving: 'DSP', soort: 'dsp', aantal: 1, inkoopCent: 50000, uren: 4, toebehoren: [] }],
+    inbouwdatum: '2026-12-22', inbouwtijd: '09:00',
+  });
+
+  test('een klus in de agenda toont het kenteken met streepjes', () => {
+    const item = agendaItem(klus(), STANDAARD_INSTELLINGEN);
+    assert.equal(item.kenteken, 'XX-99-XX', `er staat ${item.kenteken}`);
+  });
+
+  test('net als de luistersessie ernaast', () => {
+    /* Die deed het al goed; het gaat erom dat ze gelijk zijn. */
+    const [sessie] = luistersessieItems([
+      { id: 's1', voornaam: 'Mark', kenteken: 'XX99XX', datum: '2026-12-18', tijd: '10:00' },
+    ], new Date('2026-12-14'));
+    assert.equal(agendaItem(klus(), STANDAARD_INSTELLINGEN).kenteken, sessie.kenteken);
+  });
+
+  test('zonder kenteken blijft het gewoon leeg', () => {
+    for (const leeg of ['', null, undefined]) {
+      assert.equal(agendaItem(klus({ kenteken: leeg }), STANDAARD_INSTELLINGEN).kenteken, '');
+    }
+  });
+
+  test('een kenteken dat niet Nederlands is wordt niet verminkt', () => {
+    /* Tegenhanger: er mogen geen streepjes bij verzonnen worden op iets wat
+       geen Nederlands kenteken is. Dan blijft het staan zoals het is. */
+    for (const vreemd of ['ABC123XYZ', 'B MW 1234', '12345']) {
+      const uit = agendaItem(klus({ kenteken: vreemd }), STANDAARD_INSTELLINGEN).kenteken;
+      assert.equal(uit.replace(/-/g, ''), vreemd.replace(/[^A-Za-z0-9]/g, '').toUpperCase(),
+        `${vreemd} werd ${uit}`);
+    }
+  });
+
+  test('het agendabestand houdt een bestandsnaam zonder streepjes', () => {
+    /* De bestandsnaam strippen we zelf; zou dat meeveranderen, dan krijg je
+       streepjes in een bestandsnaam waar ze niet horen. */
+    const naam = icsBestandsnaam(agendaItem(klus(), STANDAARD_INSTELLINGEN));
+    assert.match(naam, /^inbouw-2026-010-XX99XX\.ics$/, `de bestandsnaam is ${naam}`);
+  });
+});

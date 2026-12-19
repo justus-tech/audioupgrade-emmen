@@ -24,6 +24,7 @@
 import { datumNl, totalen, getalOfNiets } from './rekenen.js';
 import { ADRES } from '../../data/site.js';
 import { autoNaam } from './autos.js';
+import { formatteerKenteken } from '../match.js';
 
 /** Statussen waarbij de aanbetaling binnen is en je dus mag bestellen. */
 const BETAALD = ['aanbetaald', 'gefactureerd', 'betaald'];
@@ -138,7 +139,10 @@ export function agendaItem(offerte, inst = {}, vandaag = new Date()) {
     wie: offerte.klant?.bedrijf || offerte.klant?.naam || 'zonder naam',
     telefoon: offerte.klant?.telefoon || '',
     auto: autoNaam(offerte.auto?.merk, offerte.auto?.model),
-    kenteken: offerte.auto?.kenteken || '',
+    /* Met streepjes, zoals het op de plaat staat. In de agenda staan klussen
+       en luistersessies door elkaar, en de luistersessie deed dit al: zonder
+       deze regel stond er in dezelfde lijst XX99XX onder XX-99-XX. */
+    kenteken: formatteerKenteken(offerte.auto?.kenteken || '', offerte.auto?.bouwjaar),
     status: offerte.status || 'concept',
     datum,
     tijd: offerte.inbouwtijd || '09:00',

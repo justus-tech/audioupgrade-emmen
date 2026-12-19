@@ -138,7 +138,7 @@ export const DEALERS = {
     },
     {
       q: 'Hoe lang staat de auto bij jullie?',
-      a: 'Van een halve dag voor het instappakket tot twee à drie dagen voor de grootste. Draadloze CarPlay is in ongeveer twee uur klaar. We plannen het zo dat de auto terug is vóór je afleverdatum, en die datum spreken we van tevoren af.',
+      a: 'Van een halve dag voor het instappakket tot twee à drie dagen voor de grootste. Draadloze CarPlay is in een dagdeel klaar. We plannen het zo dat de auto terug is vóór je afleverdatum, en die datum spreken we van tevoren af.',
     },
     {
       q: 'Werken jullie met elk merk?',

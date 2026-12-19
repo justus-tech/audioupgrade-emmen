@@ -1003,7 +1003,9 @@ import { APP } from '../data/app.js';
     SYSTEEM_MAX,
   } from '../lib/headroom/meetrapport.js';
   import { MODELS } from '../data/models.js';
-  import { klantenUit, klantPast, offertePast, zoekKlant, kaalNummer } from '../lib/headroom/klanten.js';
+  import {
+  klantenUit, klantPast, offertePast, tekstPast, zoekKlant, kaalNummer,
+} from '../lib/headroom/klanten.js';
   import {
     STATUSSEN as BD_STATUSSEN, SOORTEN_COMPONENT, KABELSOORT_NAAM, planUitOfferte, bouwPlan, nieuwComponent,
     verdeelAansturing, stuurders, stroomSchema, audioSchema, zoekDing, bedradingHtml, komma,
@@ -1011,7 +1013,8 @@ import { APP } from '../data/app.js';
   } from '../lib/headroom/bedrading.js';
   /* Dezelfde schrijfwijze als de site: de RDW levert "GOLF VII 1.4 TSI" en dat
      moet "Golf VII 1.4 TSI" worden, niet "Golf Vii 1.4 Tsi". */
-  import { kapitaliseer } from '../lib/match.js';
+  import { kapitaliseer, formatteerKenteken } from '../lib/match.js';
+  import { pad } from '../lib/pad.js';
 
   const $ = (kies) => document.querySelector(kies);
   const $$ = (kies) => [...document.querySelectorAll(kies)];
@@ -2367,7 +2370,7 @@ import { APP } from '../data/app.js';
       : staat.catalogus;
     $('#wb-catalogus-leeg').hidden = staat.catalogus.length > 0;
 
-    const zoek = $('#wb-onderdeel-zoek').value.trim().toLowerCase();
+    const zoek = $('#wb-onderdeel-zoek').value.trim();
     $('#wb-onderdeel-zoekveld').hidden = staat.catalogus.length <= ZICHTBAAR;
 
     const gevonden = opSoort.filter((o) => past(o, zoek));
@@ -2693,13 +2696,19 @@ import { APP } from '../data/app.js';
    */
   const ZICHTBAAR = 12;
 
+  /**
+   * Dezelfde zoekregel als de offerte- en de klantenlijst, dus ook zonder
+   * streepjes en spaties. Boven dit veld staat "naam, merk of
+   * artikelnummer", en juist een artikelnummer tikt niemand twee keer
+   * hetzelfde: ILXF905D moet Alpine ILX-F905D vinden. Zie tekstPast in
+   * klanten.js.
+   */
   function past(onderdeel, zoek) {
-    if (!zoek) return true;
-    return [onderdeel.omschrijving, onderdeel.merk, onderdeel.artikelnummer, onderdeel.leverancier]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(zoek);
+    return tekstPast(
+      [onderdeel.omschrijving, onderdeel.merk, onderdeel.artikelnummer, onderdeel.leverancier]
+        .filter(Boolean).join(' '),
+      zoek
+    );
   }
 
   function tekenCatalogus() {
@@ -2714,7 +2723,7 @@ import { APP } from '../data/app.js';
     /* Het zoekveld verschijnt pas als er zoveel in staat dat scrollen niet
        meer werkt. Bij tien onderdelen is een zoekveld alleen maar in de weg. */
     $('#wb-cat-zoekveld').hidden = staat.catalogus.length <= ZICHTBAAR;
-    const zoek = $('#wb-cat-zoek').value.trim().toLowerCase();
+    const zoek = $('#wb-cat-zoek').value.trim();
 
     /* Met de index erbij: aanpassen en weghalen wijzen naar de plek in de
        hele lijst, niet naar de plek in wat er nu toevallig staat. */
@@ -3764,7 +3773,7 @@ import { APP } from '../data/app.js';
       rij.innerHTML = `
         <div class="wb-regel-kop">
           <span>${ontsnap(eerder.nummer)} · ${ontsnap(wie)}
-            <small>${ontsnap(eerder.auto?.kenteken || '')} ${ontsnap(
+            <small>${ontsnap(formatteerKenteken(eerder.auto?.kenteken || '', eerder.auto?.bouwjaar))} ${ontsnap(
         autoNaam(eerder.auto?.merk, eerder.auto?.model)
       )}</small>
             ${facturen.length ? `<small>Factuur ${ontsnap(facturen.join(' en '))}</small>` : ''}
@@ -4692,7 +4701,7 @@ import { APP } from '../data/app.js';
     $('#kl-lijst').innerHTML = `<p class="wb-uitleg">${zoek.trim() ? `${gevonden.length} van de ${klanten.length} klanten` : `${klanten.length} ${klanten.length === 1 ? 'klant' : 'klanten'}`}</p>`
       + gevonden.map((k) => `<button type="button" class="kl-rij" data-klant="${ontsnap(k.id)}">
           <span><strong>${ontsnap(k.bedrijf || k.naam || 'Zonder naam')}</strong>
-            <small>${ontsnap([k.bedrijf ? k.naam : '', k.telefoon, k.autos.map((a) => a.kenteken || a.naam).join(', ')].filter(Boolean).join(' · '))}</small></span>
+            <small>${ontsnap([k.bedrijf ? k.naam : '', k.telefoon, k.autos.map((a) => formatteerKenteken(a.kenteken) || a.naam).join(', ')].filter(Boolean).join(' · '))}</small></span>
           <em>${k.offertes.length} ${k.offertes.length === 1 ? 'offerte' : 'offertes'}<small>${ontsnap(klDatum(k.laatst))}</small></em>
         </button>`).join('');
   }
@@ -4728,7 +4737,7 @@ import { APP } from '../data/app.js';
       vak.innerHTML = klant.offertes.map((o) => `<div class="wb-kaart kl-offerte">
           <div class="wb-regel-kop">
             <span>${ontsnap(o.nummer)} · ${ontsnap(klDatum(o.datum))}
-              <small>${ontsnap([o.auto?.kenteken, autoNaam(o.auto?.merk, o.auto?.model)].filter(Boolean).join(' · '))}</small>
+              <small>${ontsnap([formatteerKenteken(o.auto?.kenteken || '', o.auto?.bouwjaar), autoNaam(o.auto?.merk, o.auto?.model)].filter(Boolean).join(' · '))}</small>
               <small>${ontsnap((o.regels || []).map((r) => r.omschrijving).filter(Boolean).slice(0, 3).join(', '))}${(o.regels || []).length > 3 ? ' …' : ''}</small>
             </span>
             <strong>${klPrijs(o)}</strong>
@@ -4892,7 +4901,7 @@ import { APP } from '../data/app.js';
 
     const auto = [offerte.auto?.merk, offerte.auto?.model].filter(Boolean).join(' ');
     $('#bd-voor').innerHTML = (auto || offerte.klant?.naam)
-      ? `<strong>${ontsnap(auto || 'Auto nog niet ingevuld')}</strong>${offerte.auto?.kenteken ? ` · ${ontsnap(offerte.auto.kenteken)}` : ''}${offerte.klant?.naam ? ` · ${ontsnap(offerte.klant.naam)}` : ''}<br><span>Offerte ${ontsnap(offerte.nummer)}</span>`
+      ? `<strong>${ontsnap(auto || 'Auto nog niet ingevuld')}</strong>${offerte.auto?.kenteken ? ` · ${ontsnap(formatteerKenteken(offerte.auto.kenteken, offerte.auto?.bouwjaar))}` : ''}${offerte.klant?.naam ? ` · ${ontsnap(offerte.klant.naam)}` : ''}<br><span>Offerte ${ontsnap(offerte.nummer)}</span>`
       : 'Nog geen auto of klant op de offerte. Het plan werkt toch; het komt bij de offerte te staan zodra je die invult.';
     const los = regelsNietInPlan(plan);
     $('#bd-nieuwe-regels').innerHTML = los.length
@@ -5224,6 +5233,62 @@ import { APP } from '../data/app.js';
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') bewaarConcept();
   });
+
+  /**
+   * ZORGEN DAT DE APP OOK ZONDER BEREIK OPENGAAT.
+   *
+   * Headroom staat op het beginscherm en opent zonder adresbalk, maar het is
+   * een webpagina: zonder verbinding kreeg je de foutpagina van de browser en
+   * geen letter van je werk. Nagespeeld met de verbinding uit: nul tekens op
+   * het scherm, terwijl je offertes gewoon in de opslag stonden.
+   *
+   * Dit meldt het hulpje aan dat de bestanden van de app bewaart. Zie
+   * headroom-sw.js.js voor wat het wel en niet doet. Helemaal onderaan en in
+   * een `then`, want het mag het opstarten van de app nooit ophouden, en een
+   * browser die het niet kan (of een pagina die via file:// geopend wordt)
+   * moet gewoon verder draaien.
+   */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register(pad('/headroom-sw.js'), { scope: pad('/') })
+        .then(bewaarBestandenVanDeApp)
+        .catch(() => { /* Geen offlinekopie dan. De app werkt verder gewoon. */ });
+    });
+  }
+
+  /**
+   * DE BESTANDEN BEWAREN DIE DEZE PAGINA ECHT HEEFT GEBRUIKT.
+   *
+   * Het hulpje leest bij het aanmelden de pagina en bewaart waar die naar
+   * verwijst. Dat is niet alles: het script van de app haalt zelf nog twee
+   * stukken op (match.js en pad.js), en die staan nergens in de pagina. Zonder
+   * die twee laadde de app zonder bereik wél de pagina maar niet het script,
+   * en zag je een leeg scherm zonder foutmelding — dat is erger dan een
+   * duidelijke foutpagina.
+   *
+   * Daarom vragen we hier aan de browser wat hij zojuist écht heeft
+   * opgehaald. Dat is per definitie compleet: het is de lijst waarmee de app
+   * nu draait.
+   */
+  async function bewaarBestandenVanDeApp() {
+    if (!('caches' in window)) return;
+    const mappen = [pad('/_astro/'), pad('/fonts/')];
+    const adressen = new Set();
+    for (const bron of performance.getEntriesByType('resource')) {
+      try {
+        const adres = new URL(bron.name);
+        if (adres.origin !== location.origin) continue;
+        if (mappen.some((map) => adres.pathname.startsWith(map))) adressen.add(adres.href);
+      } catch (geenAdres) { /* geen bruikbaar adres, overslaan */ }
+    }
+    if (!adressen.size) return;
+    try {
+      const kast = await caches.open(APP.kopieNaam);
+      await Promise.all([...adressen].map((adres) =>
+        kast.add(adres).catch(() => { /* dit ene bestand dan niet */ })));
+    } catch (geenKast) { /* Geen kopie dan. De app werkt verder gewoon. */ }
+  }
 </script>
 
 <style is:global>

@@ -27,6 +27,15 @@ export const APP = {
   omschrijving: 'Offertes, werkbonnen en facturen vanaf het kenteken.',
   /* NIET HERNOEMEN — zie de waarschuwing hierboven. */
   opslagSleutel: 'aue-werkbak-v1',
+  /**
+   * De naam van de kopie waarin de browser de bestanden van de app bewaart,
+   * zodat Headroom ook zonder bereik opengaat. Twee plekken gebruiken hem —
+   * het hulpje (headroom-sw.js.js) en de app zelf — dus hij staat hier.
+   *
+   * Hernoemen mag wel: het hulpje gooit bij het aanmelden elke oude kopie
+   * weg die met "headroom-" begint. Houd dat voorvoegsel dus aan.
+   */
+  kopieNaam: 'headroom-bestanden',
 };
 
 /**
