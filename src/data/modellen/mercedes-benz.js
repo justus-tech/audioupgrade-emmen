@@ -339,7 +339,7 @@ export default [
       },
       {
         q: 'Het interieur oogt duur, het geluid niet. Wat trekt dat recht?',
-        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 995 all-in. Dat is bij een A-klasse de grootste sprong per euro.',
+        a: 'De Akoestische Basis: premium speakers voorin plus deurdemping, € 1.095 all-in. Dat is bij een A-klasse de grootste sprong per euro.',
       },
       {
         q: 'Blijft mijn fabrieksgarantie geldig?',

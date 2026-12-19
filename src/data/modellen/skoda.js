@@ -89,7 +89,7 @@ export default [
       },
       {
         q: 'Wat kost dit ongeveer?',
-        a: 'De Akoestische Basis met premium speakers en deurdemping ligt op € 995 all-in, inclusief montage en btw.',
+        a: 'De Akoestische Basis met premium speakers en deurdemping ligt op € 1.095 all-in, inclusief montage en btw.',
       },
     ],
   },
