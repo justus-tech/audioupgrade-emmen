@@ -6,6 +6,7 @@ import Logo from '../components/Logo.astro';
 import Socials from '../components/Socials.astro';
 import Herkomst from '../components/Herkomst.astro';
 import { pad } from '../lib/pad.js';
+import { prijsVoorGoogle } from '../lib/aanbod.js';
 import { DEALERS } from '../data/dealers.js';
 import { whatsappLink, berichtOverAuto } from '../lib/whatsapp.js';
 import Taalkiezer from '../components/Taalkiezer.astro';
@@ -315,39 +316,20 @@ const anderetalen = inMeerTalen
     /**
      * De pakketten, machineleesbaar.
      *
-     * Let op het verschil tussen een vaste prijs en een ondergrens. Hier
-     * stond alleen `price: p.bedrag`, en dat maakte van The Competition Build
-     * een pakket van precies € 12.500 — terwijl de pagina ernaast "Prijs op
-     * aanvraag" zegt. Dat is twee dingen tegelijk beweren, en Google mag van
-     * ons geen prijs tonen die wij zelf niet durven opschrijven. Hetzelfde
-     * geldt voor "Vanaf € 695,00": dat is een vanafprijs, geen vaste prijs.
-     *
-     * Dus: staat er een gewoon bedrag op de pagina, dan is het `price`. Is het
-     * een vanafprijs of een prijs op aanvraag, dan gaat het bedrag mee als
-     * `minPrice` — eerlijk over wat het is, en het anker blijft staan.
+     * Het verschil tussen een vaste prijs en een ondergrens maakt
+     * prijsVoorGoogle() in src/lib/aanbod.js. Daar staat ook waarom: een
+     * vanafprijs in een `price` zetten is een belofte die je niet waarmaakt.
+     * De modelpagina's halen dezelfde regel daar op, zodat de site op één
+     * plek bepaalt wat Google over een prijs te horen krijgt.
      */
-    makesOffer: PACKAGES.map((p) => {
-      const vastBedrag = p.bedrag && /\d/.test(p.price) && !/vanaf/i.test(p.price);
-      return {
-        '@type': 'Offer',
-        name: p.name,
-        description: p.short,
-        priceCurrency: 'EUR',
-        ...(vastBedrag
-          ? { price: p.bedrag }
-          : p.bedrag
-            ? {
-                priceSpecification: {
-                  '@type': 'PriceSpecification',
-                  minPrice: p.bedrag,
-                  priceCurrency: 'EUR',
-                },
-                availability: 'https://schema.org/InStock',
-              }
-            : { availability: 'https://schema.org/InStock' }),
-        itemOffered: { '@type': 'Service', name: p.name, serviceType: 'Car audio upgrade' },
-      };
-    }),
+    makesOffer: PACKAGES.map((p) => ({
+      '@type': 'Offer',
+      name: p.name,
+      description: p.short,
+      priceCurrency: 'EUR',
+      ...prijsVoorGoogle(p),
+      itemOffered: { '@type': 'Service', name: p.name, serviceType: 'Car audio upgrade' },
+    })),
   })} />
 </head>
 <body>
