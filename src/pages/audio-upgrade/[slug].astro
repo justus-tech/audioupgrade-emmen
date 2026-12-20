@@ -16,6 +16,7 @@ import { merkenPerSlug } from '../../data/merken.js';
 import { PACKAGES, SITE } from '../../data/site.js';
 import { garantieVoor, ctaVoor, CTA, STANDAARD_PAKKETTEN } from '../../data/generiek.js';
 import { pad } from '../../lib/pad.js';
+import { prijsVoorGoogle } from '../../lib/aanbod.js';
 import { whatsappLink, berichtOverAuto, WA_NUMMER } from '../../lib/whatsapp.js';
 
 /* Het script hieronder heeft het nummer nodig om de links aan te vullen met
@@ -93,13 +94,19 @@ const dienstSchema = {
   description: model.description,
   provider: { '@id': `${SITE.url}/#bedrijf` },
   areaServed: { '@type': 'AdministrativeArea', name: 'Drenthe, Nederland' },
+  /*
+   * Let op: `price` of `minPrice` is niet hetzelfde, en het verschil staat in
+   * src/lib/aanbod.js. Hier stond `price: p.bedrag` voor elk pakket, en zo
+   * gaven deze pagina's aan Google door dat draadloze CarPlay € 695 kost
+   * terwijl er op het scherm "Vanaf € 695,00" stond.
+   */
   offers: pakketten
     .filter((p) => p.bedrag)
     .map((p) => ({
       '@type': 'Offer',
       name: p.name,
-      price: p.bedrag,
       priceCurrency: 'EUR',
+      ...prijsVoorGoogle(p),
       description: p.short,
     })),
 };

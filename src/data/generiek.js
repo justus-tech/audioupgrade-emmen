@@ -128,8 +128,8 @@ export const VAKMANSCHAP = [
  *
  * Het probleem van deze hele branche: niemand kan een geluidsinstallatie
  * beoordelen op papier. Een opname van car audio zegt niets — die hoor je
- * door je eigen speakers. Dus staat een klant voor de keuze tussen 995 en
- * 3.695 euro zonder dat hij het verschil ooit gehoord heeft, en dan kiest
+ * door je eigen speakers. Dus staat een klant voor de keuze tussen 1.095 en
+ * 5.995 euro zonder dat hij het verschil ooit gehoord heeft, en dan kiest
  * hij het goedkoopste of hij stelt het uit.
  *
  * Dit is het antwoord, en het kost niets: er rijden al auto's rond met deze
@@ -223,7 +223,7 @@ export const OVER = {
    *      Dat mag je laten zien.
    *   2. Het verlaagt de drempel enorm. Een appje sturen over "wat vind je van
    *      deze speakers" is oneindig veel makkelijker dan om een offerte van
-   *      2.195 euro vragen. En wie eenmaal in gesprek is, komt terug.
+   *      3.195 euro vragen. En wie eenmaal in gesprek is, komt terug.
    *
    * Let op de toon: dit is een uitnodiging, geen dienst met een prijskaartje.
    * Zodra het klinkt als "gratis advies!" wordt het een lokkertje, en dat is

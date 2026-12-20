@@ -43,6 +43,35 @@ const webpad = (bestand) => {
   return rel === 'index' ? '/' : `/${rel}`;
 };
 
+/**
+ * Elk aanbod (schema.org Offer) in de JSON-LD-blokken van een pagina.
+ *
+ * Aanbiedingen zitten op meer dan één plek: onder `makesOffer` bij de
+ * bedrijfsgegevens en onder `offers` bij een dienst. Daarom zoekt dit de hele
+ * boom af in plaats van twee vaste velden — dan telt een derde plek vanzelf
+ * mee zodra iemand er een toevoegt.
+ */
+function aanbiedingenIn(html) {
+  const uit = [];
+
+  const zoek = (knoop) => {
+    if (Array.isArray(knoop)) return knoop.forEach(zoek);
+    if (!knoop || typeof knoop !== 'object') return;
+    if (knoop['@type'] === 'Offer') uit.push(knoop);
+    Object.values(knoop).forEach(zoek);
+  };
+
+  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try {
+      zoek(JSON.parse(m[1]));
+    } catch {
+      /* Dat een blok stuk is, meldt de test hierboven al. */
+    }
+  }
+
+  return uit;
+}
+
 let paginas = [];
 let inhoud = new Map();
 
@@ -317,6 +346,90 @@ describe('gestructureerde gegevens voor Google', alsGebouwd, () => {
         /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g
       )) {
         assert.doesNotThrow(() => JSON.parse(m[1]), `${pad}: JSON-LD is stuk`);
+      }
+    }
+  });
+
+  /**
+   * EEN VANAFPRIJS IS GEEN PRIJS.
+   *
+   * In schema.org bestaat het woord "vanaf" niet. Wat je in `price` zet, is
+   * de prijs — Google mag die zo in een zoekresultaat zetten. Een startbedrag
+   * hoort daarom in `minPrice`, niet in `price`.
+   *
+   * Deze test vond waarvoor hij geschreven is: 93 modelpagina's gaven door
+   * dat draadloze CarPlay € 695 kost, terwijl er op diezelfde pagina "Vanaf
+   * € 695,00" stond. De bedrijfsgegevens deden het al goed, de modelpagina's
+   * niet. Sindsdien bepaalt prijsVoorGoogle() in src/lib/aanbod.js het voor
+   * allebei, en deze test houdt vast dat dat zo blijft.
+   */
+  test('Google krijgt geen vaste prijs waar de pagina "vanaf" of "op aanvraag" zegt', () => {
+    const perNaam = new Map(PACKAGES.map((pk) => [pk.name, pk]));
+
+    for (const [pad, html] of inhoud) {
+      for (const aanbod of aanbiedingenIn(html)) {
+        const pakket = perNaam.get(aanbod.name);
+        if (!pakket) continue;
+
+        const startbedrag = /vanaf/i.test(pakket.price) || !/\d/.test(pakket.price);
+        if (!startbedrag) continue;
+
+        assert.equal(
+          aanbod.price,
+          undefined,
+          `${pad}: Google leest "${pakket.name}" als een vaste prijs van ` +
+            `${aanbod.price}, maar op de pagina staat "${pakket.price}"`
+        );
+      }
+    }
+  });
+
+  /**
+   * De tegenhanger. Je kunt bovenstaande test ook halen door het bedrag
+   * helemaal weg te laten, en dan verlies je het anker waarmee de rij
+   * pakketten leesbaar wordt. Dus: een startbedrag gaat wél mee, als
+   * ondergrens.
+   */
+  test('een vanafprijs gaat als ondergrens wel mee naar Google', () => {
+    const perNaam = new Map(PACKAGES.map((pk) => [pk.name, pk]));
+    let gezien = 0;
+
+    for (const [pad, html] of inhoud) {
+      for (const aanbod of aanbiedingenIn(html)) {
+        const pakket = perNaam.get(aanbod.name);
+        if (!pakket || !pakket.bedrag) continue;
+        if (!/vanaf/i.test(pakket.price) && /\d/.test(pakket.price)) continue;
+
+        const grens = aanbod.priceSpecification && aanbod.priceSpecification.minPrice;
+        assert.equal(
+          grens,
+          pakket.bedrag,
+          `${pad}: "${pakket.name}" gaat zonder ondergrens naar Google`
+        );
+        gezien++;
+      }
+    }
+
+    assert.ok(gezien > 0, 'geen enkele vanafprijs gevonden — meet deze test nog wel iets?');
+  });
+
+  /** Elke prijs die een pagina aan Google doorgeeft is een echte pakketprijs. */
+  test('Google hoort geen bedrag dat nergens op de site staat', () => {
+    const echte = new Set(PACKAGES.filter((pk) => pk.bedrag).map((pk) => pk.bedrag));
+
+    for (const [pad, html] of inhoud) {
+      for (const aanbod of aanbiedingenIn(html)) {
+        const bedragen = [
+          aanbod.price,
+          aanbod.priceSpecification && aanbod.priceSpecification.minPrice,
+        ].filter((b) => b !== undefined && b !== null);
+
+        for (const b of bedragen) {
+          assert.ok(
+            echte.has(b),
+            `${pad}: Google krijgt ${b} te horen bij "${aanbod.name}", en dat is geen pakketprijs`
+          );
+        }
       }
     }
   });

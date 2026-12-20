@@ -263,7 +263,7 @@ export const feestdagDatum = (datum) => {
  * Draadloze CarPlay en Akoestische Isolatie staan er bewust naast en niet
  * in. CarPlay gaat over je scherm en je gemak, isolatie over stilte — dat
  * zijn andere vragen. Stonden ze in dezelfde rij, dan vergelijkt iemand die
- * CarPlay wil zijn 695 euro met een DSP-pakket van 2.195 en haakt af op een
+ * CarPlay wil zijn 695 euro met een DSP-pakket van 3.195 en haakt af op een
  * prijs die niet over hetzelfde gaat.
  */
 export const AUDIOPAKKETTEN = [
@@ -556,8 +556,8 @@ export const PACKAGES = [
      *
      * Het startbedrag blijft er wel staan, in de kleine regel eronder, en
      * daar is een reden voor. Dit pakket staat in de rij omdat het de prijs
-     * ernaast leesbaar maakt: naast 12.500 is 3.695 het verstandige midden.
-     * Haal je dat getal helemaal weg, dan is 3.695 weer het duurste bedrag
+     * ernaast leesbaar maakt: naast 12.500 is 5.995 het verstandige midden.
+     * Haal je dat getal helemaal weg, dan is 5.995 weer het duurste bedrag
      * op de pagina en werkt de rij tegen je in plaats van vóór je.
      *
      * Dus: de kop nodigt uit tot een gesprek, de kleine regel houdt het anker
