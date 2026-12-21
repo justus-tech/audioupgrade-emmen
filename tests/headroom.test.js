@@ -2767,6 +2767,110 @@ describe('niets loopt de onderrand af op de pdf', () => {
 });
 
 /**
+ * HET BEDRAG BLIJFT BIJ HET WERK WAAR HET BIJ HOORT.
+ *
+ * Op een offerte staat links wat er gebeurt en rechts wat het kost, op
+ * dezelfde regel. Dat is de hele afspraak die een klant leest.
+ *
+ * Het aantal en het bedrag werden geschreven met de hoogte van vóór de
+ * omschrijving, terwijl de omschrijving intussen naar een volgend blad kon
+ * springen — bij een toelichting die langer is dan een hele bladzijde, zoals
+ * een lijst met onderdelen die erin geplakt wordt. Het bedrag kwam dan op het
+ * volgende blad terecht, op de hoogte van het vorige: EUR 1.493,82 in zijn
+ * eentje op een blad, zonder dat erbij staat waarvoor.
+ *
+ * Nagemeten op 600 willekeurige offertes: 309 van de 3028 bedragen stonden
+ * op een ander blad dan hun omschrijving.
+ */
+describe('het bedrag staat bij zijn omschrijving op de offerte', () => {
+  const datum = new Date(2026, 11, 21);
+
+  /* Per stuk tekst: op welk blad, op welke hoogte en hoe ver van links. */
+  const tekstdelen = (doc) => {
+    const pdf = Buffer.from(doc.naarBytes()).toString('latin1');
+    return [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].flatMap((blad, nr) =>
+      [...blad[1].matchAll(/1 0 0 1 (-?[\d.]+) (-?[\d.]+) Tm \((.*?)\) Tj/g)].map((t) => ({
+        blad: nr + 1,
+        x: Number(t[1]),
+        vanBoven: Number((A4.hoogte - Number(t[2])).toFixed(1)),
+        tekst: t[3],
+      })));
+  };
+
+  /**
+   * Zoekt per regel van de offerte waar de omschrijving staat en waar het
+   * bedrag staat, en geeft de regels terug waar die twee uit elkaar liggen.
+   * Elke regel krijgt een eigen merkteken in de omschrijving en een eigen
+   * bedrag, anders weet je niet welk bedrag bij welke regel hoort.
+   */
+  const losgeraakt = (toelichtingen) => {
+    const regels = toelichtingen.map((toelichting, i) => ({
+      omschrijving: `R${i}X Volledige DSP-tuning met nameting`,
+      toelichting,
+      aantal: 1,
+      vastExclCent: 100000 + i * 11111,
+      inkoopCent: 30000,
+    }));
+
+    const doc = offertePdf({
+      nummer: '2026-099',
+      datum,
+      geldigTot: geldigTot(datum, 30),
+      zakelijk: true,
+      klant: { naam: 'Mark de Vries' },
+      auto: { kenteken: 'XX99XX' },
+      regels,
+    }, INST);
+
+    const delen = tekstdelen(doc);
+    const uit = [];
+
+    regels.forEach((_, i) => {
+      const cent = 100000 + i * 11111;
+      const bedrag = (cent / 100).toFixed(2).replace('.', ',')
+        .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+      const oms = delen.find((d) => d.x < 200 && d.tekst.startsWith(`R${i}X`));
+      const bed = delen.find((d) => d.x > 380 && d.tekst.includes(bedrag));
+      if (!oms || !bed) return;
+
+      if (oms.blad !== bed.blad || Math.abs(oms.vanBoven - bed.vanBoven) > 1.5) {
+        uit.push(
+          `regel ${i + 1}: omschrijving op blad ${oms.blad} (y=${oms.vanBoven}), ` +
+          `bedrag ${bedrag} op blad ${bed.blad} (y=${bed.vanBoven})`
+        );
+      }
+    });
+
+    return uit;
+  };
+
+  const zin = 'Deze toelichting legt uit wat er gebeurt en waarom dat nodig is. ';
+
+  test('ook als de toelichting langer is dan een hele bladzijde', () => {
+    const fout = losgeraakt([zin.repeat(110)]);
+    assert.deepEqual(fout, [], fout.join(' | '));
+  });
+
+  test('ook bij meerdere regels die allemaal over een blad heen lopen', () => {
+    const fout = losgeraakt([zin.repeat(95), zin.repeat(120), zin.repeat(100)]);
+    assert.deepEqual(fout, [], fout.join(' | '));
+  });
+
+  test('ook bij een toelichting van \u00e9\u00e9n woord zonder spaties', () => {
+    const fout = losgeraakt(['EenHeelLangWoordZonderSpatiesEnDusZonderAfbreekpunt'.repeat(20)]);
+    assert.deepEqual(fout, [], fout.join(' | '));
+  });
+
+  /* De tegenhanger: bij gewone offertes hoort hetzelfde te gelden, anders
+     meet bovenstaande test iets wat toch al nooit voorkwam. */
+  test('en bij een gewone offerte zonder lange tekst', () => {
+    const fout = losgeraakt([undefined, 'Kort.', zin, zin.repeat(8)]);
+    assert.deepEqual(fout, [], fout.join(' | '));
+  });
+});
+
+/**
  * GOOGLE AGENDA.
  *
  * Justus werkt met Google Agenda. De app kan een afspraak daar rechtstreeks

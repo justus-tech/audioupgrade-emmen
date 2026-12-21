@@ -150,7 +150,27 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
 
     if (y + hoogte > ONDERGRENS) nieuweBladzijde();
 
-    const bovenkant = y;
+    /*
+     * HET AANTAL EN HET BEDRAG GAAN EERST, EN DAT IS GEEN SMAAKKWESTIE.
+     *
+     * Ze horen op dezelfde regel als de eerste regel van de omschrijving.
+     * Stonden ze hieronder, dan kregen ze de y van vóór het schrijven mee,
+     * terwijl `regelsMetOmslag` intussen naar een volgend blad kan zijn
+     * gesprongen — bij een toelichting die langer is dan een hele bladzijde.
+     * Het bedrag kwam dan op het volgende blad te staan, op de hoogte van het
+     * vorige: los van het werk waar het bij hoort. Een klant die EUR 1.493,82
+     * in zijn eentje op een blad ziet staan, belt niet om uitleg maar haakt af.
+     *
+     * Nu staan ze er vóór het afbreken, dus altijd op het blad en de regel
+     * waar de omschrijving begint.
+     */
+    doc.tekst(String(prijs.aantal), KOLOM_AANTAL, y, {
+      grootte: 10, kleur: KLEUR.zacht, uitlijnen: 'rechts',
+    });
+    doc.tekst(euro(zakelijk ? prijs.exclCent : prijs.inclCent), RECHTS, y, {
+      grootte: 10, vet: true, kleur: KLEUR.inkt, uitlijnen: 'rechts',
+    });
+
     /* De y die terugkomt staat ónder de laatste regel; `onder` is de laatste
        schrijflijn zelf, want daar wordt vanaf verder gerekend. */
     let onder = regelsMetOmslag(doc, titelRegels, {
@@ -163,13 +183,6 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
         grootte: 8.5, kleur: KLEUR.zacht,
       }) - 11;
     }
-
-    doc.tekst(String(prijs.aantal), KOLOM_AANTAL, bovenkant, {
-      grootte: 10, kleur: KLEUR.zacht, uitlijnen: 'rechts',
-    });
-    doc.tekst(euro(zakelijk ? prijs.exclCent : prijs.inclCent), RECHTS, bovenkant, {
-      grootte: 10, vet: true, kleur: KLEUR.inkt, uitlijnen: 'rechts',
-    });
 
     y = onder + 14;
     doc.lijn(LINKS, y - 5, RECHTS, y - 5, KLEUR.lijnZacht);
