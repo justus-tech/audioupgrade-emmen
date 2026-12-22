@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import {
   euro, naarCent, getalOfNiets, regelPrijs, totalen, marge, offertenummer, datumNl, geldigTot,
   stuklijst, soortenIn, aanbetaling, eindafrekening, kortingNaarExcl, factuurnummer,
-  STANDAARD_INSTELLINGEN, SOORTEN, BTW_PCT, btwVan, datumVeld, toebehorenVan,
+  STANDAARD_INSTELLINGEN, SOORTEN, BTW_PCT, btwVan, datumVeld, toebehorenVan, jaarwissel,
 } from '../src/lib/headroom/rekenen.js';
 import { nieuwPdf, naarPdfTekens, breedteVan, breekAf, A4 } from '../src/lib/headroom/pdf.js';
 import { ONDERGRENS } from '../src/lib/headroom/opmaak.js';
@@ -304,6 +304,99 @@ describe('nummers en datums', () => {
     assert.equal(datumNl(geldigTot(new Date('2026-09-15'), 30)), '15-10-2026');
     // Ook over een maandgrens en een jaargrens heen.
     assert.equal(datumNl(geldigTot(new Date('2026-12-20'), 30)), '19-01-2027');
+  });
+});
+
+/**
+ * DE JAARWISSEL.
+ *
+ * Het nummer begint met het jaartal, maar de teller loopt door. Was de laatste
+ * offerte van 2026 dus 2026-014, dan wordt de eerste van 2027 niet 2027-001
+ * maar 2027-015. Allebei mag — een doorlopende reeks is toegestaan — maar je
+ * moet het weten vóórdat de offerte bij de klant ligt.
+ *
+ * jaarwissel() zegt alleen DÁT er iets te kiezen valt, en wat er bij allebei
+ * de keuzes uit komt. Hij verandert zelf geen enkel nummer.
+ */
+describe('de melding bij de jaarwissel', () => {
+  const STAAT = {
+    instellingen: { volgnummer: 15, factuurVolgnummer: 7 },
+    offertes: [
+      { nummer: '2026-014', facturen: [{ nummer: '2026-F006' }] },
+      /* Opslag van vóór de facturenlijst: één los veld. */
+      { nummer: '2026-013', factuur: { nummer: '2026-F005' } },
+    ],
+  };
+
+  test('zegt niets zolang het nog hetzelfde jaar is', () => {
+    assert.equal(jaarwissel(STAAT, new Date(2026, 11, 31, 23, 59)), null);
+  });
+
+  test('en ook niet als er nog nooit een nummer vergeven is', () => {
+    assert.equal(jaarwissel({ instellingen: {}, offertes: [] }, new Date(2027, 0, 2)), null);
+    assert.equal(jaarwissel({}, new Date(2027, 0, 2)), null);
+  });
+
+  test('meldt bij het nieuwe jaar wat er gebeurt als je niets doet', () => {
+    const w = jaarwissel(STAAT, new Date(2027, 0, 2));
+    assert.equal(w.vorigJaar, 2026);
+    assert.equal(w.jaarNu, 2027);
+    assert.equal(w.laatsteOfferte, '2026-014');
+    assert.equal(w.laatsteFactuur, '2026-F006', 'de oude losse factuur telt ook mee');
+    assert.equal(w.volgendeOfferte, '2027-015');
+    assert.equal(w.volgendeFactuur, '2027-F007');
+  });
+
+  test('en wat eruit komt als je de teller op 1 zet', () => {
+    const w = jaarwissel(STAAT, new Date(2027, 0, 2));
+    assert.equal(w.bijTellerEen.offerte, '2027-001');
+    assert.equal(w.bijTellerEen.factuur, '2027-F001');
+  });
+
+  test('blijft staan zolang er nog geen nummer van dit jaar vergeven is', () => {
+    /* Halverwege januari, nog niets nieuws uitgeschreven: nog steeds melden. */
+    assert.notEqual(jaarwissel(STAAT, new Date(2027, 0, 20)), null);
+  });
+
+  test('en verdwijnt zodra er een nummer van dit jaar staat', () => {
+    const metNieuw = {
+      ...STAAT,
+      offertes: [...STAAT.offertes, { nummer: '2027-015', facturen: [] }],
+    };
+    assert.equal(jaarwissel(metNieuw, new Date(2027, 0, 20)), null);
+  });
+
+  test('trekt zich niets aan van een nummer dat geen nummer is', () => {
+    const rommel = {
+      instellingen: { volgnummer: 3, factuurVolgnummer: 2 },
+      offertes: [
+        { nummer: 'concept' }, { nummer: null }, { nummer: '26-14' },
+        { nummer: '2026-014', facturen: [{ nummer: 'nog niet' }, null] },
+      ],
+    };
+    const w = jaarwissel(rommel, new Date(2027, 0, 2));
+    assert.equal(w.laatsteOfferte, '2026-014');
+    assert.equal(w.laatsteFactuur, null, 'er is geen geldig factuurnummer');
+    assert.equal(w.volgendeFactuur, '2027-F002');
+  });
+
+  test('neemt het hoogste nummer, niet het laatste in de lijst', () => {
+    const doorElkaar = {
+      instellingen: { volgnummer: 9, factuurVolgnummer: 4 },
+      offertes: [
+        { nummer: '2025-100' }, { nummer: '2026-008' }, { nummer: '2026-002' },
+      ],
+    };
+    const w = jaarwissel(doorElkaar, new Date(2027, 0, 5));
+    assert.equal(w.laatsteOfferte, '2026-008');
+    assert.equal(w.vorigJaar, 2026);
+  });
+
+  test('een jaar overslaan werkt ook', () => {
+    /* Een half jaar niets gefactureerd en dan weer beginnen. */
+    const w = jaarwissel(STAAT, new Date(2028, 2, 1));
+    assert.equal(w.vorigJaar, 2026);
+    assert.equal(w.volgendeOfferte, '2028-015');
   });
 });
 
@@ -2857,7 +2950,7 @@ describe('het bedrag staat bij zijn omschrijving op de offerte', () => {
     assert.deepEqual(fout, [], fout.join(' | '));
   });
 
-  test('ook bij een toelichting van \u00e9\u00e9n woord zonder spaties', () => {
+  test('ook bij een toelichting van één woord zonder spaties', () => {
     const fout = losgeraakt(['EenHeelLangWoordZonderSpatiesEnDusZonderAfbreekpunt'.repeat(20)]);
     assert.deepEqual(fout, [], fout.join(' | '));
   });
