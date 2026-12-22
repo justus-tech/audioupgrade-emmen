@@ -6550,6 +6550,105 @@ describe('het kenteken in de lijsten', alsGebouwd, () => {
  * Sinds headroom-sw.js.js bewaart de browser de bestanden van de app zodra je
  * hem één keer met verbinding hebt geopend.
  */
+/**
+ * DE MELDING BIJ DE JAARWISSEL, IN DE ECHTE APP.
+ *
+ * Het offertenummer begint met het jaartal, maar de teller loopt door: was je
+ * laatste offerte van 2026 dus 2026-014, dan wordt de eerste van 2027
+ * 2027-015 en niet 2027-001. Dat mag allebei, maar je moet het weten voordat
+ * de offerte bij de klant ligt — daarna kun je er niets meer aan doen zonder
+ * je boekhouding overhoop te halen.
+ *
+ * De klok wordt hier vastgezet, want anders meet deze test iets anders zodra
+ * het echt januari is.
+ */
+describe('de melding bij de jaarwissel', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  const STAAT = {
+    instellingen: { uurtariefCent: 11600, margePct: 58, btwPct: 21, volgnummer: 15, factuurVolgnummer: 7 },
+    catalogus: [],
+    offertes: [
+      { id: 'o1', nummer: '2026-014', status: 'betaald', datum: '2026-11-20T10:00:00.000Z',
+        klant: { naam: 'Mark de Vries' }, auto: { kenteken: 'XX99XX' }, regels: [],
+        facturen: [{ nummer: '2026-F006', soort: 'eind' }] },
+    ],
+    dossiers: [], sessies: [], concept: null, meting: null, rapporten: [],
+  };
+
+  async function openInstellingen(klok, staat = STAAT) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    await pagina.clock.setFixedTime(new Date(klok));
+    await pagina.addInitScript((s) => {
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, staat);
+    await pagina.goto(`${paginaUrl('headroom')}?tab=instellingen`);
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(400);
+    return { pagina, fouten };
+  }
+
+  const stand = (pagina) => pagina.evaluate(() => {
+    const el = document.querySelector('#wb-jaarwissel');
+    const d = document.documentElement;
+    return {
+      erIs: !!el,
+      zichtbaar: !!el && !el.hidden,
+      tekst: el ? el.textContent.trim() : '',
+      rechts: el && !el.hidden ? Math.round(el.getBoundingClientRect().right) : null,
+      over: d.scrollWidth - d.clientWidth,
+    };
+  });
+
+  test('staat er niet zolang het nog hetzelfde jaar is', async () => {
+    const { pagina, fouten } = await openInstellingen('2026-12-22T09:00:00');
+    const uit = await stand(pagina);
+    assert.equal(uit.erIs, true, 'het vakje hoort in de pagina te staan');
+    assert.equal(uit.zichtbaar, false, `de melding staat er in december al: "${uit.tekst}"`);
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('verschijnt in januari met de nummers die eruit gaan komen', async () => {
+    const { pagina, fouten } = await openInstellingen('2027-01-02T09:00:00');
+    const uit = await stand(pagina);
+    assert.equal(uit.zichtbaar, true, 'de melding blijft weg in het nieuwe jaar');
+    assert.match(uit.tekst, /2026-014/, 'het laatste nummer van vorig jaar staat er niet in');
+    assert.match(uit.tekst, /2027-015/, 'wat er gebeurt als je niets doet staat er niet in');
+    assert.match(uit.tekst, /2027-F007/, 'het factuurnummer staat er niet in');
+    assert.match(uit.tekst, /2027-001/, 'de uitkomst met de teller op 1 staat er niet in');
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
+  test('en past op een telefoon', async () => {
+    const { pagina } = await openInstellingen('2027-01-02T09:00:00');
+    const uit = await stand(pagina);
+    /* Eerst vaststellen dat hij er staat: anders meet je hieronder niets.
+       Een verborgen melding heeft geen rechterkant, en null <= 390 is waar. */
+    assert.equal(uit.zichtbaar, true, 'de melding staat er niet, dus valt er niets te meten');
+    assert.equal(uit.over, 0, 'de pagina schuift zijwaarts');
+    assert.ok(uit.rechts > 0 && uit.rechts <= 390, `de melding loopt tot ${uit.rechts}px`);
+    await pagina.close();
+  });
+
+  test('verdwijnt zodra er een nummer van het nieuwe jaar vergeven is', async () => {
+    const metNieuw = {
+      ...STAAT,
+      offertes: [...STAAT.offertes, {
+        id: 'o2', nummer: '2027-015', status: 'concept', datum: '2027-01-03T10:00:00.000Z',
+        klant: { naam: 'Piet Jansen' }, auto: {}, regels: [], facturen: [],
+      }],
+    };
+    const { pagina } = await openInstellingen('2027-01-05T09:00:00', metNieuw);
+    const uit = await stand(pagina);
+    assert.equal(uit.zichtbaar, false, `de melding staat er nog: "${uit.tekst}"`);
+    await pagina.close();
+  });
+});
+
 describe('Headroom zonder verbinding', alsGebouwd, () => {
   const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 

@@ -668,6 +668,74 @@ export function factuurnummer(volgnummer, datum = new Date()) {
   return `${datum.getFullYear()}-F${String(n).padStart(3, '0')}`;
 }
 
+/**
+ * IS HET JAAR OMGEGAAN SINDS HET LAATSTE NUMMER DAT DE DEUR UIT GING?
+ *
+ * WAAROM DIT ER IS
+ *
+ * Het nummer begint met het jaartal, maar de teller loopt gewoon door. Was de
+ * laatste offerte van 2026 dus 2026-014, dan wordt de eerste van 2027 niet
+ * 2027-001 maar 2027-015. Dat is niet fout — een doorlopende reeks mag — maar
+ * het is wel een keuze, en die keuze werd nergens zichtbaar gemaakt. Je zag
+ * het pas als de offerte al bij de klant lag, met een reeks 2027-001 tot en
+ * met 2027-014 die nooit heeft bestaan.
+ *
+ * De teller met de hand op 1 zetten werkt gewoon: het vangnet dat dubbele
+ * nummers overslaat kijkt naar de nummers die al vergeven zijn, en die staan
+ * allemaal nog in het vorige jaar. Deze functie zegt alleen DÁT er iets te
+ * kiezen valt en wat de uitkomst van allebei is. Hij kiest niets zelf: hoe
+ * Justus zijn boekhouding nummert is niet aan de app.
+ *
+ * Geeft null zodra er niets te melden is — geen nummers vergeven, of het
+ * laatste nummer is gewoon van dit jaar.
+ */
+export function jaarwissel(staat = {}, vandaag = new Date()) {
+  const jaarNu = new Date(vandaag).getFullYear();
+  if (!Number.isFinite(jaarNu)) return null;
+
+  const offertes = Array.isArray(staat.offertes) ? staat.offertes : [];
+  let laatsteOfferte = null;
+  let laatsteFactuur = null;
+
+  /* Het hoogste nummer per soort, op jaar en dan op volgnummer. */
+  const hoger = (a, b) => (!a || b.jaar > a.jaar || (b.jaar === a.jaar && b.nr > a.nr) ? b : a);
+
+  for (const o of offertes) {
+    const m = /^(\d{4})-(\d{3})$/.exec(String(o?.nummer ?? ''));
+    if (m) laatsteOfferte = hoger(laatsteOfferte, { jaar: +m[1], nr: +m[2], nummer: m[0] });
+
+    /* Facturen staan in een lijst; in oudere opslag stond er één los veld. */
+    const facturen = [...(Array.isArray(o?.facturen) ? o.facturen : []), o?.factuur];
+    for (const f of facturen) {
+      const mf = /^(\d{4})-F(\d{3})$/.exec(String(f?.nummer ?? ''));
+      if (mf) laatsteFactuur = hoger(laatsteFactuur, { jaar: +mf[1], nr: +mf[2], nummer: mf[0] });
+    }
+  }
+
+  const jaren = [laatsteOfferte?.jaar, laatsteFactuur?.jaar].filter(Number.isFinite);
+  if (!jaren.length) return null;
+
+  const vorigJaar = Math.max(...jaren);
+  if (vorigJaar >= jaarNu) return null;
+
+  const tellerOfferte = Math.max(1, Math.round(Number(staat.instellingen?.volgnummer) || 1));
+  const tellerFactuur = Math.max(1, Math.round(Number(staat.instellingen?.factuurVolgnummer) || 1));
+
+  return {
+    vorigJaar,
+    jaarNu,
+    laatsteOfferte: laatsteOfferte?.nummer ?? null,
+    laatsteFactuur: laatsteFactuur?.nummer ?? null,
+    /* Wat eruit komt als je niets doet, en wat eruit komt als je 1 invult. */
+    volgendeOfferte: offertenummer(tellerOfferte, vandaag),
+    volgendeFactuur: factuurnummer(tellerFactuur, vandaag),
+    bijTellerEen: {
+      offerte: offertenummer(1, vandaag),
+      factuur: factuurnummer(1, vandaag),
+    },
+  };
+}
+
 /** Datum als 15-09-2026 — hoe iedereen in Nederland hem leest. */
 export function datumNl(datum = new Date()) {
   const d = new Date(datum);

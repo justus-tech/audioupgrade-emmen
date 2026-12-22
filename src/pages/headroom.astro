@@ -842,6 +842,12 @@ import { APP } from '../data/app.js';
         Het uurtarief en de marge gebruikt de app om uit te rekenen wat de klant betaalt.
         Ze staan nooit op de offerte — de klant ziet één bedrag per regel.
       </p>
+      <!--
+        Staat er alleen in de eerste weken van een nieuw jaar, zodra het laatste
+        vergeven nummer nog van vorig jaar is. De tekst komt uit jaarwissel()
+        in rekenen.js; de app kiest niets, hij laat alleen zien wat eruit komt.
+      -->
+      <p class="wb-uitleg wb-jaarwissel" id="wb-jaarwissel" hidden></p>
     </div>
 
     <div class="wb-kaart">
@@ -972,7 +978,7 @@ import { APP } from '../data/app.js';
     SOORTEN, STANDAARD_INSTELLINGEN, euro, naarCent, getalOfNiets, toebehorenVan,
     regelPrijs, totalen, marge,
     offertenummer, geldigTot, stuklijst, aanbetaling, eindafrekening,
-    factuurnummer, kortingNaarExcl, datumNl, datumVeld, soortenIn,
+    factuurnummer, kortingNaarExcl, datumNl, datumVeld, soortenIn, jaarwissel,
   } from '../lib/headroom/rekenen.js';
   import { offertePdf, pdfBestandsnaam } from '../lib/headroom/offerte-pdf.js';
   import {
@@ -1582,6 +1588,9 @@ import { APP } from '../data/app.js';
        vorige keer veranderd zijn, dus elke keer opnieuw tekenen. */
     if (doel === 'bedrading') { tekenBedrading(); bewaarConcept(); }
     if (doel === 'klanten') tekenKlanten();
+    /* De melding over de jaarwissel verdwijnt zodra er een nummer van dit jaar
+       vergeven is, dus die wordt bij het openen opnieuw bepaald. */
+    if (doel === 'instellingen') tekenJaarwissel();
     window.scrollTo({ top: 0 });
 
     const adres = `${location.pathname}?tab=${doel}`;
@@ -3201,6 +3210,44 @@ import { APP } from '../data/app.js';
     for (const [kies, sleutel, , naarTekst] of instellingVelden) {
       $(kies).value = naarTekst(staat.instellingen[sleutel]);
     }
+    tekenJaarwissel();
+  }
+
+  /**
+   * De melding bij de jaarwissel.
+   *
+   * Het nummer begint met het jaartal, maar de teller loopt door: was je
+   * laatste offerte van vorig jaar 2026-014, dan wordt de eerste van dit jaar
+   * 2027-015 en niet 2027-001. Allebei mag, maar je moet het wél weten
+   * vóórdat de offerte bij de klant ligt — daarna kun je er niets meer aan
+   * doen zonder je boekhouding overhoop te halen.
+   *
+   * Dus zegt de app alleen wat eruit komt, en wat eruit komt als je de teller
+   * op 1 zet. Wat het wordt, bepaalt Justus.
+   */
+  function tekenJaarwissel() {
+    const vak = $('#wb-jaarwissel');
+    const w = jaarwissel(staat);
+    if (!w) {
+      vak.hidden = true;
+      vak.textContent = '';
+      return;
+    }
+
+    const laatste = [
+      w.laatsteOfferte && `offerte ${w.laatsteOfferte}`,
+      w.laatsteFactuur && `factuur ${w.laatsteFactuur}`,
+    ].filter(Boolean).join(' en ');
+
+    vak.innerHTML =
+      `<strong>Het jaar is om.</strong> Je laatste nummer van ${w.vorigJaar} was `
+      + `${laatste}. Doe je niets, dan wordt de eerstvolgende offerte `
+      + `<strong>${w.volgendeOfferte}</strong> en de eerstvolgende factuur `
+      + `<strong>${w.volgendeFactuur}</strong> — de teller loopt gewoon door. `
+      + `Wil je per jaar opnieuw beginnen, zet dan allebei de tellers hierboven `
+      + `op 1: dan worden het ${w.bijTellerEen.offerte} en ${w.bijTellerEen.factuur}. `
+      + `Dubbele nummers kunnen niet: nummers die al vergeven zijn slaat de app over.`;
+    vak.hidden = false;
   }
 
   for (const [kies, sleutel, naarWaarde] of instellingVelden) {
@@ -5381,6 +5428,20 @@ import { APP } from '../data/app.js';
   .wb-kaart .eyebrow { margin-bottom: .7em; }
 
   .wb-uitleg { font-size: .82rem; color: var(--text-dim); margin-top: 8px; }
+  /*
+   * De melding bij de jaarwissel. Staat er maar een paar weken per jaar, dus
+   * hij mag opvallen: een streep in de signatuurkleur ernaast, en de tekst
+   * iets leesbaarder dan gewone uitleg. Alle kleuren uit brand.js.
+   */
+  .wb-jaarwissel {
+    border-left: 3px solid var(--accent);
+    padding: 2px 0 2px 12px;
+    margin-top: 12px;
+    font-size: .86rem;
+    line-height: 1.45;
+    color: var(--text);
+  }
+  .wb-jaarwissel strong { font-weight: 600; }
   .wb-leeg { font-size: .85rem; color: var(--text-dim); }
   .wb-melding { font-size: .85rem; color: var(--text-dim); min-height: 1.2em; margin-top: 10px; }
 
