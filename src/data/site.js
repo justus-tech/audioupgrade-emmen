@@ -452,6 +452,19 @@ export const PACKAGES = [
       'Bij het ophalen luisteren we samen een half uur naar jouw muziek en stellen we bij.',
       'Accu en laadspanning gemeten, met de waarden op je werkbon.',
     ],
+    /**
+     * "ONZE AANRADER" STAAT HIER, EN NIET MEER BIJ DE REFERENCE.
+     *
+     * Het label is een mening van Justus, geen bewering over wat anderen
+     * kozen ("Meest gekozen" mag niet zolang dat niet aantoonbaar klopt,
+     * art. 6:193g BW). Het stond bij de Reference om die als verstandig
+     * midden te laten lezen. Sinds 1 januari 2027 is de Executive het
+     * hoofdpakket: beste verhouding tussen prijs, werkdagen en resultaat.
+     * De Reference (€ 5.995) staat er nu naast als anker, waardoor
+     * € 3.195 leest als de verstandige keuze. Besloten in het marketingplan
+     * Q1 2027.
+     */
+    populair: true,
     cta: 'Kies Executive',
     duur: 'Je auto staat twee werkdagen bij ons',
     /* Vier over de hele linie: een DSP-versterker, een verstopte subwoofer
@@ -486,24 +499,6 @@ export const PACKAGES = [
     bedrag: 5995,
     priceNote: 'Inclusief BTW & Montage',
     priceExcl: '€ 4.954,55 excl. btw',
-    /**
-     * Het label stond eerst op The OEM+ Executive en zei "Meest gekozen".
-     * Twee dingen daaraan veranderd, en het tweede is het belangrijkst:
-     *
-     *   1. Het staat nu bij The Reference Edition. Met het competitiepakket
-     *      erboven leest 5.995 als het verstandige midden in plaats van als
-     *      het dure eind — mensen vergelijken alleen met wat ernaast staat.
-     *   2. Er staat niet meer "Meest gekozen" maar "Onze aanrader". Dat
-     *      eerste is een bewering over wat andere klanten deden, en die
-     *      klopte niet. Onware beweringen over populariteit staan met naam
-     *      op de zwarte lijst van misleidende handelspraktijken (art. 6:193g
-     *      BW). "Onze aanrader" is een mening, en die mag Justus geven.
-     *
-     * Het werkt voor hem waarschijnlijk ook beter: de hele site verkoopt
-     * zijn oordeel — conservatorium, eigen speakerbouw, afstellen op gehoor.
-     * Dan weegt "dit zou ik kiezen" zwaarder dan "anderen kozen dit".
-     */
-    populair: true,
     short: 'Ongeëvenaarde audiofiele perfectie voor wie weigert concessies te doen.',
     body: 'Voor de purist die weigert concessies te doen. Dit pakket wordt volledig rondom jouw voertuig en muzieksmaak ontworpen. We combineren high-end versterking en luidsprekers van Mosconi en Gladen met urenlange, specialistische fasetuning via de laptop. Inclusief een op maat gebouwde subwooferbehuizing.',
     features: [
