@@ -20,6 +20,7 @@ import {
   euro, naarCent, getalOfNiets, regelPrijs, totalen, marge, offertenummer, datumNl, geldigTot,
   stuklijst, soortenIn, aanbetaling, eindafrekening, kortingNaarExcl, factuurnummer,
   STANDAARD_INSTELLINGEN, SOORTEN, BTW_PCT, btwVan, datumVeld, toebehorenVan, jaarwissel,
+  nummerOfNiets,
 } from '../src/lib/headroom/rekenen.js';
 import { nieuwPdf, naarPdfTekens, breedteVan, breekAf, A4 } from '../src/lib/headroom/pdf.js';
 import { ONDERGRENS } from '../src/lib/headroom/opmaak.js';
@@ -397,6 +398,72 @@ describe('de melding bij de jaarwissel', () => {
     const w = jaarwissel(STAAT, new Date(2028, 2, 1));
     assert.equal(w.vorigJaar, 2026);
     assert.equal(w.volgendeOfferte, '2028-015');
+  });
+});
+
+/**
+ * GEEN "UNDEFINED" OP PAPIER.
+ *
+ * In de documenten stond overal `Nr. ${nummer}`. Ontbreekt dat nummer, dan
+ * maakt JavaScript daar de letterlijke tekst "Nr. undefined" van — boven aan
+ * de offerte, op de werkbon, en op de factuur in de regel waar de klant leest
+ * waarvoor hij betaalt: "Aanbetaling 30% op offerte undefined".
+ *
+ * Uit de app zelf komt altijd een nummer. Maar het opschonen bij het laden
+ * garandeert het niet, dus een teruggezette reservekopie of een bestand dat
+ * met de hand is aangepast kan een offerte zonder nummer bevatten. De datum
+ * had deze bescherming al (datumNl geeft niets bij een kapotte datum), het
+ * nummer niet.
+ */
+describe('een document zonder nummer', () => {
+  const ROMMEL = /undefined|NaN|\bnull\b|Invalid Date|\[object/;
+
+  /* Alles wat er zichtbaar op het blad staat. */
+  const zichtbaar = (doc) => {
+    const pdf = Buffer.from(doc.naarBytes()).toString('latin1');
+    return [...pdf.matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]);
+  };
+
+  const KAAL = [
+    ['helemaal leeg', {}],
+    ['nummer ontbreekt', { id: 'o1', klant: {}, auto: {}, regels: [] }],
+    ['nummer is null', { id: 'o1', nummer: null, klant: {}, auto: {}, regels: [] }],
+    ['nummer is de tekst undefined', { id: 'o1', nummer: 'undefined', klant: {}, auto: {}, regels: [] }],
+  ];
+
+  const MAKERS = [
+    ['de offerte', (o) => offertePdf(o, INST)],
+    ['de werkbon', (o) => werkbonPdf(o, null)],
+    ['de factuur', (o) => factuurPdf(o, INST)],
+  ];
+
+  for (const [wat, offerte] of KAAL) {
+    for (const [soort, maak] of MAKERS) {
+      test(`${soort}: ${wat} geeft geen rommel op papier`, () => {
+        const doc = maak(offerte);
+        const fout = zichtbaar(doc).filter((t) => ROMMEL.test(t));
+        assert.deepEqual(fout, [], `dit staat op het blad: ${fout.join(' | ')}`);
+      });
+    }
+  }
+
+  /* De tegenhanger: met een nummer hoort het er gewoon op te staan. */
+  test('met een nummer staat het er nog steeds op', () => {
+    const offerte = { id: 'o1', nummer: '2026-014', klant: { naam: 'Mark de Vries' },
+      auto: { kenteken: 'XX99XX' }, regels: [] };
+    assert.ok(zichtbaar(offertePdf(offerte, INST)).some((t) => t.includes('Nr. 2026-014')),
+      'het nummer staat niet meer boven aan de offerte');
+    assert.ok(zichtbaar(factuurPdf(offerte, INST)).some((t) => t.includes('2026-014')),
+      'de factuur verwijst niet meer naar de offerte');
+  });
+
+  test('nummerOfNiets houdt alleen een echt nummer over', () => {
+    assert.equal(nummerOfNiets('2026-014'), '2026-014');
+    assert.equal(nummerOfNiets('  2026-001  '), '2026-001', 'spaties eromheen horen weg');
+    assert.equal(nummerOfNiets(2026), '2026', 'een getal mag ook');
+    for (const leeg of [undefined, null, '', '   ', 'undefined', 'null']) {
+      assert.equal(nummerOfNiets(leeg), '', `${JSON.stringify(leeg)} hoort niets op te leveren`);
+    }
   });
 });
 
@@ -2156,6 +2223,59 @@ describe('de afspraak voor een luistersessie', () => {
  * Nagemeten voor de reparatie: 2 uur, 16 uur en 24 uur werk gaven alle drie
  * precies dezelfde afspraak van 09:00 tot 17:00 op één dag.
  */
+/**
+ * TWEE KLUSSEN ZONDER OFFERTENUMMER MOGEN ELKAAR NIET OPETEN.
+ *
+ * Een agenda herkent een afspraak aan de UID. Die was `inbouw-<nummer>`, en
+ * zonder nummer werd dat voor élke klus `inbouw-undefined`. Zet je er twee in
+ * je agenda, dan is dat voor Google dezelfde afspraak: de tweede overschrijft
+ * de eerste, zonder melding. Je mist een inbouw.
+ */
+describe('het kenmerk van een agenda-afspraak', () => {
+  const klus = (extra) => agendaItem({
+    id: 'o1', nummer: '2026-014',
+    klant: { naam: 'Mark de Vries', telefoon: '0612345678' },
+    auto: { merk: 'Volkswagen', model: 'Golf', kenteken: 'XX99XX' },
+    regels: [{ id: 'r1', uren: 4, vastExclCent: 50000 }],
+    inbouwdatum: '2027-02-10', inbouwtijd: '09:00', status: 'aanbetaald',
+    ...extra,
+  }, INST, new Date(2027, 0, 2));
+
+  const uids = (item) => String(icsVoorKlus(item, { voorbereiding: voorbereiding({ regels: [] }) }))
+    .split(/\r\n/).filter((r) => r.startsWith('UID:'));
+
+  test('gebruikt gewoon het offertenummer', () => {
+    assert.deepEqual(uids(klus({})), [
+      'UID:inbouw-2026-014@audioupgradeemmen.nl',
+      'UID:bestellen-2026-014@audioupgradeemmen.nl',
+    ]);
+  });
+
+  test('en valt zonder nummer terug op het eigen kenmerk van de offerte', () => {
+    const a = uids(klus({ id: 'oA', nummer: undefined }));
+    const b = uids(klus({ id: 'oB', nummer: undefined, inbouwdatum: '2027-02-11' }));
+    assert.notDeepEqual(a, b, 'twee klussen zonder nummer krijgen hetzelfde kenmerk');
+    for (const u of [...a, ...b]) {
+      assert.doesNotMatch(u, /undefined|null/, `het kenmerk is onbruikbaar: ${u}`);
+    }
+  });
+
+  test('ook zonder nummer én zonder eigen kenmerk blijft het uit elkaar te houden', () => {
+    const a = uids(klus({ id: undefined, nummer: undefined }));
+    const b = uids(klus({ id: undefined, nummer: undefined, inbouwdatum: '2027-03-04' }));
+    assert.notDeepEqual(a, b, 'twee klussen op verschillende dagen delen een kenmerk');
+    for (const u of [...a, ...b]) assert.doesNotMatch(u, /undefined|null/);
+  });
+
+  test('zonder nummer staat er ook geen lege verwijzing in de omschrijving', () => {
+    const t = ontvouw(String(icsVoorKlus(klus({ nummer: undefined }), {
+      voorbereiding: voorbereiding({ regels: [] }),
+    })));
+    assert.doesNotMatch(t, /Offerte undefined/);
+    assert.doesNotMatch(t, /DESCRIPTION:Offerte\s*\\n/, 'er staat een lege verwijzing naar een offerte');
+  });
+});
+
 describe('hoe lang de auto in de agenda staat', () => {
   const INST = { ...STANDAARD_INSTELLINGEN };
   const VANDAAG = new Date(2026, 10, 9);

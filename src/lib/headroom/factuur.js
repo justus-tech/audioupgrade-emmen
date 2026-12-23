@@ -38,6 +38,7 @@ import {
 import { kernpunten, annuleertermijn } from './voorwaarden.js';
 import {
   euro, aanbetaling, eindafrekening, datumNl, geldigTot, btwVan, STANDAARD_INSTELLINGEN,
+  nummerOfNiets,
 } from './rekenen.js';
 
 /** Waar de bedragen rechts uitgelijnd staan. */
@@ -96,7 +97,8 @@ export function factuurPdf(offerte, inst = STANDAARD_INSTELLINGEN, opties = {}) 
   const teBetalenBtwCent = deel ? deel.btwCent : eind.teBetalenBtwCent;
 
   const doc = nieuwPdf({
-    titel: `${SOORTEN_FACTUUR[soort].kop} ${nummer} - ${SITE.name}`,
+    titel: [SOORTEN_FACTUUR[soort].kop, nummerOfNiets(nummer), '-', SITE.name]
+      .filter(Boolean).join(' '),
     maker: SITE.name,
   });
 
@@ -154,8 +156,12 @@ export function factuurPdf(offerte, inst = STANDAARD_INSTELLINGEN, opties = {}) 
     doc.tekst(stuk, rechterKolom, ay, { grootte: 11, vet: true, kleur: KLEUR.inkt });
     ay += 14;
   }
-  doc.tekst(`Offerte ${offerte.nummer}`, rechterKolom, ay, { grootte: 9, kleur: KLEUR.zacht });
-  ay += 12;
+  /* Zonder nummer ook geen regel: hier stond "Offerte undefined". */
+  const offerteNr = nummerOfNiets(offerte.nummer);
+  if (offerteNr) {
+    doc.tekst(`Offerte ${offerteNr}`, rechterKolom, ay, { grootte: 9, kleur: KLEUR.zacht });
+    ay += 12;
+  }
   doc.tekst(`Vervaldatum ${datumNl(vervalt)}`, rechterKolom, ay, { grootte: 9, kleur: KLEUR.zacht });
   ay += 12;
 
@@ -175,11 +181,17 @@ export function factuurPdf(offerte, inst = STANDAARD_INSTELLINGEN, opties = {}) 
   doc.lijn(LINKS, y, RECHTS, y, KLEUR.lijn, 0.9);
   y += 18;
 
+  /*
+   * "op offerte 2026-014" hoort erbij, maar alleen als dat nummer er is.
+   * Zonder nummer stond er "Aanbetaling 30% op offerte undefined" — op een
+   * factuur, in de regel waar de klant leest waarvoor hij betaalt.
+   */
+  const bij = offerteNr ? ` offerte ${offerteNr}` : '';
   const omschrijving = soort === 'aanbetaling'
-    ? `Aanbetaling ${deel.pct}% op offerte ${offerte.nummer}`
+    ? `Aanbetaling ${deel.pct}%${offerteNr ? ` op${bij}` : ''}`
     : soort === 'eind'
-      ? `Eindafrekening offerte ${offerte.nummer}`
-      : `Werkzaamheden volgens offerte ${offerte.nummer}`;
+      ? `Eindafrekening${bij || ' van de werkzaamheden'}`
+      : `Werkzaamheden${offerteNr ? ` volgens${bij}` : ''}`;
   doc.tekst(omschrijving, LINKS, y, { grootte: 10, vet: true, kleur: KLEUR.inkt });
   doc.tekst(euro(teBetalenExclCent), KOLOM_BEDRAG, y, {
     grootte: 10, vet: true, kleur: KLEUR.inkt, uitlijnen: 'rechts',
@@ -223,7 +235,7 @@ export function factuurPdf(offerte, inst = STANDAARD_INSTELLINGEN, opties = {}) 
   if (eind && eind.reedsBetaaldInclCent) {
     totaalregels.push(['Offertetotaal incl. btw', euro(eind.totaalInclCent)]);
     totaalregels.push([
-      `Al betaald${offerte.factuur?.nummer ? ` (factuur ${offerte.factuur.nummer})` : ''}`,
+      `Al betaald${nummerOfNiets(offerte.factuur?.nummer) ? ` (factuur ${nummerOfNiets(offerte.factuur.nummer)})` : ''}`,
       `-${euro(eind.reedsBetaaldInclCent)}`,
     ]);
   }

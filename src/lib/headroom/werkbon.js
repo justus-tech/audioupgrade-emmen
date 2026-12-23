@@ -27,7 +27,7 @@ import {
   KLEUR, LINKS, RECHTS, ONDERGRENS, regelsMetOmslag,
   kopbalk, voetregel, blokkop, kentekenplaat, vakje, invulregel,
 } from './opmaak.js';
-import { stuklijst, soortenIn, datumNl } from './rekenen.js';
+import { stuklijst, soortenIn, datumNl, nummerOfNiets} from './rekenen.js';
 import { stappenlijst } from './stappen.js';
 import { DOSSIER_VELDEN, dossierStand, autoNaam } from './autos.js';
 
@@ -44,7 +44,7 @@ const KOLOM_AANTAL = RECHTS - 18;
  */
 export function werkbonPdf(offerte, dossier = null, eigenBlokken = []) {
   const doc = nieuwPdf({
-    titel: `Werkbon ${offerte.nummer} - ${SITE.name}`,
+    titel: ['Werkbon', nummerOfNiets(offerte.nummer), '-', SITE.name].filter(Boolean).join(' '),
     maker: SITE.name,
   });
 

@@ -27,7 +27,7 @@ import { kernpunten, annuleertermijn } from './voorwaarden.js';
    mis, en dan staat er op een werkbon een ander kenteken dan op de site. */
 import { formatteerKenteken } from '../match.js';
 import { autoNaam } from './autos.js';
-import { euro, regelPrijs, totalen, datumNl, btwVan, STANDAARD_INSTELLINGEN } from './rekenen.js';
+import { euro, regelPrijs, totalen, datumNl, btwVan, STANDAARD_INSTELLINGEN, nummerOfNiets} from './rekenen.js';
 
 /**
  * De offerte tekenen. Levert een pdf-document op; vraag daar `naarBlob()`
@@ -39,7 +39,7 @@ const KOLOM_AANTAL = RECHTS - 118;
 export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
   const zakelijk = !!offerte.zakelijk;
   const doc = nieuwPdf({
-    titel: `Offerte ${offerte.nummer} — ${SITE.name}`,
+    titel: ['Offerte', nummerOfNiets(offerte.nummer), '—', SITE.name].filter(Boolean).join(' '),
     maker: SITE.name,
   });
 

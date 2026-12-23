@@ -21,7 +21,7 @@
  *
  * Open je Headroom zelf, dan zie je bovenaan de agenda wat eraan komt.
  */
-import { datumNl, totalen, getalOfNiets } from './rekenen.js';
+import { datumNl, totalen, getalOfNiets, nummerOfNiets} from './rekenen.js';
 import { ADRES } from '../../data/site.js';
 import { autoNaam } from './autos.js';
 import { formatteerKenteken } from '../match.js';
@@ -136,6 +136,9 @@ export function agendaItem(offerte, inst = {}, vandaag = new Date()) {
 
   return {
     nummer: offerte.nummer,
+    /* Het kenmerk dat nergens anders voorkomt. Dat is nodig voor de UID van
+       een agenda-afspraak als het offertenummer ontbreekt — zie icsVoorKlus. */
+    id: offerte.id,
     wie: offerte.klant?.bedrijf || offerte.klant?.naam || 'zonder naam',
     telefoon: offerte.klant?.telefoon || '',
     auto: autoNaam(offerte.auto?.merk, offerte.auto?.model),
@@ -416,7 +419,7 @@ export function googleLinksVoorKlus(item, { duurUren = null, voorbereiding = {} 
   const titel = `Inbouw ${item.wie}${wat ? ` — ${wat}` : ''}`;
   const blok = werkBlok(item.datum, item.tijd, duurUren ?? item.uren);
   const regels = (lijst) => [
-    `Offerte ${item.nummer}`,
+    nummerOfNiets(item.nummer) ? `Offerte ${nummerOfNiets(item.nummer)}` : false,
     item.telefoon && `Tel. ${item.telefoon}`,
     '',
     ...lijst,
@@ -622,15 +625,30 @@ export function icsVoorKlus(item, { duurUren = null, voorbereiding = {} } = {}) 
   const gestempeld = icsNu();
   const blok = werkBlok(item.datum, item.tijd, duurUren ?? item.uren);
 
+  /**
+   * HET KENMERK VAN DE AFSPRAAK.
+   *
+   * Hier stond het offertenummer kaal in de UID. Is dat er niet, dan werd het
+   * `UID:inbouw-undefined@...` — en dat is voor twee verschillende klussen
+   * hetzelfde. Een agenda herkent een afspraak aan de UID, dus de tweede
+   * klus overschreef de eerste: één inbouw verdween uit de agenda zonder
+   * melding. Daarom valt hij terug op het eigen kenmerk van de offerte, en
+   * daarna op de datum — altijd iets wat per klus verschilt.
+   */
+  const kenmerk = nummerOfNiets(item.nummer)
+    || String(item.id || '').trim()
+    || `zonder-nummer-${icsStempel(item.datum, item.tijd) || gestempeld}`;
+
   const omschrijving = (lijst) =>
-    icsTekst([`Offerte ${item.nummer}`, item.telefoon && `Tel. ${item.telefoon}`, '', ...lijst]
+    icsTekst([nummerOfNiets(item.nummer) ? `Offerte ${nummerOfNiets(item.nummer)}` : false,
+      item.telefoon && `Tel. ${item.telefoon}`, '', ...lijst]
       .filter((r) => r !== false && r !== undefined)
       .join('\n'));
 
   return icsBestand([
     /* ---- de inbouw ---- */
     'BEGIN:VEVENT',
-    `UID:inbouw-${item.nummer}@audioupgradeemmen.nl`,
+    `UID:inbouw-${kenmerk}@audioupgradeemmen.nl`,
     `DTSTAMP:${gestempeld}`,
     `DTSTART:${icsStempel(item.datum, item.tijd)}`,
     `DTEND:${icsStempel(blok.eindDatum, blok.eindTijd)}`,
@@ -651,7 +669,7 @@ export function icsVoorKlus(item, { duurUren = null, voorbereiding = {} } = {}) 
 
     /* ---- uiterlijk bestellen ---- */
     'BEGIN:VEVENT',
-    `UID:bestellen-${item.nummer}@audioupgradeemmen.nl`,
+    `UID:bestellen-${kenmerk}@audioupgradeemmen.nl`,
     `DTSTAMP:${gestempeld}`,
     `DTSTART:${icsStempel(item.besteldag, '08:00')}`,
     `DTEND:${icsStempel(item.besteldag, '08:30')}`,

@@ -13,7 +13,7 @@
 import { A4 } from './pdf.js';
 import { PALETTE, LICHT } from '../../data/brand.js';
 import { SITE, ADRES } from '../../data/site.js';
-import { datumNl } from './rekenen.js';
+import { datumNl, nummerOfNiets } from './rekenen.js';
 import { breekAf } from './pdf.js';
 import { volledigeVoorwaarden } from './voorwaarden.js';
 
@@ -57,6 +57,10 @@ export const ONDERGRENS = A4.hoogte - 78;
  */
 export function kopbalk(doc, { soort, nummer, datum, vervolg = false }) {
   const hoogte = vervolg ? 58 : 104;
+  /* Geen nummer? Dan ook geen regel met een nummer erin. Hier stond
+     `Nr. ${nummer}`, en zonder nummer kwam er "Nr. undefined" op papier —
+     net zoals de datum dat deed voordat datumNl er was. */
+  const nr = nummerOfNiets(nummer);
   doc.vlak(0, 0, A4.breedte, hoogte, KLEUR.band);
   doc.vlak(0, hoogte, A4.breedte, 3, KLEUR.accent);
 
@@ -72,14 +76,16 @@ export function kopbalk(doc, { soort, nummer, datum, vervolg = false }) {
     doc.tekst(soort.toUpperCase(), RECHTS, 48, {
       grootte: 20, vet: true, kleur: KLEUR.accent, uitlijnen: 'rechts', spatiering: 1,
     });
-    doc.tekst(`Nr. ${nummer}`, RECHTS, 64, {
-      grootte: 8.5, kleur: KLEUR.bandTekst, uitlijnen: 'rechts',
-    });
+    if (nr) {
+      doc.tekst(`Nr. ${nr}`, RECHTS, 64, {
+        grootte: 8.5, kleur: KLEUR.bandTekst, uitlijnen: 'rechts',
+      });
+    }
     doc.tekst(datumNl(datum), RECHTS, 76, {
       grootte: 8.5, kleur: KLEUR.bandZacht, uitlijnen: 'rechts',
     });
   } else {
-    doc.tekst(`${soort} ${nummer}  ·  vervolg`, RECHTS, 34, {
+    doc.tekst(`${soort}${nr ? ` ${nr}` : ''}  ·  vervolg`, RECHTS, 34, {
       grootte: 8.5, kleur: KLEUR.bandZacht, uitlijnen: 'rechts',
     });
   }

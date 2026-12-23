@@ -736,6 +736,35 @@ export function jaarwissel(staat = {}, vandaag = new Date()) {
   };
 }
 
+/**
+ * HET NUMMER VAN EEN OFFERTE OF FACTUUR, OF NIETS.
+ *
+ * Hier stond overal gewoon `Nr. ${nummer}` in de documenten. Ontbreekt het
+ * nummer, dan maakt JavaScript daar de letterlijke tekst "Nr. undefined" van,
+ * en die kwam zo op papier terecht — boven aan de offerte, op de werkbon, en
+ * in de regel "Aanbetaling 30% op offerte undefined" op de factuur.
+ *
+ * Uit de app zelf komt altijd een nummer: elke nieuwe offerte krijgt er een
+ * voordat je hem kunt openen. Maar het opschonen bij het laden garandeert het
+ * niet, dus een teruggezette reservekopie of een bestand dat met de hand is
+ * aangepast kan een offerte zonder nummer bevatten. En dan gaat er een
+ * document de deur uit met "undefined" erop.
+ *
+ * Dat de datum dit al wel had (datumNl geeft niets terug bij een kapotte
+ * datum, geen "Invalid Date") en het nummer niet, is precies waarom dit hier
+ * nu staat: één regel, op één plek, voor allebei.
+ *
+ * Liever niets dan rommel: een document zonder nummer is al een probleem,
+ * maar "Nr. undefined" is er een dat de klant ziet.
+ */
+export function nummerOfNiets(nummer) {
+  const tekst = String(nummer ?? '').trim();
+  /* De tekst "undefined" kan ook écht in de opslag staan, als hij ooit ergens
+     met String() is vastgelegd. Die telt hier dus ook als geen nummer. */
+  if (!tekst || tekst === 'undefined' || tekst === 'null') return '';
+  return tekst;
+}
+
 /** Datum als 15-09-2026 — hoe iedereen in Nederland hem leest. */
 export function datumNl(datum = new Date()) {
   const d = new Date(datum);
