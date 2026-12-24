@@ -20,7 +20,7 @@ import {
   euro, naarCent, getalOfNiets, regelPrijs, totalen, marge, offertenummer, datumNl, geldigTot,
   stuklijst, soortenIn, aanbetaling, eindafrekening, kortingNaarExcl, factuurnummer,
   STANDAARD_INSTELLINGEN, SOORTEN, BTW_PCT, btwVan, datumVeld, toebehorenVan, jaarwissel,
-  nummerOfNiets,
+  nummerOfNiets, tekstOfNiets,
 } from '../src/lib/headroom/rekenen.js';
 import { nieuwPdf, naarPdfTekens, breedteVan, breekAf, A4 } from '../src/lib/headroom/pdf.js';
 import { ONDERGRENS } from '../src/lib/headroom/opmaak.js';
@@ -415,6 +415,136 @@ describe('de melding bij de jaarwissel', () => {
  * had deze bescherming al (datumNl geeft niets bij een kapotte datum), het
  * nummer niet.
  */
+/**
+ * EEN BEDRAG DAT GEEN BEDRAG MEER IS.
+ *
+ * euro() zette alles om wat erin kwam. Werd een bedrag oneindig — bijvoorbeeld
+ * doordat er in het urenveld een IBAN of telefoonnummer is geplakt en dat maal
+ * het uurtarief gaat — dan kwam er "€ Infinity,NaN" op de offerte te staan. En
+ * bleef het eindig maar werd het gigantisch, dan gingen de punten voor de
+ * duizendtallen dwars door de wetenschappelijke notatie heen:
+ * "€ 1.5.595.555.555.555.554e+21,76".
+ */
+describe('een bedrag dat geen bedrag meer is', () => {
+  const STREEP = '€ —';
+
+  test('oneindig en NaN-achtige bedragen worden een streepje', () => {
+    assert.equal(euro(Infinity), STREEP);
+    assert.equal(euro(-Infinity), STREEP);
+    assert.equal(euro(1e308), STREEP, 'eindig maar niet in centen te tellen');
+    assert.equal(euro(1.5595e21), STREEP, 'hier kwam de wetenschappelijke notatie doorheen');
+    assert.equal(euro(Number.MAX_SAFE_INTEGER + 1000), STREEP);
+  });
+
+  test('en er komt nooit rommel uit', () => {
+    for (const v of [Infinity, -Infinity, NaN, 1e308, 1.5595e21, '1e400', null, undefined, {}, []]) {
+      assert.doesNotMatch(euro(v), /Infinity|NaN|undefined|e\+\d/, `euro(${JSON.stringify(v)}) = ${euro(v)}`);
+    }
+  });
+
+  /* De tegenhangers: een leeg veld bleef altijd € 0,00, en dat hoort zo te
+     blijven — een regel van nul euro bestaat. */
+  test('een leeg of ontbrekend bedrag blijft gewoon nul', () => {
+    for (const v of [0, null, undefined, NaN, '', '   ']) {
+      assert.equal(euro(v), '€ 0,00', `euro(${JSON.stringify(v)}) hoort € 0,00 te zijn`);
+    }
+  });
+
+  test('en een gewoon bedrag verandert niet', () => {
+    assert.equal(euro(69500), '€ 695,00');
+    assert.equal(euro(123456789), '€ 1.234.567,89');
+    assert.equal(euro(-1234), '-€ 12,34');
+    assert.equal(euro(Number.MAX_SAFE_INTEGER), '€ 90.071.992.547.409,91', 'de grens zelf telt nog mee');
+  });
+
+  test('een offerte met een onmogelijk aantal uren zet geen Infinity op papier', () => {
+    const offerte = {
+      id: 'o1', nummer: '2026-014', datum: '2026-12-01',
+      klant: { naam: 'Mark de Vries' }, auto: { kenteken: 'XX99XX' },
+      regels: [{ id: 'r1', omschrijving: 'Montage', aantal: 1, uren: Infinity }],
+    };
+    for (const doc of [offertePdf(offerte, INST), factuurPdf(offerte, INST)]) {
+      const pdf = Buffer.from(doc.naarBytes()).toString('latin1');
+      const fout = [...pdf.matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]).filter((t) => /Infinity|NaN/.test(t));
+      assert.deepEqual(fout, [], `dit staat op het blad: ${fout.join(' | ')}`);
+    }
+  });
+});
+
+/**
+ * EEN VELD DAT GEEN TEKST OF GETAL IS.
+ *
+ * De vangnetten in de documenten (`regel.omschrijving || 'Werkzaamheden'` en
+ * `.filter(Boolean)` om de klantgegevens) kijken alleen of er íéts staat. Een
+ * object is íéts, dus het vangnet sloeg over en String() maakte er
+ * "[object Object]" van — midden op de offerte, de werkbon, de factuur en het
+ * herroepingsformulier. Met tekstOfNiets() ervoor valt het veld leeg en doet
+ * het vangnet dat er al was weer gewoon zijn werk.
+ */
+describe('een veld dat geen tekst of getal is', () => {
+  const basis = () => ({
+    id: 'o1', nummer: '2026-014', datum: '2026-12-01', status: 'aanbetaald',
+    klant: { naam: 'Mark de Vries', telefoon: '06-12345678' },
+    auto: { kenteken: 'XX99XX', merk: 'Volkswagen', model: 'Golf' },
+    regels: [{ id: 'r1', omschrijving: 'Alpine iLX-F905D', aantal: 1, inkoopCent: 64900, margePct: 58, uren: 3, toebehoren: [] }],
+  });
+
+  const opPapier = (doc) => {
+    const pdf = Buffer.from(doc.naarBytes()).toString('latin1');
+    return [...pdf.matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]);
+  };
+
+  const ALLE = [
+    ['de offerte', (o) => offertePdf(o, INST)],
+    ['de werkbon', (o) => werkbonPdf(o, null)],
+    ['de factuur', (o) => factuurPdf(o, INST)],
+    ['het herroepingsformulier', (o) => herroepingPdf(o, INST)],
+  ];
+
+  for (const [waar, veld, zet] of [
+    ['de naam', 'een object', (o) => { o.klant.naam = { voor: 'Mark', achter: 'de Vries' }; }],
+    ['de naam', 'een lijst', (o) => { o.klant.naam = ['Mark', 'de Vries']; }],
+    ['het bedrijf', 'een object', (o) => { o.klant.bedrijf = { naam: 'Garage Jansen' }; }],
+    ['de omschrijving', 'een object', (o) => { o.regels[0].omschrijving = { tekst: 'Alpine' }; }],
+    ['het nummer', 'een object', (o) => { o.nummer = { jaar: 2026, nr: 14 }; }],
+  ]) {
+    for (const [soort, maak] of ALLE) {
+      test(`${soort}: ${waar} als ${veld} geeft geen [object Object]`, () => {
+        const offerte = basis();
+        zet(offerte);
+        const doc = maak(offerte);
+        if (!doc) return;
+        const fout = opPapier(doc).filter((t) => /\[object|undefined|NaN/.test(t));
+        assert.deepEqual(fout, [], `dit staat op het blad: ${fout.join(' | ')}`);
+      });
+    }
+  }
+
+  test('en het vangnet dat er al was doet weer zijn werk', () => {
+    const offerte = basis();
+    offerte.regels[0].omschrijving = { tekst: 'Alpine' };
+    const tekst = opPapier(offertePdf(offerte, INST)).join(' ');
+    assert.match(tekst, /Werkzaamheden/, 'de offerte valt niet terug op "Werkzaamheden"');
+  });
+
+  test('tekstOfNiets houdt alleen leesbare tekst over', () => {
+    assert.equal(tekstOfNiets('Mark de Vries'), 'Mark de Vries');
+    assert.equal(tekstOfNiets(''), '', 'een lege tekst blijft leeg');
+    assert.equal(tekstOfNiets(2018), '2018', 'een getal is leesbaar');
+    for (const geen of [{ a: 1 }, ['a'], null, undefined, true, NaN, Infinity, () => {}]) {
+      assert.equal(tekstOfNiets(geen), '', `${JSON.stringify(geen) ?? String(geen)} hoort niets op te leveren`);
+    }
+  });
+
+  /* De tegenhanger: gewone tekst komt er gewoon op te staan. */
+  test('gewone gegevens blijven er gewoon op staan', () => {
+    const tekst = opPapier(offertePdf(basis(), INST)).join(' ');
+    assert.match(tekst, /Mark de Vries/);
+    assert.match(tekst, /Alpine iLX-F905D/);
+    assert.match(tekst, /Nr\. 2026-014/);
+  });
+});
+
 describe('een document zonder nummer', () => {
   const ROMMEL = /undefined|NaN|\bnull\b|Invalid Date|\[object/;
 

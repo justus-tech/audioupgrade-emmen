@@ -25,6 +25,7 @@ import { SITE, ADRES } from '../../data/site.js';
 import {
   KLEUR, LINKS, RECHTS, kopbalk, voetregel, blokkop, invulregel,
 } from './opmaak.js';
+import { nummerOfNiets, tekstOfNiets} from './rekenen.js';
 
 /**
  * Hoort het formulier bij deze offerte?
@@ -58,7 +59,7 @@ export function hoortErBij(offerte = {}) {
 }
 
 export function herroepingBestandsnaam(offerte = {}) {
-  return ['modelformulier-herroeping', offerte.nummer].filter(Boolean).join('-') + '.pdf';
+  return ['modelformulier-herroeping', nummerOfNiets(offerte.nummer)].filter(Boolean).join('-') + '.pdf';
 }
 
 /**
@@ -66,8 +67,11 @@ export function herroepingBestandsnaam(offerte = {}) {
  * klant ziet dat het bij elkaar hoort en niet ergens vandaan geplukt is.
  */
 export function herroepingPdf(offerte = {}) {
-  const nummer = offerte.nummer || '';
-  const klant = offerte.klant?.naam || '';
+  /* Via nummerOfNiets, net als de andere documenten: een nummer dat geen
+     nummer is (een object uit een met de hand aangepast bestand) werd anders
+     "[object Object]" op het formulier. */
+  const nummer = nummerOfNiets(offerte.nummer);
+  const klant = tekstOfNiets(offerte.klant?.naam);
   const datum = offerte.datum || new Date();
 
   const doc = nieuwPdf({

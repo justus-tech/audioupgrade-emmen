@@ -27,7 +27,7 @@ import {
   KLEUR, LINKS, RECHTS, ONDERGRENS, regelsMetOmslag,
   kopbalk, voetregel, blokkop, kentekenplaat, vakje, invulregel,
 } from './opmaak.js';
-import { stuklijst, soortenIn, datumNl, nummerOfNiets} from './rekenen.js';
+import { stuklijst, soortenIn, datumNl, nummerOfNiets, tekstOfNiets} from './rekenen.js';
 import { stappenlijst } from './stappen.js';
 import { DOSSIER_VELDEN, dossierStand, autoNaam } from './autos.js';
 
@@ -101,8 +101,8 @@ export function werkbonPdf(offerte, dossier = null, eigenBlokken = []) {
   blokkop(doc, 'Klant', rechterKolom, y);
   let ky = y + 16;
   const klantRegels = [
-    offerte.klant?.bedrijf,
-    offerte.klant?.naam || '—',
+    tekstOfNiets(offerte.klant?.bedrijf),
+    tekstOfNiets(offerte.klant?.naam) || '—',
     offerte.klant?.telefoon,
   ].filter(Boolean);
   /**

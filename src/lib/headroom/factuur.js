@@ -38,8 +38,7 @@ import {
 import { kernpunten, annuleertermijn } from './voorwaarden.js';
 import {
   euro, aanbetaling, eindafrekening, datumNl, geldigTot, btwVan, STANDAARD_INSTELLINGEN,
-  nummerOfNiets,
-} from './rekenen.js';
+  nummerOfNiets, tekstOfNiets,} from './rekenen.js';
 
 /** Waar de bedragen rechts uitgelijnd staan. */
 const KOLOM_BEDRAG = RECHTS;
@@ -121,8 +120,8 @@ export function factuurPdf(offerte, inst = STANDAARD_INSTELLINGEN, opties = {}) 
   blokkop(doc, 'Factuur aan', LINKS, y);
   let ky = y + 15;
   const klantRegels = [
-    offerte.klant?.bedrijf,
-    offerte.klant?.naam,
+    tekstOfNiets(offerte.klant?.bedrijf),
+    tekstOfNiets(offerte.klant?.naam),
     offerte.klant?.adres,
     offerte.klant?.email,
   ].filter(Boolean);
@@ -203,7 +202,7 @@ export function factuurPdf(offerte, inst = STANDAARD_INSTELLINGEN, opties = {}) 
    * die staan op de offerte, en twee keer hetzelfde bedrag op twee papieren is
    * vragen om verwarring over wat er nu betaald moet worden.
    */
-  const werk = (offerte.regels || []).map((r) => r.omschrijving).filter(Boolean);
+  const werk = (offerte.regels || []).map((r) => tekstOfNiets(r.omschrijving)).filter(Boolean);
   if (werk.length) {
     doc.tekst('Voor de werkzaamheden:', LINKS, y, { grootte: 8.5, kleur: KLEUR.zacht });
     y += 11;

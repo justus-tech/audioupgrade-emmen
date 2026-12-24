@@ -46,9 +46,36 @@ export const SOORTEN = [
   { id: 'overig', naam: 'Overig' },
 ];
 
-/** Cent → euro als tekst: 69500 wordt "€ 695,00". */
+/**
+ * Cent → euro als tekst: 69500 wordt "€ 695,00".
+ *
+ * WAT ER UIT EEN BEDRAG KAN KOMEN DAT GEEN BEDRAG IS
+ *
+ * Deze functie zette alles om wat erin kwam, ook wat geen getal meer was.
+ * Twee dingen kwamen er dan uit, en allebei op papier:
+ *
+ *   • Is het bedrag oneindig geworden — bijvoorbeeld doordat er in het
+ *     urenveld per ongeluk een IBAN of een telefoonnummer is geplakt en dat
+ *     maal het uurtarief gaat — dan stond er "€ Infinity,NaN".
+ *   • Blijft het eindig maar wordt het gigantisch, dan schrijft een computer
+ *     het als 1.5595555555555554e+21. De punten voor de duizendtallen gingen
+ *     daar dwars doorheen: "€ 1.5.595.555.555.555.554e+21,76".
+ *
+ * Nagerekend met wat je in het urenveld kunt typen: een geplakte IBAN gaf een
+ * regel van € 127.786.153.181.148,00, en twintig cijfers gaven die tweede
+ * tekst — geen bedrag meer, maar wel wat er op de offerte kwam te staan.
+ *
+ * Voorbij wat een computer in hele centen kan tellen (ruim 90 biljoen euro)
+ * klopt de cent sowieso niet meer. Daar doen we dus niet alsof: dan staat er
+ * een streepje. Dat is geen bedrag, en dat is precies de bedoeling — je ziet
+ * meteen dat er iets niet klopt in plaats van een getal dat echt lijkt.
+ */
 export function euro(cent) {
+  /* Een leeg veld blijft € 0,00, net als altijd: een regel van nul euro
+     bestaat. Alleen wat géén bedrag meer is, krijgt hieronder een streepje. */
   const n = Math.round(Number(cent) || 0);
+  if (!Number.isFinite(n) || Math.abs(n) > Number.MAX_SAFE_INTEGER) return '€ —';
+
   const teken = n < 0 ? '-' : '';
   const heel = Math.floor(Math.abs(n) / 100);
   const rest = String(Math.abs(n) % 100).padStart(2, '0');
@@ -450,7 +477,7 @@ export function stuklijst(regels = []) {
   for (const regel of regels) {
     const aantal = Math.max(1, Math.round(Number(regel.aantal) || 1));
     uit.push({
-      omschrijving: regel.omschrijving || 'Onbenoemd artikel',
+      omschrijving: tekstOfNiets(regel.omschrijving) || 'Onbenoemd artikel',
       artikelnummer: regel.artikelnummer || '',
       leverancier: regel.leverancier || '',
       aantal,
@@ -458,7 +485,7 @@ export function stuklijst(regels = []) {
     });
     for (const toebehoren of toebehorenVan(regel)) {
       uit.push({
-        omschrijving: toebehoren.omschrijving || 'Onbenoemd artikel',
+        omschrijving: tekstOfNiets(toebehoren.omschrijving) || 'Onbenoemd artikel',
         artikelnummer: toebehoren.artikelnummer || '',
         leverancier: toebehoren.leverancier || '',
         aantal: Math.max(1, Math.round(Number(toebehoren.aantal) || 1)) * aantal,
@@ -737,6 +764,31 @@ export function jaarwissel(staat = {}, vandaag = new Date()) {
 }
 
 /**
+ * Tekst uit de opslag, of niets.
+ *
+ * WAAROM DIT NODIG IS NAAST `|| 'iets anders'`
+ * De documenten vangen een leeg veld al netjes op: `regel.omschrijving ||
+ * 'Werkzaamheden'`, en de klantgegevens gaan door `.filter(Boolean)` zodat een
+ * lege regel wegvalt. Maar allebei die vangnetten kijken alleen of er íéts
+ * staat, en een object is íéts. Staat er door een met de hand aangepast of
+ * teruggezet bestand een object in zo'n veld, dan slaat het vangnet over en
+ * maakt String() er "[object Object]" van — op de offerte, de werkbon, de
+ * factuur en het herroepingsformulier.
+ *
+ * Nagemeten: van 68 documenten uit zeventien soorten rare invoer kwamen er
+ * acht met "[object Object]" op papier. Met deze functie ervoor valt het veld
+ * leeg, en doet het vangnet dat er al was gewoon zijn werk: er staat weer
+ * "Werkzaamheden" in plaats van "[object Object]".
+ *
+ * Een getal mag wel: dat is leesbare tekst (een jaartal, een aantal).
+ */
+export function tekstOfNiets(waarde) {
+  if (typeof waarde === 'string') return waarde;
+  if (typeof waarde === 'number') return Number.isFinite(waarde) ? String(waarde) : '';
+  return '';
+}
+
+/**
  * HET NUMMER VAN EEN OFFERTE OF FACTUUR, OF NIETS.
  *
  * Hier stond overal gewoon `Nr. ${nummer}` in de documenten. Ontbreekt het
@@ -758,6 +810,10 @@ export function jaarwissel(staat = {}, vandaag = new Date()) {
  * maar "Nr. undefined" is er een dat de klant ziet.
  */
 export function nummerOfNiets(nummer) {
+  /* Een object of een lijst wordt met String() "[object Object]", en dát
+     stond dan boven aan de offerte. Alleen tekst en getallen zijn nummers. */
+  if (nummer !== null && nummer !== undefined
+      && typeof nummer !== 'string' && typeof nummer !== 'number') return '';
   const tekst = String(nummer ?? '').trim();
   /* De tekst "undefined" kan ook écht in de opslag staan, als hij ooit ergens
      met String() is vastgelegd. Die telt hier dus ook als geen nummer. */

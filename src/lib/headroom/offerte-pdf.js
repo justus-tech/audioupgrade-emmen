@@ -27,7 +27,7 @@ import { kernpunten, annuleertermijn } from './voorwaarden.js';
    mis, en dan staat er op een werkbon een ander kenteken dan op de site. */
 import { formatteerKenteken } from '../match.js';
 import { autoNaam } from './autos.js';
-import { euro, regelPrijs, totalen, datumNl, btwVan, STANDAARD_INSTELLINGEN, nummerOfNiets} from './rekenen.js';
+import { euro, regelPrijs, totalen, datumNl, btwVan, STANDAARD_INSTELLINGEN, nummerOfNiets, tekstOfNiets} from './rekenen.js';
 
 /**
  * De offerte tekenen. Levert een pdf-document op; vraag daar `naarBlob()`
@@ -52,8 +52,8 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
 
   blokkop(doc, 'Voor', LINKS, y);
   const klantRegels = [
-    offerte.klant?.bedrijf,
-    offerte.klant?.naam,
+    tekstOfNiets(offerte.klant?.bedrijf),
+    tekstOfNiets(offerte.klant?.naam),
     offerte.klant?.adres,
     offerte.klant?.telefoon,
     offerte.klant?.email,
@@ -142,7 +142,7 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
   const regels = Array.isArray(offerte.regels) ? offerte.regels : [];
   for (const regel of regels) {
     const prijs = regelPrijs(regel, inst);
-    const titelRegels = breekAf(regel.omschrijving || 'Werkzaamheden', KOLOM_AANTAL - LINKS - 16, 10, true);
+    const titelRegels = breekAf(tekstOfNiets(regel.omschrijving) || 'Werkzaamheden', KOLOM_AANTAL - LINKS - 16, 10, true);
     const uitleg = regel.toelichting
       ? breekAf(regel.toelichting, KOLOM_AANTAL - LINKS - 16, 8.5)
       : [];
