@@ -979,6 +979,7 @@ import { APP } from '../data/app.js';
     regelPrijs, totalen, marge,
     offertenummer, geldigTot, stuklijst, aanbetaling, eindafrekening,
     factuurnummer, kortingNaarExcl, datumNl, datumVeld, soortenIn, jaarwissel,
+    alBetaaldVan,
   } from '../lib/headroom/rekenen.js';
   import { offertePdf, pdfBestandsnaam } from '../lib/headroom/offerte-pdf.js';
   import {
@@ -2657,7 +2658,7 @@ import { APP } from '../data/app.js';
     } else {
       const e = eindafrekening(
         offerte.regels, staat.instellingen, korting,
-        factuurSoort === 'eind' ? (offerte.factuur?.inclCent || 0) : 0
+        factuurSoort === 'eind' ? alBetaaldVan(offerte).inclCent : 0
       );
       rijen = [];
       if (e.reedsBetaaldInclCent) {
@@ -2675,7 +2676,7 @@ import { APP } from '../data/app.js';
         ? ''
         : `<p class="wb-waarschuwing">Je rekeningnummer staat nog niet ingevuld. Zonder dat
            kan de klant niet betalen — zet hem bij <strong>Instellingen</strong>.</p>`) +
-      (factuurSoort === 'eind' && !offerte.factuur
+      (factuurSoort === 'eind' && !alBetaaldVan(offerte).inclCent
         ? `<p class="wb-waarschuwing">Er is nog geen aanbetaling gefactureerd bij deze offerte.
            De eindfactuur is dan het hele bedrag — bedoelde je <strong>Alles ineens</strong>?</p>`
         : '');
@@ -3993,7 +3994,7 @@ import { APP } from '../data/app.js';
       ? aanbetaling(offerte.regels, staat.instellingen, pct, korting)
       : eindafrekening(
         offerte.regels, staat.instellingen, korting,
-        factuurSoort === 'eind' ? (offerte.factuur?.inclCent || 0) : 0
+        factuurSoort === 'eind' ? alBetaaldVan(offerte).inclCent : 0
       );
     const teBetalenCent = factuurSoort === 'aanbetaling' ? deel.inclCent : deel.teBetalenInclCent;
     if (teBetalenCent <= 0) {

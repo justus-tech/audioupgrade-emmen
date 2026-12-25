@@ -640,6 +640,48 @@ export function kortingNaarExcl(invoer, exclCent, zakelijk = false, btwPct = BTW
 }
 
 /**
+ * WAT ER OP DEZE OFFERTE AL AAN AANBETALINGEN IS GEFACTUREERD.
+ *
+ * WAAROM DIT NIET UIT offerte.factuur KOMT
+ * Daar staat maar één aanbetaling in, en wel de laatste: een tweede
+ * aanbetalingsfactuur overschrijft de eerste. De eindfactuur trok daardoor
+ * alleen die laatste eraf.
+ *
+ * Nagespeeld in de app zelf, met een offerte van € 1.210,00: eerst 30%
+ * gefactureerd (€ 363,00, factuur 2026-F001), daarna 20% (€ 242,00, factuur
+ * 2026-F002). In de opslag stonden allebei die facturen netjes in
+ * offerte.facturen, maar offerte.factuur hield alleen F002 over. De eindfactuur
+ * zou dus € 1.210,00 min € 242,00 = € 968,00 vragen, terwijl de klant al
+ * € 605,00 had overgemaakt en er nog € 605,00 openstond. De klant kreeg
+ * € 363,00 te veel in rekening gebracht — precies de eerste aanbetaling — en
+ * nergens stond een waarschuwing.
+ *
+ * Dus: optellen wat er in offerte.facturen aan aanbetalingen staat. Opslag van
+ * vóór die lijst heeft alleen offerte.factuur; die blijft het vangnet.
+ */
+export function alBetaaldVan(offerte) {
+  const lijst = Array.isArray(offerte?.facturen) ? offerte.facturen : [];
+  const aanbetalingen = lijst.filter((f) => f && f.soort === 'aanbetaling');
+
+  if (aanbetalingen.length) {
+    return {
+      inclCent: aanbetalingen.reduce((som, f) => som + (Math.round(Number(f.inclCent) || 0)), 0),
+      nummers: aanbetalingen.map((f) => nummerOfNiets(f.nummer)).filter(Boolean),
+    };
+  }
+
+  /* Oudere opslag: daar stond alleen de laatste aanbetaling los bewaard. */
+  const los = offerte?.factuur;
+  if (los) {
+    return {
+      inclCent: Math.round(Number(los.inclCent) || 0),
+      nummers: [nummerOfNiets(los.nummer)].filter(Boolean),
+    };
+  }
+  return { inclCent: 0, nummers: [] };
+}
+
+/**
  * DE EINDAFREKENING — wat er na de aanbetaling nog open staat.
  *
  * Op de aanbetalingsfactuur staat met zoveel woorden: "het restant wordt
@@ -659,8 +701,27 @@ export function eindafrekening(
 ) {
   const t = totalen(regels, inst, kortingExclCent);
 
-  /* Nooit meer aftrekken dan er staat: een negatieve eindfactuur bestaat niet. */
-  const betaaldIncl = Math.min(t.inclCent, Math.max(0, Math.round(Number(reedsBetaaldInclCent) || 0)));
+  /**
+   * WAT ER AL BETAALD IS, EN WAT ERVAN AFGETROKKEN KAN WORDEN.
+   *
+   * Dat zijn niet altijd dezelfde twee bedragen. Wordt de klus na de
+   * aanbetaling kleiner — de klant ziet af van de subwoofer, of er gaat een
+   * goedkopere speaker in omdat de bestelde niet leverbaar is — dan is er meer
+   * aanbetaald dan de klus nu kost.
+   *
+   * Aftrekken doen we dan tot nul en niet verder: een negatieve eindfactuur
+   * bestaat niet. Maar het bedrag dat de klant écht heeft overgemaakt blijft
+   * apart staan. Hier werd alleen het afgeknipte bedrag teruggegeven, en dat
+   * zette de eindfactuur op papier naast het nummer van de aanbetalingsfactuur:
+   * "Al betaald (factuur 2026-F001)  -€ 363,00", terwijl die factuur € 450,00
+   * was. Dat is een onjuiste mededeling over een factuur die de klant al heeft
+   * liggen, en het verzweeg dat hij € 87,00 terugkrijgt.
+   *
+   * Nagespeeld met een offerte die van € 450,00 naar € 363,00 ging.
+   */
+  const betaaldEchtIncl = Math.max(0, Math.round(Number(reedsBetaaldInclCent) || 0));
+  const betaaldIncl = Math.min(t.inclCent, betaaldEchtIncl);
+  const terugIncl = betaaldEchtIncl - betaaldIncl;
   /* Dezelfde regel als in aanbetaling(): hetzelfde deel van het bedrag zonder
      btw. Hier stond x100/121, en daardoor hield de eindfactuur bij een
      aanbetaling van 100% een cent zonder btw over met -€ 0,01 btw erbij. */
@@ -678,6 +739,10 @@ export function eindafrekening(
     reedsBetaaldInclCent: betaaldIncl,
     reedsBetaaldExclCent: betaaldExcl,
     reedsBetaaldBtwCent: betaaldIncl - betaaldExcl,
+    /* Wat de klant werkelijk heeft overgemaakt, en wat daarvan te veel was.
+       Bij een gewone eindfactuur is dat hetzelfde bedrag en nul terug. */
+    betaaldInclCent: betaaldEchtIncl,
+    terugTeBetalenInclCent: terugIncl,
     teBetalenExclCent: teBetalenExcl,
     teBetalenBtwCent: teBetalenIncl - teBetalenExcl,
     teBetalenInclCent: teBetalenIncl,

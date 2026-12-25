@@ -38,7 +38,7 @@ import {
 import { kernpunten, annuleertermijn } from './voorwaarden.js';
 import {
   euro, aanbetaling, eindafrekening, datumNl, geldigTot, btwVan, STANDAARD_INSTELLINGEN,
-  nummerOfNiets, tekstOfNiets,} from './rekenen.js';
+  nummerOfNiets, tekstOfNiets, alBetaaldVan,} from './rekenen.js';
 
 /** Waar de bedragen rechts uitgelijnd staan. */
 const KOLOM_BEDRAG = RECHTS;
@@ -84,11 +84,13 @@ export function factuurPdf(offerte, inst = STANDAARD_INSTELLINGEN, opties = {}) 
   const deel = soort === 'aanbetaling'
     ? aanbetaling(offerte.regels || [], inst, opties.percentage, korting)
     : null;
+  /* Alle aanbetalingen bij elkaar, niet alleen de laatste. Zie alBetaaldVan(). */
+  const betaald = alBetaaldVan(offerte);
   const eind = soort === 'aanbetaling'
     ? null
     : eindafrekening(
       offerte.regels || [], inst, korting,
-      soort === 'eind' ? (offerte.factuur?.inclCent || 0) : 0
+      soort === 'eind' ? betaald.inclCent : 0
     );
 
   const teBetalenInclCent = deel ? deel.inclCent : eind.teBetalenInclCent;
@@ -231,12 +233,28 @@ export function factuurPdf(offerte, inst = STANDAARD_INSTELLINGEN, opties = {}) 
   if (eind && eind.kortingExclCent) {
     totaalregels.push(['Korting', `-${euro(eind.kortingInclCent)}`]);
   }
-  if (eind && eind.reedsBetaaldInclCent) {
+  if (eind && eind.betaaldInclCent) {
     totaalregels.push(['Offertetotaal incl. btw', euro(eind.totaalInclCent)]);
-    totaalregels.push([
-      `Al betaald${nummerOfNiets(offerte.factuur?.nummer) ? ` (factuur ${nummerOfNiets(offerte.factuur.nummer)})` : ''}`,
-      `-${euro(eind.reedsBetaaldInclCent)}`,
-    ]);
+    /* Het bedrag dat de klant werkelijk heeft overgemaakt, niet het bedrag dat
+       ervan afgetrokken kon worden. Zie de uitleg bij eindafrekening(). */
+    /* Alle aanbetalingsfacturen erbij, zodat de klant ze alle twee kan
+       naleggen. Bij één staat er "factuur", bij meer "facturen". */
+    const nrs = betaald.nummers;
+    const bij = nrs.length
+      ? ` (${nrs.length > 1 ? 'facturen' : 'factuur'} ${nrs.slice(0, -1).join(', ')}${nrs.length > 1 ? ' en ' : ''}${nrs[nrs.length - 1]})`
+      : '';
+    totaalregels.push([`Al betaald${bij}`, `-${euro(eind.betaaldInclCent)}`]);
+    /**
+     * IS DE KLUS NA DE AANBETALING KLEINER GEWORDEN, DAN STAAT HET ERBIJ.
+     *
+     * Zonder deze regel klopte de som op het blad niet meer zodra er meer
+     * aanbetaald was dan de klus kost: € 363,00 min € 450,00 is geen € 0,00.
+     * En belangrijker: de klant moet kunnen zien dat hij geld terugkrijgt. Dat
+     * hoort op de factuur te staan en niet alleen in een appje.
+     */
+    if (eind.terugTeBetalenInclCent) {
+      totaalregels.push(['Te veel betaald — krijg je terug', euro(eind.terugTeBetalenInclCent)]);
+    }
   }
   totaalregels.push(['Bedrag zonder btw', euro(teBetalenExclCent)]);
   totaalregels.push([`Btw ${btwVan(inst)}%`, euro(teBetalenBtwCent)]);

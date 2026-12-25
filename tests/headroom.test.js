@@ -20,7 +20,7 @@ import {
   euro, naarCent, getalOfNiets, regelPrijs, totalen, marge, offertenummer, datumNl, geldigTot,
   stuklijst, soortenIn, aanbetaling, eindafrekening, kortingNaarExcl, factuurnummer,
   STANDAARD_INSTELLINGEN, SOORTEN, BTW_PCT, btwVan, datumVeld, toebehorenVan, jaarwissel,
-  nummerOfNiets, tekstOfNiets,
+  nummerOfNiets, tekstOfNiets, alBetaaldVan,
 } from '../src/lib/headroom/rekenen.js';
 import { nieuwPdf, naarPdfTekens, breedteVan, breekAf, A4 } from '../src/lib/headroom/pdf.js';
 import { ONDERGRENS } from '../src/lib/headroom/opmaak.js';
@@ -1768,6 +1768,168 @@ describe('de eindafrekening', () => {
     const e = eindafrekening(regels, INST, 0, 99999999);
     assert.equal(e.teBetalenInclCent, 0);
     assert.equal(e.reedsBetaaldInclCent, e.totaalInclCent);
+  });
+});
+
+/**
+ * TWEE AANBETALINGEN MOGEN ER NIET EEN LATEN VERDWIJNEN.
+ *
+ * In offerte.factuur staat maar één aanbetaling, en wel de laatste: een tweede
+ * aanbetalingsfactuur overschrijft de eerste. De eindfactuur trok daardoor
+ * alleen die laatste eraf.
+ *
+ * Nagespeeld in de app zelf met een offerte van € 1.210,00: eerst 30%
+ * gefactureerd (€ 363,00), daarna 20% (€ 242,00). Allebei die facturen stonden
+ * netjes in offerte.facturen, maar de eindfactuur vroeg € 968,00 terwijl de
+ * klant al € 605,00 had overgemaakt en er nog € 605,00 openstond: € 363,00 te
+ * veel in rekening gebracht, zonder enige waarschuwing.
+ */
+describe('alles wat er al aanbetaald is', () => {
+  const f = (nummer, soort, inclCent) => ({ nummer, soort, inclCent });
+
+  test('telt alle aanbetalingsfacturen bij elkaar op', () => {
+    const r = alBetaaldVan({
+      facturen: [f('2026-F001', 'aanbetaling', 36300), f('2026-F002', 'aanbetaling', 24200)],
+      factuur: f('2026-F002', 'aanbetaling', 24200),
+    });
+    assert.equal(r.inclCent, 60500, 'hier werd alleen de laatste aanbetaling geteld');
+    assert.deepEqual(r.nummers, ['2026-F001', '2026-F002']);
+  });
+
+  test('telt een eindfactuur of een factuur ineens niet mee', () => {
+    assert.equal(alBetaaldVan({
+      facturen: [f('2026-F001', 'aanbetaling', 36300), f('2026-F002', 'eind', 84700)],
+    }).inclCent, 36300);
+    assert.equal(alBetaaldVan({
+      facturen: [f('2026-F001', 'volledig', 121000)],
+    }).inclCent, 0, 'alles ineens is geen aanbetaling');
+  });
+
+  test('oudere opslag zonder die lijst valt terug op de losse aanbetaling', () => {
+    const r = alBetaaldVan({ factuur: f('2026-F001', 'aanbetaling', 36300) });
+    assert.equal(r.inclCent, 36300);
+    assert.deepEqual(r.nummers, ['2026-F001']);
+  });
+
+  test('en zonder facturen is er niets betaald', () => {
+    for (const leeg of [{}, { facturen: [] }, { facturen: null }, null, undefined]) {
+      assert.deepEqual(alBetaaldVan(leeg), { inclCent: 0, nummers: [] });
+    }
+  });
+
+  test('een kapot bedrag in de lijst telt als nul en niet als NaN', () => {
+    const r = alBetaaldVan({
+      facturen: [f('2026-F001', 'aanbetaling', 36300), f('2026-F002', 'aanbetaling', undefined)],
+    });
+    assert.equal(r.inclCent, 36300);
+  });
+
+  test('de eindfactuur trekt allebei de aanbetalingen eraf', () => {
+    const offerte = {
+      id: 'o1', nummer: '2026-900', datum: '2026-12-01',
+      klant: { naam: 'Mark de Vries', adres: 'Hoofdstraat 1' }, auto: { kenteken: 'XX99XX' },
+      regels: [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine', aantal: 1, vastExclCent: 100000, uren: 0, toebehoren: [] }],
+      factuur: f('2026-F002', 'aanbetaling', 24200),
+      facturen: [f('2026-F001', 'aanbetaling', 36300), f('2026-F002', 'aanbetaling', 24200)],
+    };
+    const pdf = Buffer.from(factuurPdf(offerte, INST, { soort: 'eind', nummer: '2026-F003' }).naarBytes()).toString('latin1');
+    const tekst = [...pdf.matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]);
+    const samen = tekst.join(' ');
+    assert.match(samen, /2026-F001/, 'de eerste aanbetaling staat niet op de eindfactuur');
+    assert.match(samen, /2026-F002/, 'de tweede aanbetaling staat niet op de eindfactuur');
+    assert.ok(tekst.some((t) => /-.*605,00/.test(t)), `er is geen € 605,00 afgetrokken: ${tekst.filter((t) => /,00/.test(t)).join(' | ')}`);
+    assert.ok(!tekst.some((t) => /968,00/.test(t)), 'hier stond het te hoge bedrag van € 968,00');
+  });
+
+  /* De tegenhanger: met één aanbetaling blijft er "factuur" staan, enkelvoud. */
+  test('met één aanbetaling blijft het enkelvoud', () => {
+    const offerte = {
+      id: 'o1', nummer: '2026-900', datum: '2026-12-01',
+      klant: { naam: 'Mark de Vries', adres: 'Hoofdstraat 1' }, auto: { kenteken: 'XX99XX' },
+      regels: [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine', aantal: 1, vastExclCent: 100000, uren: 0, toebehoren: [] }],
+      factuur: f('2026-F001', 'aanbetaling', 36300),
+      facturen: [f('2026-F001', 'aanbetaling', 36300)],
+    };
+    const tekst = [...Buffer.from(factuurPdf(offerte, INST, { soort: 'eind', nummer: '2026-F002' }).naarBytes())
+      .toString('latin1').matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]);
+    /* In een pdf staan haakjes met een schuine streep ervoor; die halen we
+       eraf om te lezen wat er op het blad staat. */
+    const kaal = tekst.map((t) => t.replace(/\\([()])/g, '$1'));
+    assert.ok(kaal.some((t) => t.includes('Al betaald (factuur 2026-F001)')),
+      `de enkelvoudsvorm is weg: ${kaal.filter((t) => t.includes('Al betaald')).join(' | ')}`);
+    assert.ok(!kaal.some((t) => t.includes('facturen')), 'hier staat het meervoud bij één factuur');
+  });
+});
+
+/**
+ * IS DE KLUS NA DE AANBETALING KLEINER GEWORDEN, DAN KRIJGT DE KLANT GELD TERUG.
+ *
+ * Dat gebeurt in dit vak gewoon: de klant ziet af van de subwoofer, of er gaat
+ * een goedkopere speaker in omdat de bestelde niet leverbaar is. Dan is er meer
+ * aanbetaald dan de klus kost.
+ *
+ * De eindfactuur trok nooit meer af dan het totaal -- terecht, een negatieve
+ * factuur bestaat niet -- maar zette dat afgeknipte bedrag ook op papier naast
+ * het nummer van de aanbetalingsfactuur: "Al betaald (factuur 2026-F001)
+ * -€ 363,00", terwijl die factuur € 450,00 was. Een onjuiste mededeling over
+ * een factuur die de klant al heeft liggen, én het verzweeg dat hij geld
+ * terugkrijgt.
+ */
+describe('meer aanbetaald dan de klus kost', () => {
+  const regels = [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine', aantal: 1, vastExclCent: 30000, uren: 0, toebehoren: [] }];
+  const offerte = {
+    id: 'o1', nummer: '2026-014', datum: '2026-12-01',
+    klant: { naam: 'Mark de Vries', adres: 'Hoofdstraat 1' }, auto: { kenteken: 'XX99XX' },
+    regels,
+    factuur: { nummer: '2026-F001', soort: 'aanbetaling', inclCent: 45000 },
+    facturen: [{ nummer: '2026-F001', soort: 'aanbetaling', inclCent: 45000 }],
+  };
+
+  test('de rekensom houdt het werkelijk betaalde bedrag apart', () => {
+    const e = eindafrekening(regels, INST, 0, 45000);
+    assert.equal(e.totaalInclCent, 36300);
+    assert.equal(e.betaaldInclCent, 45000, 'dit is wat de klant werkelijk heeft overgemaakt');
+    assert.equal(e.reedsBetaaldInclCent, 36300, 'en niet meer dan dit kan er afgetrokken worden');
+    assert.equal(e.terugTeBetalenInclCent, 8700);
+    assert.equal(e.teBetalenInclCent, 0, 'een negatieve eindfactuur bestaat niet');
+  });
+
+  test('de factuur noemt het bedrag dat de klant echt heeft betaald', () => {
+    const tekst = [...Buffer.from(factuurPdf(offerte, INST, { soort: 'eind', nummer: '2026-F002' }).naarBytes())
+      .toString('latin1').matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]);
+    const regel = tekst.findIndex((t) => t.includes('Al betaald'));
+    assert.ok(regel >= 0, 'de regel "Al betaald" staat er niet');
+    assert.ok(tekst.some((t) => /-.*450,00/.test(t)),
+      `er staat niet -€ 450,00 op: ${tekst.filter((t) => /,00/.test(t)).join(' | ')}`);
+    assert.ok(!tekst.some((t) => /-.*363,00/.test(t)),
+      'hier stond het afgeknipte bedrag, alsof factuur F001 € 363,00 was');
+  });
+
+  test('en zegt erbij dat de klant geld terugkrijgt', () => {
+    const tekst = [...Buffer.from(factuurPdf(offerte, INST, { soort: 'eind', nummer: '2026-F002' }).naarBytes())
+      .toString('latin1').matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]).join(' ');
+    assert.match(tekst, /Te veel betaald/, 'nergens staat dat er te veel betaald is');
+    assert.match(tekst, /87,00/, 'het bedrag dat de klant terugkrijgt staat er niet bij');
+  });
+
+  /* De tegenhanger: bij een gewone eindfactuur hoort die regel er niet te
+     staan, anders schrik je de klant onnodig op. */
+  test('bij een gewone eindfactuur staat die regel er niet', () => {
+    const gewoon = {
+      ...offerte,
+      factuur: { nummer: '2026-F001', soort: 'aanbetaling', inclCent: 10890 },
+      facturen: [{ nummer: '2026-F001', soort: 'aanbetaling', inclCent: 10890 }],
+    };
+    const tekst = [...Buffer.from(factuurPdf(gewoon, INST, { soort: 'eind', nummer: '2026-F002' }).naarBytes())
+      .toString('latin1').matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]).join(' ');
+    assert.doesNotMatch(tekst, /Te veel betaald/);
+    assert.match(tekst, /254,10/, 'het gewone restant klopt niet meer');
+  });
+
+  test('precies afbetaald geeft geen terugbetaling', () => {
+    const e = eindafrekening(regels, INST, 0, 36300);
+    assert.equal(e.terugTeBetalenInclCent, 0);
+    assert.equal(e.teBetalenInclCent, 0);
   });
 });
 
