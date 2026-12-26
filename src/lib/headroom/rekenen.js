@@ -682,6 +682,38 @@ export function alBetaaldVan(offerte) {
 }
 
 /**
+ * WELKE EINDFACTUREN ER VOOR DEZE OFFERTE AL DE DEUR UIT ZIJN.
+ *
+ * Een aanbetaling mag twee keer: eerst voor de onderdelen, later nog eens.
+ * Een eindfactuur hoort maar één keer te gaan. Toch kon dat, en niets zei er
+ * iets over.
+ *
+ * Nagespeeld in de app zelf, op een offerte van € 1.210,00: 30% aanbetaald
+ * (€ 363,00) en daarna twee keer op Eindfactuur getikt. Er gingen twee
+ * facturen de deur uit, 2026-F002 en 2026-F003, allebei van € 847,00. Samen
+ * met de aanbetaling was er € 2.057,00 gefactureerd op een klus van
+ * € 1.210,00. Op het scherm stond allebei de keren hetzelfde bedrag; de app
+ * wist niet dat de eerste al weg was.
+ *
+ * Dat gebeurt makkelijk: het deelvenster gaat dicht zonder te versturen, de
+ * klant zegt dat hij niets heeft gekregen, of je tikt hem weken later uit
+ * gewoonte nog eens aan.
+ *
+ * Blokkeren doen we niet — is de klus na de eindfactuur groter geworden, dan
+ * is een tweede factuur juist terecht. Maar de app zegt nu wél wat er al weg
+ * is, met de nummers en de bedragen erbij, zodat je het ziet voordat hij
+ * gaat. Dezelfde keuze als bij een factuur zonder adres.
+ */
+export function alGefactureerdVan(offerte) {
+  const lijst = Array.isArray(offerte?.facturen) ? offerte.facturen : [];
+  const eindfacturen = lijst.filter((f) => f && (f.soort === 'eind' || f.soort === 'volledig'));
+  return {
+    inclCent: eindfacturen.reduce((som, f) => som + Math.round(Number(f.inclCent) || 0), 0),
+    nummers: eindfacturen.map((f) => nummerOfNiets(f.nummer)).filter(Boolean),
+  };
+}
+
+/**
  * DE EINDAFREKENING — wat er na de aanbetaling nog open staat.
  *
  * Op de aanbetalingsfactuur staat met zoveel woorden: "het restant wordt

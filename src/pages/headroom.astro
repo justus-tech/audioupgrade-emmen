@@ -979,7 +979,7 @@ import { APP } from '../data/app.js';
     regelPrijs, totalen, marge,
     offertenummer, geldigTot, stuklijst, aanbetaling, eindafrekening,
     factuurnummer, kortingNaarExcl, datumNl, datumVeld, soortenIn, jaarwissel,
-    alBetaaldVan,
+    alBetaaldVan, alGefactureerdVan,
   } from '../lib/headroom/rekenen.js';
   import { offertePdf, pdfBestandsnaam } from '../lib/headroom/offerte-pdf.js';
   import {
@@ -2646,6 +2646,7 @@ import { APP } from '../data/app.js';
       return;
     }
     const korting = offerte.kortingExclCent || 0;
+    const alGefactureerd = alGefactureerdVan(offerte);
     let rijen;
 
     if (factuurSoort === 'aanbetaling') {
@@ -2679,6 +2680,17 @@ import { APP } from '../data/app.js';
       (factuurSoort === 'eind' && !alBetaaldVan(offerte).inclCent
         ? `<p class="wb-waarschuwing">Er is nog geen aanbetaling gefactureerd bij deze offerte.
            De eindfactuur is dan het hele bedrag — bedoelde je <strong>Alles ineens</strong>?</p>`
+        : '') +
+      /* Er is al afgerekend voor deze offerte. Blokkeren doen we niet — is de
+         klus groter geworden, dan is een tweede factuur terecht — maar je moet
+         het zien voordat je hem verstuurt. */
+      (factuurSoort !== 'aanbetaling' && alGefactureerd.inclCent
+        ? `<p class="wb-waarschuwing">Je hebt voor deze offerte al
+           ${alGefactureerd.nummers.length > 1 ? 'facturen' : 'factuur'}
+           <strong>${ontsnap(alGefactureerd.nummers.join(' en '))}</strong> verstuurd
+           ${alGefactureerd.nummers.length > 1 ? 'voor samen' : 'van'}
+           ${euro(alGefactureerd.inclCent)}. Nog een factuur erbij betekent dat
+           de klant twee keer betaalt — tenzij de klus daarna groter is geworden.</p>`
         : '');
   }
 
@@ -4000,6 +4012,37 @@ import { APP } from '../data/app.js';
     if (teBetalenCent <= 0) {
       alert('Er staat niets open om te factureren.');
       return;
+    }
+    /**
+     * IS ER AL AFGEREKEND VOOR DEZE OFFERTE, DAN EERST VRAGEN.
+     *
+     * Een eindfactuur hoort één keer te gaan, maar je kon er twee achter
+     * elkaar maken zonder dat iets er iets over zei. Nagespeeld in de app:
+     * twee keer op Eindfactuur bij een offerte van € 1.210,00 gaf 2026-F002
+     * én 2026-F003, allebei € 847,00 — samen met de aanbetaling € 2.057,00
+     * gefactureerd op een klus van € 1.210,00.
+     *
+     * Blokkeren doen we niet: is de klus daarna groter geworden, dan is een
+     * tweede factuur juist terecht. Maar de nummers en de bedragen staan er
+     * nu bij, zodat je ziet of dit een dubbele is of een aanvulling.
+     */
+    const eerder = alGefactureerdVan(offerte);
+    if (factuurSoort !== 'aanbetaling' && eerder.inclCent) {
+      const samen = eerder.inclCent + teBetalenCent;
+      const totaal = totalen(offerte.regels, staat.instellingen, korting).inclCent;
+      const toch = confirm(
+        `Voor deze offerte is al afgerekend.\n\n`
+        + `Al verstuurd:  ${eerder.nummers.join(' en ')} — ${eerder.nummers.length > 1 ? 'samen ' : ''}${euro(eerder.inclCent)}\n`
+        + `Deze factuur:  ${euro(teBetalenCent)}\n`
+        + `Samen:  ${euro(samen)}\n`
+        + `Deze offerte is ${euro(totaal)}.\n\n`
+        + (samen > totaal
+          ? 'Dat is meer dan de offerte. Is de klus groter geworden, dan klopt dit; '
+            + 'anders betaalt de klant twee keer.\n\n'
+          : '')
+        + 'Toch versturen?'
+      );
+      if (!toch) return;
     }
     /**
      * Het adres is boven de honderd euro wettelijk verplicht op een factuur.

@@ -3975,6 +3975,119 @@ describe('de balk onderaan', alsGebouwd, () => {
   });
 });
 
+/**
+ * DE APP ZEGT HET ALS ER AL AFGEREKEND IS.
+ *
+ * Twee keer op Eindfactuur tikken gaf twee facturen van hetzelfde bedrag, en
+ * niets zei er iets over. Nagespeeld in deze app op een offerte van
+ * € 1.210,00: 2026-F002 én 2026-F003, allebei € 847,00. Blokkeren doen we niet
+ * — is de klus groter geworden, dan klopt een tweede factuur — maar je moet het
+ * zien voordat hij de deur uit gaat.
+ */
+describe('de melding dat er al afgerekend is', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  const offerteMet = (facturen) => ({
+    id: 'o-test', nummer: '2026-900', datum: '2026-12-01T10:00:00.000Z', status: 'gefactureerd',
+    klant: { naam: 'Mark de Vries', adres: 'Hoofdstraat 1, 7811 AA Emmen', telefoon: '0612345678' },
+    auto: { kenteken: 'XX99XX', merk: 'Volkswagen', model: 'Golf' },
+    regels: [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine iLX-F905D', aantal: 1, vastExclCent: 100000, uren: 0, toebehoren: [] }],
+    factuur: facturen.find((f) => f.soort === 'aanbetaling') || null,
+    facturen,
+  });
+
+  async function bijSoort(facturen, soort) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    const vragen = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (venster) => { vragen.push(venster.message()); venster.dismiss(); });
+    await pagina.goto(`${paginaUrl('headroom')}?tab=offerte`);
+    await pagina.evaluate((o) => {
+      const s = JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}');
+      s.offertes = [o];
+      s.instellingen = { ...(s.instellingen || {}), iban: 'NL00BANK0123456789', tenaamstelling: 'Audio Upgrade Emmen', factuurVolgnummer: 3 };
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, offerteMet(facturen));
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.evaluate(() => {
+      document.querySelector('[data-tab="offerte"]')?.click();
+      document.querySelectorAll('.wb-open-offerte')[0]?.click();
+    });
+    const uit = await pagina.evaluate((s) => {
+      document.querySelector(`[data-factuur="${s}"]`).click();
+      const w = document.querySelector('#wb-aanbetaling .wb-waarschuwing');
+      return {
+        melding: w ? w.innerText.replace(/\s+/g, ' ').trim() : '',
+        breed: document.documentElement.scrollWidth,
+        rechts: w ? Math.round(w.getBoundingClientRect().right) : null,
+      };
+    }, soort);
+    /* En wat de app vraagt als je toch op de knop drukt. */
+    await pagina.evaluate(() => document.querySelector('#wb-factuur').click());
+    await pagina.waitForTimeout(200);
+    const na = await pagina.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('aue-werkbak-v1'));
+      const o = s.offertes.find((x) => x.nummer === '2026-900');
+      return { aantal: (o?.facturen || []).length, teller: s.instellingen.factuurVolgnummer };
+    });
+    await pagina.close();
+    return { ...uit, vragen, na, fouten };
+  }
+
+  const AANBETALING = { nummer: '2026-F001', soort: 'aanbetaling', inclCent: 36300, datum: '2026-12-02' };
+  const EIND = { nummer: '2026-F002', soort: 'eind', inclCent: 84700, datum: '2026-12-10' };
+
+  test('na een eindfactuur staat het op het scherm', async () => {
+    const uit = await bijSoort([AANBETALING, EIND], 'eind');
+    assert.match(uit.melding, /al factuur 2026-F002 verstuurd/i, `er stond: "${uit.melding}"`);
+    assert.match(uit.melding, /847,00/, 'het bedrag staat er niet bij');
+    assert.deepEqual(uit.fouten, []);
+  });
+
+  test('en de app vraagt het nog eens voor hij de deur uit gaat', async () => {
+    const uit = await bijSoort([AANBETALING, EIND], 'eind');
+    assert.equal(uit.vragen.length, 1, `verwachtte één vraag, kreeg er ${uit.vragen.length}`);
+    assert.match(uit.vragen[0], /al afgerekend/i);
+    assert.match(uit.vragen[0], /2026-F002/);
+    assert.match(uit.vragen[0], /meer dan de offerte/i, 'hij zegt niet dat het boven het offertebedrag uitkomt');
+  });
+
+  test('zeg je nee, dan gaat er niets de deur uit', async () => {
+    const uit = await bijSoort([AANBETALING, EIND], 'eind');
+    assert.equal(uit.na.aantal, 2, 'er is tóch een factuur bijgekomen');
+    assert.equal(uit.na.teller, 3, 'de factuurteller is tóch opgeschoven');
+  });
+
+  test('bij "Alles ineens" zegt hij het ook', async () => {
+    const uit = await bijSoort([AANBETALING, EIND], 'volledig');
+    assert.match(uit.melding, /al factuur 2026-F002 verstuurd/i);
+  });
+
+  /* De tegenhangers: zonder eindfactuur hoort er niets te staan, en een
+     aanbetaling mag gewoon twee keer. */
+  test('vóór de eindfactuur staat er niets over afrekenen', async () => {
+    const uit = await bijSoort([AANBETALING], 'eind');
+    assert.doesNotMatch(uit.melding, /al afgerekend|al factuur/i, `er stond: "${uit.melding}"`);
+  });
+
+  test('en bij een tweede aanbetaling vraagt hij niets', async () => {
+    const uit = await bijSoort([AANBETALING], 'aanbetaling');
+    assert.equal(uit.melding, '', `er stond: "${uit.melding}"`);
+    assert.deepEqual(uit.vragen, [], 'een tweede aanbetaling hoeft niet bevestigd te worden');
+  });
+
+  test('de melding past op een telefoon', async () => {
+    const uit = await bijSoort([
+      AANBETALING, EIND, { nummer: '2026-F003', soort: 'eind', inclCent: 84700, datum: '2026-12-11' },
+    ], 'eind');
+    assert.match(uit.melding, /facturen 2026-F002 en 2026-F003/i, `er stond: "${uit.melding}"`);
+    assert.equal(uit.breed, 390, `de pagina is ${uit.breed} pixels breed geworden`);
+    assert.ok(uit.rechts > 0 && uit.rechts <= 390, `de melding loopt tot ${uit.rechts} pixels`);
+  });
+});
+
 describe('de agenda waarschuwt bij een te volle dag', alsGebouwd, () => {
   const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 

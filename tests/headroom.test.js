@@ -20,7 +20,7 @@ import {
   euro, naarCent, getalOfNiets, regelPrijs, totalen, marge, offertenummer, datumNl, geldigTot,
   stuklijst, soortenIn, aanbetaling, eindafrekening, kortingNaarExcl, factuurnummer,
   STANDAARD_INSTELLINGEN, SOORTEN, BTW_PCT, btwVan, datumVeld, toebehorenVan, jaarwissel,
-  nummerOfNiets, tekstOfNiets, alBetaaldVan,
+  nummerOfNiets, tekstOfNiets, alBetaaldVan, alGefactureerdVan,
 } from '../src/lib/headroom/rekenen.js';
 import { nieuwPdf, naarPdfTekens, breedteVan, breekAf, A4 } from '../src/lib/headroom/pdf.js';
 import { ONDERGRENS } from '../src/lib/headroom/opmaak.js';
@@ -1875,6 +1875,66 @@ describe('alles wat er al aanbetaald is', () => {
  * een factuur die de klant al heeft liggen, én het verzweeg dat hij geld
  * terugkrijgt.
  */
+/**
+ * EEN EINDFACTUUR HOORT MAAR ÉÉN KEER TE GAAN.
+ *
+ * Een aanbetaling mag twee keer — eerst voor de onderdelen, later nog eens —
+ * maar afrekenen doe je één keer. Toch kon dat, en niets zei er iets over.
+ *
+ * Nagespeeld in de app zelf, op een offerte van € 1.210,00: 30% aanbetaald en
+ * daarna twee keer op Eindfactuur getikt. Er gingen twee facturen de deur uit,
+ * 2026-F002 én 2026-F003, allebei van € 847,00 — samen met de aanbetaling
+ * € 2.057,00 gefactureerd op een klus van € 1.210,00.
+ */
+describe('wat er al afgerekend is', () => {
+  const f = (nummer, soort, inclCent) => ({ nummer, soort, inclCent });
+
+  test('telt de eindfacturen en de facturen ineens op', () => {
+    const r = alGefactureerdVan({
+      facturen: [f('2026-F001', 'aanbetaling', 36300), f('2026-F002', 'eind', 84700), f('2026-F003', 'eind', 84700)],
+    });
+    assert.equal(r.inclCent, 169400);
+    assert.deepEqual(r.nummers, ['2026-F002', '2026-F003']);
+  });
+
+  test('een aanbetaling telt hier niet mee', () => {
+    const r = alGefactureerdVan({ facturen: [f('2026-F001', 'aanbetaling', 36300)] });
+    assert.deepEqual(r, { inclCent: 0, nummers: [] }, 'een aanbetaling is nog geen afrekening');
+  });
+
+  test('alles ineens telt wel mee', () => {
+    assert.equal(alGefactureerdVan({ facturen: [f('2026-F001', 'volledig', 121000)] }).inclCent, 121000);
+  });
+
+  test('zonder facturen is er niets afgerekend', () => {
+    for (const leeg of [{}, { facturen: [] }, { facturen: null }, null, undefined,
+      { factuur: f('2026-F001', 'aanbetaling', 36300) }]) {
+      assert.deepEqual(alGefactureerdVan(leeg), { inclCent: 0, nummers: [] });
+    }
+  });
+
+  test('een kapot bedrag telt als nul en niet als NaN', () => {
+    assert.equal(alGefactureerdVan({
+      facturen: [f('2026-F002', 'eind', 84700), f('2026-F003', 'eind', undefined)],
+    }).inclCent, 84700);
+  });
+
+  /* De twee hangen samen: wat al betaald is en wat al afgerekend is mogen
+     elkaar niet overlappen, anders telt een factuur twee keer mee. */
+  test('een factuur telt maar bij één van de twee', () => {
+    const offerte = {
+      facturen: [f('2026-F001', 'aanbetaling', 36300), f('2026-F002', 'eind', 84700)],
+    };
+    assert.equal(alBetaaldVan(offerte).inclCent, 36300);
+    assert.equal(alGefactureerdVan(offerte).inclCent, 84700);
+    assert.equal(
+      alBetaaldVan(offerte).inclCent + alGefactureerdVan(offerte).inclCent,
+      121000,
+      'samen hoort dat het hele offertebedrag te zijn'
+    );
+  });
+});
+
 describe('meer aanbetaald dan de klus kost', () => {
   const regels = [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine', aantal: 1, vastExclCent: 30000, uren: 0, toebehoren: [] }];
   const offerte = {
