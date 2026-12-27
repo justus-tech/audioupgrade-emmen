@@ -2165,6 +2165,19 @@ import { APP } from '../data/app.js';
   /* ================= RAPPORT ================= */
   let gekozenPeriode = 'maand';
 
+  /**
+   * Hoe lang een factuur al wacht, in gewone taal.
+   *
+   * Weten we de dag niet waarop hij verstuurd is, dan staat dat er — dan is
+   * het geteld vanaf de offerte en zegt het niets over de betaaltermijn.
+   */
+  const wachtAl = (f) => {
+    if (f.dagen === null) return 'datum onbekend';
+    const hoelang = f.dagen <= 0 ? 'vandaag' : `${telling(f.dagen, 'dag', 'dagen')}`;
+    if (!f.datumVanFactuur) return `${hoelang} (vanaf de offerte)`;
+    return f.teLaat ? `${hoelang} — te laat` : hoelang;
+  };
+
   const rijtje = (paren) => paren
     .map(([wat, bedrag, bij]) =>
       `<div><span>${wat}</span><strong>${bedrag}</strong>${bij ? `<em>${bij}</em>` : ''}</div>`)
@@ -2200,7 +2213,7 @@ import { APP } from '../data/app.js';
            <div class="wb-cijfers">${rijtje([
         open.gefactureerd.inclCent
           ? ['Gefactureerd, nog niet betaald', euro(open.gefactureerd.inclCent),
-            `${telling(open.gefactureerd.aantal, 'factuur', 'facturen')} — hier achteraan`]
+            `${telling(open.gefactureerd.aantal, 'factuur', 'facturen')}${open.facturen.length ? ' — hieronder' : ''}`]
           : null,
         open.aanbetaald.inclCent
           ? ['Restant na de aanbetaling', euro(open.aanbetaald.inclCent),
@@ -2211,6 +2224,17 @@ import { APP } from '../data/app.js';
             telling(open.verstuurd.aantal, 'offerte', 'offertes')]
           : null,
       ].filter(Boolean))}</div>
+           ${open.facturen.length ? `<div class="wb-openlijst">${open.facturen.map((f) => `
+             <div class="wb-regel">
+               <div class="wb-regel-kop">
+                 <span><strong>${ontsnap(f.factuurnummer || f.offertenummer || 'zonder nummer')}</strong>
+                   <small>${ontsnap(f.wie)}${f.kenteken ? ` \u00b7 ${ontsnap(formatteerKenteken(f.kenteken))}` : ''}</small>
+                 </span>
+                 <span class="wb-regel-rechts"><strong>${euro(f.inclCent)}</strong>
+                   <em${f.teLaat ? ' class="wb-telaat"' : ''}>${wachtAl(f)}</em>
+                 </span>
+               </div>
+             </div>`).join('')}</div>` : ''}
          </div>`
       : '';
 
@@ -5622,6 +5646,19 @@ import { APP } from '../data/app.js';
 
   .wb-dringend { border-color: var(--accent); }
   .wb-dringend p { margin: 8px 0 0; font-size: .88rem; line-height: 1.4; }
+
+  /**
+   * DE LIJST MET FACTUREN DIE NOG MOETEN BINNENKOMEN.
+   *
+   * Hergebruikt .wb-regel, zodat een lange bedrijfsnaam het bedrag niet de
+   * bladzijde uit duwt — dat is daar al opgelost. Het bedrag en "hoe lang"
+   * staan onder elkaar rechts, want naast elkaar past dat niet op 390 pixels.
+   */
+  .wb-openlijst { margin-top: 14px; border-top: 1px solid var(--line); }
+  .wb-openlijst .wb-regel { padding: 10px 0; }
+  .wb-regel-rechts { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .wb-regel-rechts em { font-style: normal; font-size: .78rem; color: var(--text-dim); white-space: nowrap; }
+  .wb-telaat { color: var(--accent-ink) !important; font-weight: 600; }
 
   .wb-klus .wb-regel-kop { align-items: flex-start; }
   .wb-wanneer { font-style: normal; font-size: .8rem; color: var(--text-dim); white-space: nowrap; }

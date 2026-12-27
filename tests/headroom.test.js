@@ -61,6 +61,7 @@ import { TABBLADEN } from '../src/data/app.js';
 import { BRAND } from '../src/data/brand.js';
 import {
   rapport, periodes, telDatum, soortNaam, rapportPdf, rapportBestandsnaam,
+  openstaandeFacturen,
 } from '../src/lib/headroom/rapport.js';
 
 const INST = { ...STANDAARD_INSTELLINGEN, uurtariefCent: 7500, margePct: 60, btwPct: 21 };
@@ -3918,6 +3919,140 @@ describe('het btw-tarief op papier', () => {
       const gezegd = Number(m[1]);
       assert.equal(t.btwCent, Math.round((t.exclCent * gezegd) / 100),
         `de offerte zegt ${gezegd}% maar rekent ${euro(t.btwCent)} over ${euro(t.exclCent)}`);
+    }
+  });
+});
+
+/**
+ * WELKE FACTUREN ER NOG MOETEN BINNENKOMEN.
+ *
+ * Het blok "Moet nog binnenkomen" zei hoeveel facturen er openstonden en voor
+ * welk bedrag samen, maar niet wélke — terwijl de uitleg erboven juist zegt
+ * dat een onbetaalde factuur in een lijst van veertig offertes niet opvalt.
+ * Met alleen "4 facturen, € 4.840,00" kon je niemand bellen.
+ *
+ * En het bedrag klopte niet bij twee aanbetalingen: dat werd uit het losse
+ * veld gehaald waarin alleen de laatste staat. Nagerekend op een klus van
+ * € 1.210,00 met € 363,00 en € 242,00 aanbetaald: er stond € 968,00 open in
+ * plaats van € 605,00.
+ */
+describe('welke facturen er nog moeten binnenkomen', () => {
+  const inst = { ...INST, betaaltermijnDagen: 14 };
+  const vandaag = new Date(2026, 11, 27);  // 27 december 2026
+  const F = (nummer, soort, inclCent, datum) => ({ nummer, soort, inclCent, datum });
+  const klus = (nummer, naam, facturen, status = 'gefactureerd', extra = {}) => ({
+    id: nummer, nummer, datum: '2026-10-01T10:00:00.000Z', status,
+    klant: { naam }, auto: { kenteken: 'XX99XX' },
+    regels: [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine', aantal: 1, vastExclCent: 100000, uren: 0 }],
+    factuur: facturen.find((f) => f.soort === 'aanbetaling') || null,
+    facturen,
+    ...extra,
+  });
+
+  const OUD = klus('2026-011', 'Garage Jansen', [F('2026-F002', 'eind', 121000, '2026-11-01T10:00:00.000Z')]);
+  const VERS = klus('2026-010', 'Mark de Vries', [F('2026-F001', 'eind', 121000, '2026-12-20T10:00:00.000Z')]);
+
+  test('noemt de factuur, de klant en het bedrag', () => {
+    const lijst = openstaandeFacturen([VERS], inst, vandaag);
+    assert.equal(lijst.length, 1);
+    assert.equal(lijst[0].factuurnummer, '2026-F001');
+    assert.equal(lijst[0].wie, 'Mark de Vries');
+    assert.equal(lijst[0].inclCent, 121000);
+    assert.equal(lijst[0].dagen, 7);
+    assert.equal(lijst[0].teLaat, false, '7 dagen is binnen een termijn van 14');
+  });
+
+  test('de oudste staat bovenaan', () => {
+    const lijst = openstaandeFacturen([VERS, OUD], inst, vandaag);
+    assert.deepEqual(lijst.map((f) => f.factuurnummer), ['2026-F002', '2026-F001']);
+  });
+
+  test('over de betaaltermijn heen wordt gemeld', () => {
+    const lijst = openstaandeFacturen([OUD], inst, vandaag);
+    assert.equal(lijst[0].dagen, 56);
+    assert.equal(lijst[0].teLaat, true);
+  });
+
+  /* Zonder factuurdatum tellen we vanaf de offerte, maar dan zeggen we niet
+     dat de termijn verlopen is: dan bel je iemand die niets fout doet. */
+  test('zonder factuurdatum wordt niet beweerd dat hij te laat is', () => {
+    const zonder = klus('2026-012', 'Sanne Jansen', [F('2026-F003', 'eind', 121000, '')]);
+    const lijst = openstaandeFacturen([zonder], inst, vandaag);
+    assert.equal(lijst[0].datumVanFactuur, false);
+    assert.equal(lijst[0].teLaat, false, 'hij is te laat genoemd op een geschatte datum');
+    assert.ok(lijst[0].dagen > 14, 'de dagen worden wél geteld');
+  });
+
+  test('een klus die alleen is aanbetaald staat er niet bij', () => {
+    const aanbetaald = klus('2026-013', 'Nog bezig',
+      [F('2026-F004', 'aanbetaling', 36300, '2026-12-01T10:00:00.000Z')], 'aanbetaald');
+    assert.deepEqual(openstaandeFacturen([aanbetaald], inst, vandaag), []);
+  });
+
+  test('en een betaalde klus ook niet', () => {
+    const betaald = klus('2026-014', 'Klaar', [F('2026-F005', 'eind', 121000, '2026-11-01T10:00:00.000Z')], 'betaald');
+    assert.deepEqual(openstaandeFacturen([betaald], inst, vandaag), []);
+  });
+
+  test('de lijst telt op tot hetzelfde bedrag als de samenvatting', () => {
+    const r = rapport([VERS, OUD], inst, null, vandaag);
+    const som = r.openstaand.facturen.reduce((s, f) => s + f.inclCent, 0);
+    assert.equal(som, r.openstaand.gefactureerd.inclCent);
+    assert.equal(r.openstaand.facturen.length, r.openstaand.gefactureerd.aantal);
+  });
+
+  test('met twee aanbetalingen staat het juiste bedrag open', () => {
+    const twee = klus('2026-015', 'Mark de Vries', [
+      F('2026-F001', 'aanbetaling', 36300, '2026-11-01T10:00:00.000Z'),
+      F('2026-F002', 'aanbetaling', 24200, '2026-11-10T10:00:00.000Z'),
+      F('2026-F003', 'eind', 60500, '2026-11-20T10:00:00.000Z'),
+    ]);
+    const lijst = openstaandeFacturen([twee], inst, vandaag);
+    assert.equal(lijst[0].inclCent, 60500,
+      'hier werd alleen de laatste aanbetaling afgetrokken, dus stond er € 968,00 open');
+  });
+
+  test('het rapport rekent de aanbetalingen ook allemaal mee', () => {
+    const aanbetaald = {
+      ...klus('2026-016', 'Mark de Vries', [
+        F('2026-F001', 'aanbetaling', 36300, '2026-11-01T10:00:00.000Z'),
+        F('2026-F002', 'aanbetaling', 24200, '2026-11-10T10:00:00.000Z'),
+      ], 'aanbetaald'),
+    };
+    const r = rapport([aanbetaald], inst, null, vandaag);
+    assert.equal(r.openstaand.aanbetaald.inclCent, 60500,
+      'hier stond € 968,00: alleen de laatste aanbetaling werd afgetrokken');
+  });
+
+  test('de facturen staan ook op de pdf, met naam en bedrag', () => {
+    const r = rapport([VERS, OUD], inst, null, vandaag);
+    const pdf = Buffer.from(rapportPdf(r, inst, vandaag).naarBytes()).toString('latin1');
+    const tekst = [...pdf.matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]).join(' ');
+    assert.match(tekst, /WELKE FACTUREN DAT ZIJN/i, 'het blok staat niet op de pdf');
+    assert.match(tekst, /2026-F002/);
+    assert.match(tekst, /Garage Jansen/);
+    assert.match(tekst, /over de betaaltermijn/i, 'de te late factuur wordt niet gemeld');
+    assert.match(tekst, /XX-99-XX/, 'het kenteken staat er zonder streepjes op');
+  });
+
+  /* De tegenhanger: staat er niets open, dan hoort dat blok er niet te zijn. */
+  test('zonder openstaande facturen staat het blok er niet op', () => {
+    const r = rapport([], inst, null, vandaag);
+    assert.deepEqual(r.openstaand.facturen, []);
+    const pdf = Buffer.from(rapportPdf(r, inst, vandaag).naarBytes()).toString('latin1');
+    const tekst = [...pdf.matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]).join(' ');
+    assert.doesNotMatch(tekst, /WELKE FACTUREN DAT ZIJN/i);
+  });
+
+  test('een offerte zonder regels of zonder klant maakt het niet stuk', () => {
+    const raar = [
+      klus('2026-017', '', [F('2026-F006', 'eind', 0, '2026-11-01T10:00:00.000Z')], 'gefactureerd', { regels: [] }),
+      klus('2026-018', 'Zonder facturen', [], 'gefactureerd', { klant: {} }),
+      null,
+    ];
+    const lijst = openstaandeFacturen(raar, inst, vandaag);
+    for (const f of lijst) {
+      assert.doesNotMatch(`${f.wie} ${f.factuurnummer} ${f.offertenummer}`, /undefined|NaN|\[object/);
     }
   });
 });

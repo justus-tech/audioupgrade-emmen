@@ -3984,6 +3984,99 @@ describe('de balk onderaan', alsGebouwd, () => {
  * — is de klus groter geworden, dan klopt een tweede factuur — maar je moet het
  * zien voordat hij de deur uit gaat.
  */
+/**
+ * DE LIJST MET FACTUREN DIE NOG MOETEN BINNENKOMEN.
+ *
+ * Het blok zei "3 facturen, € 3.630,00" en wees naar de offertelijst. Daar
+ * moest je dan zelf tussen gaan zoeken wie er niet betaald heeft. Nu staan ze
+ * er gewoon bij, de oudste bovenaan.
+ */
+describe('de openstaande facturen op het rapport', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+  const F = (nummer, soort, inclCent, datum) => ({ nummer, soort, inclCent, datum });
+  const klus = (nummer, naam, facturen, status = 'gefactureerd') => ({
+    id: nummer, nummer, datum: '2026-10-01T10:00:00.000Z', status,
+    klant: { naam }, auto: { kenteken: 'XX99XX', merk: 'Volkswagen', model: 'Golf' },
+    regels: [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine', aantal: 1, vastExclCent: 100000, uren: 0, toebehoren: [] }],
+    factuur: facturen.find((f) => f.soort === 'aanbetaling') || null,
+    facturen,
+  });
+
+  async function opRapport(offertes) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=rapport`);
+    await pagina.clock.setFixedTime(new Date('2026-12-27T10:00:00'));
+    await pagina.evaluate((o) => {
+      const s = JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}');
+      s.offertes = o;
+      s.instellingen = { ...(s.instellingen || {}), betaaltermijnDagen: 14 };
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, offertes);
+    await pagina.reload();
+    await pagina.evaluate(() => document.fonts.ready);
+    const uit = await pagina.evaluate(() => {
+      const vak = document.querySelector('#wb-r-openstaand');
+      return {
+        samen: (vak?.innerText || '').replace(/\s+/g, ' ').trim(),
+        regels: [...(vak?.querySelectorAll('.wb-openlijst .wb-regel') || [])]
+          .map((r) => ({
+            tekst: r.innerText.replace(/\s+/g, ' ').trim(),
+            rechts: Math.round(r.getBoundingClientRect().right),
+            telaat: Boolean(r.querySelector('.wb-telaat')),
+          })),
+        breed: document.documentElement.scrollWidth,
+      };
+    });
+    await pagina.close();
+    return { ...uit, fouten };
+  }
+
+  const VERS = klus('2026-010', 'Mark de Vries', [F('2026-F001', 'eind', 121000, '2026-12-20T10:00:00.000Z')]);
+  const OUD = klus('2026-011', 'Autobedrijf Van der Heijden-Oosterbroek B.V.',
+    [F('2026-F002', 'eind', 121000, '2026-11-01T10:00:00.000Z')]);
+
+  test('de facturen staan er met naam en bedrag bij', async () => {
+    const uit = await opRapport([VERS, OUD]);
+    assert.equal(uit.regels.length, 2, `er staan ${uit.regels.length} regels: ${uit.samen}`);
+    assert.match(uit.regels.map((r) => r.tekst).join(' | '), /2026-F001/);
+    assert.match(uit.regels.map((r) => r.tekst).join(' | '), /Mark de Vries/);
+    assert.match(uit.regels.map((r) => r.tekst).join(' | '), /1\.210,00/);
+    assert.deepEqual(uit.fouten, []);
+  });
+
+  test('de oudste staat bovenaan en is als te laat gemarkeerd', async () => {
+    const uit = await opRapport([VERS, OUD]);
+    assert.match(uit.regels[0].tekst, /2026-F002/, 'de oudste staat niet bovenaan');
+    assert.equal(uit.regels[0].telaat, true, 'de te late factuur valt niet op');
+    assert.equal(uit.regels[1].telaat, false, 'een factuur binnen de termijn is gemarkeerd');
+  });
+
+  test('een klus die alleen is aanbetaald staat niet in de lijst', async () => {
+    const uit = await opRapport([
+      klus('2026-013', 'Nog bezig', [F('2026-F004', 'aanbetaling', 36300, '2026-12-01T10:00:00.000Z')], 'aanbetaald'),
+    ]);
+    assert.equal(uit.regels.length, 0, `er staat tóch iets in de lijst: ${uit.regels.map((r) => r.tekst).join(' | ')}`);
+    assert.match(uit.samen, /Restant na de aanbetaling/, 'het restant hoort wél in de samenvatting');
+  });
+
+  /* De tegenhanger: staat er niets open, dan is er ook geen blok. */
+  test('zonder openstaande facturen is het blok leeg', async () => {
+    const uit = await opRapport([klus('2026-014', 'Klaar', [F('2026-F005', 'eind', 121000, '2026-11-01T10:00:00.000Z')], 'betaald')]);
+    assert.equal(uit.samen, '', `er staat iets terwijl alles betaald is: "${uit.samen}"`);
+  });
+
+  test('een lange bedrijfsnaam past op een telefoon', async () => {
+    const uit = await opRapport([VERS, OUD]);
+    assert.equal(uit.regels.length, 2, 'er staat niets in de lijst, dus dit meet niets');
+    assert.equal(uit.breed, 390, `de pagina is ${uit.breed} pixels breed geworden`);
+    for (const r of uit.regels) {
+      assert.ok(r.rechts > 0 && r.rechts <= 390, `een regel loopt tot ${r.rechts} pixels`);
+    }
+  });
+});
+
 describe('de melding dat er al afgerekend is', alsGebouwd, () => {
   const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 

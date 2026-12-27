@@ -20,12 +20,12 @@
  * vraagt "wat heb ik in september gedraaid".
  */
 import {
-  totalen, marge, soortenIn, SOORTEN, STANDAARD_INSTELLINGEN, euro, datumNl, btwVan,
-} from './rekenen.js';
+  totalen, marge, soortenIn, SOORTEN, STANDAARD_INSTELLINGEN, euro, datumNl, btwVan, alBetaaldVan,} from './rekenen.js';
 import { opMiddernacht } from './agenda.js';
 import { nieuwPdf, breekAf } from './pdf.js';
 import { KLEUR, LINKS, RECHTS, ONDERGRENS, kopbalk, voetregel, blokkop } from './opmaak.js';
 import { SITE } from '../../data/site.js';
+import { formatteerKenteken } from '../match.js';
 
 /** Statussen waarbij de klus is doorgegaan en er dus omzet is. */
 const DOORGEGAAN = ['aanbetaald', 'gefactureerd', 'betaald'];
@@ -105,6 +105,79 @@ function doorrekenen(offerte, inst) {
 }
 
 /**
+ * WELKE FACTUREN ER NOG MOETEN BINNENKOMEN.
+ *
+ * WAAROM DIT ERBIJ MOEST
+ * Het blok "Moet nog binnenkomen" zei hoeveel facturen er openstaan en voor
+ * welk bedrag samen, maar niet wélke. En dat is nu juist waar het blok voor
+ * bedoeld is: hierboven staat dat een factuur van twee maanden geleden in een
+ * lijst van veertig offertes niet opvalt. Met alleen "4 facturen, € 4.840,00"
+ * moest je dus alsnog die veertig offertes langs om te zien wie er niet
+ * betaald heeft. Nu staan ze er gewoon bij, de oudste bovenaan, want die is
+ * het meest aan de beurt.
+ *
+ * ALLEEN WAT ECHT OPENSTAAT
+ * Status "gefactureerd": de factuur is de deur uit en het geld is er niet.
+ * Een klus die alleen is aanbetaald staat hier niet bij — dat restant komt bij
+ * de oplevering en is geen achterstand. Dat bedrag staat al in het blok
+ * erboven.
+ *
+ * De datum is die van de eindfactuur zelf, niet die van de offerte: de
+ * betaaltermijn gaat in op de dag dat de factuur is verstuurd.
+ */
+export function openstaandeFacturen(offertes = [], inst = STANDAARD_INSTELLINGEN, vandaag = new Date()) {
+  const termijn = Math.max(0, Math.round(Number(inst?.betaaltermijnDagen) || 0));
+  const nu = opMiddernacht(vandaag);
+
+  const uit = [];
+  for (const o of Array.isArray(offertes) ? offertes : []) {
+    if (o?.status !== 'gefactureerd') continue;
+    const { t } = doorrekenen(o, inst);
+    const openCent = Math.max(0, t.inclCent - alBetaaldVan(o).inclCent);
+    if (!openCent) continue;
+
+    /* De laatste afrekening: die is het die betaald moet worden. */
+    const lijst = Array.isArray(o.facturen) ? o.facturen : [];
+    const afrekening = [...lijst].reverse()
+      .find((f) => f && (f.soort === 'eind' || f.soort === 'volledig'));
+    /**
+     * De datum van de factuur zelf. Staat die er niet — oudere opslag, of een
+     * bestand dat met de hand is aangepast — dan nemen we de inbouwdatum of
+     * de offertedatum, maar dan zeggen we niet dat hij te laat is. Een offerte
+     * van oktober die in december gefactureerd is, zou dan "87 dagen te laat"
+     * heten terwijl de termijn nog loopt, en dan bel je een klant die niets
+     * fout doet.
+     */
+    const eigenDatum = afrekening?.datum || o.factuur?.datum || '';
+    const datum = eigenDatum || o.inbouwdatum || o.datum || '';
+    const op = opMiddernacht(datum);
+    const dagen = op && nu ? Math.round((nu - op) / 86400000) : null;
+
+    uit.push({
+      offertenummer: o.nummer || '',
+      factuurnummer: afrekening?.nummer || o.factuur?.nummer || '',
+      wie: o.klant?.bedrijf || o.klant?.naam || 'zonder naam',
+      kenteken: o.auto?.kenteken || '',
+      inclCent: openCent,
+      datum,
+      dagen,
+      /* Weten we de dag niet waarop de factuur is verstuurd, dan weten we ook
+         niet of de termijn verlopen is. Zie hierboven. */
+      datumVanFactuur: Boolean(eigenDatum),
+      teLaat: Boolean(eigenDatum) && dagen !== null && termijn > 0 && dagen > termijn,
+    });
+  }
+
+  /* De oudste bovenaan: die wacht het langst. Weten we helemaal geen datum,
+     dan achteraan, want daar valt niets over te zeggen. */
+  return uit.sort((a, b) => {
+    if (a.dagen === null) return 1;
+    if (b.dagen === null) return -1;
+    return b.dagen - a.dagen;
+  });
+}
+
+/**
  * HET RAPPORT.
  *
  * Levert vier dingen op:
@@ -115,7 +188,7 @@ function doorrekenen(offerte, inst) {
  *   perSoort     waar de marge vandaan komt
  *   conversie    hoeveel van je offertes doorgaan
  */
-export function rapport(offertes = [], inst = STANDAARD_INSTELLINGEN, periode = null) {
+export function rapport(offertes = [], inst = STANDAARD_INSTELLINGEN, periode = null, vandaag = new Date()) {
   const inPeriode = offertes.filter((o) => binnen(o, periode));
   const gedaan = inPeriode.filter((o) => DOORGEGAAN.includes(o.status));
 
@@ -179,14 +252,21 @@ export function rapport(offertes = [], inst = STANDAARD_INSTELLINGEN, periode = 
       openstaand.verstuurd.aantal += 1;
       openstaand.verstuurd.inclCent += t.inclCent;
     } else if (o.status === 'aanbetaald') {
-      /* Al aanbetaald: alleen het restant moet nog komen. */
+      /* Al aanbetaald: alleen het restant moet nog komen. Via alBetaaldVan(),
+         want in o.factuur staat alleen de laatste aanbetaling. Hier stond dat
+         losse veld, en bij twee aanbetalingen meldde dit blok te veel: op een
+         klus van € 1.210,00 met € 363,00 en € 242,00 aanbetaald stond er
+         € 968,00 open in plaats van € 605,00. */
       openstaand.aanbetaald.aantal += 1;
-      openstaand.aanbetaald.inclCent += Math.max(0, t.inclCent - (o.factuur?.inclCent || 0));
+      openstaand.aanbetaald.inclCent += Math.max(0, t.inclCent - alBetaaldVan(o).inclCent);
     } else if (o.status === 'gefactureerd') {
       openstaand.gefactureerd.aantal += 1;
-      openstaand.gefactureerd.inclCent += Math.max(0, t.inclCent - (o.factuur?.inclCent || 0));
+      openstaand.gefactureerd.inclCent += Math.max(0, t.inclCent - alBetaaldVan(o).inclCent);
     }
   }
+
+  /* Welke facturen dat precies zijn. Zie openstaandeFacturen(). */
+  openstaand.facturen = openstaandeFacturen(offertes, inst, vandaag);
 
   const verstuurdOfVerder = inPeriode.filter((o) => o.status && o.status !== 'concept');
   const conversie = {
@@ -267,7 +347,7 @@ export function rapportPdf(r, inst = STANDAARD_INSTELLINGEN, vandaag = new Date(
   blok('Moet nog binnenkomen', [
     open.gefactureerd.inclCent
       ? ['Gefactureerd, nog niet betaald', euro(open.gefactureerd.inclCent),
-        `${open.gefactureerd.aantal} × — hier achteraan.`]
+        `${open.gefactureerd.aantal} ×${(open.facturen || []).length ? ' — hieronder op naam.' : '.'}`]
       : null,
     open.aanbetaald.inclCent
       ? ['Restant na de aanbetaling', euro(open.aanbetaald.inclCent),
@@ -278,6 +358,27 @@ export function rapportPdf(r, inst = STANDAARD_INSTELLINGEN, vandaag = new Date(
         `${open.verstuurd.aantal} ×.`]
       : null,
   ].filter(Boolean));
+
+  /**
+   * WIE ER NOG MOET BETALEN, OP NAAM.
+   *
+   * Met alleen een bedrag en een aantal kun je niemand bellen. Dit is de lijst
+   * waarmee je dat wél kunt, de oudste bovenaan.
+   */
+  blok('Welke facturen dat zijn', (open.facturen || []).map((f) => [
+    `${f.factuurnummer || f.offertenummer || 'zonder nummer'}  ·  ${f.wie}`,
+    euro(f.inclCent),
+    [
+      /* Alleen "verstuurd" als we die dag ook echt van de factuur hebben.
+         Anders is het de offertedatum, en dat is iets anders. */
+      f.datumVanFactuur && f.datum ? `Verstuurd ${datumNl(f.datum)}` : 'Factuurdatum onbekend',
+      f.dagen === null ? null
+        : f.datumVanFactuur
+          ? `${f.dagen} dag${f.dagen === 1 ? '' : 'en'} geleden${f.teLaat ? ' — over de betaaltermijn' : ''}`
+          : `${f.dagen} dag${f.dagen === 1 ? '' : 'en'} geleden, geteld vanaf de offerte`,
+      f.kenteken ? formatteerKenteken(f.kenteken) : null,
+    ].filter(Boolean).join('  ·  ') + '.',
+  ]));
 
   const o = r.omzet;
   blok(`Omzet ${r.periode?.kop || ''}`.trim(), o.aantal ? [
