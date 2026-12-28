@@ -640,6 +640,53 @@ export function kortingNaarExcl(invoer, exclCent, zakelijk = false, btwPct = BTW
 }
 
 /**
+ * WELKE OFFERTES VAN BEDRAG VERANDEREN ALS JE EEN INSTELLING AANPAST.
+ *
+ * WAAROM DIT BESTAAT
+ * Een offerteregel bewaart de inkoopprijs, de marge en de montage-uren — niet
+ * het bedrag. Het bedrag wordt elke keer opnieuw uitgerekend met het uurtarief
+ * en de marge die op dat moment in Instellingen staan. Verander je die, dan
+ * verandert het bedrag van álle offertes mee, ook die al bij een klant liggen.
+ *
+ * Nagespeeld in de app zelf: een offerte van € 1.661,84 met drie montage-uren,
+ * al verstuurd. Uurtarief van € 116,00 naar € 135,00 gezet, dezelfde offerte
+ * opnieuw als pdf gemaakt: € 1.730,81. Hetzelfde offertenummer, een ander
+ * bedrag dan de klant heeft gekregen.
+ *
+ * Dat is precies wat er op 1 januari gebeurt als het uurtarief omhoog gaat.
+ *
+ * WAT DEZE FUNCTIE DOET — EN WAT NIET
+ * Hij rekent uit welke offertes verschuiven en met hoeveel, zodat de app het
+ * kan zéggen voordat je het pas merkt als de offerte al opnieuw de deur uit
+ * is. Hij verandert niets aan de offertes zelf: of een verstuurde offerte zijn
+ * oude prijs moet houden is een beslissing over de boekhouding, en die is aan
+ * Justus.
+ *
+ * Alleen offertes die al de deur uit zijn tellen mee. Een concept is nog van
+ * jou; daar hoort een nieuw tarief gewoon in te gelden.
+ */
+export function verschovenOffertes(offertes = [], oudeInst = {}, nieuweInst = {}) {
+  const uit = [];
+  for (const o of Array.isArray(offertes) ? offertes : []) {
+    if (!o || !o.status || o.status === 'concept' || o.status === 'afgewezen') continue;
+    const korting = o.kortingExclCent || 0;
+    const voor = totalen(o.regels || [], oudeInst, korting).inclCent;
+    const na = totalen(o.regels || [], nieuweInst, korting).inclCent;
+    if (voor === na) continue;
+    uit.push({
+      nummer: nummerOfNiets(o.nummer),
+      wie: tekstOfNiets(o.klant?.bedrijf) || tekstOfNiets(o.klant?.naam) || 'zonder naam',
+      status: o.status,
+      voorCent: voor,
+      naCent: na,
+      verschilCent: na - voor,
+    });
+  }
+  /* Het grootste verschil bovenaan: dat is degene waar je iets van merkt. */
+  return uit.sort((a, b) => Math.abs(b.verschilCent) - Math.abs(a.verschilCent));
+}
+
+/**
  * WAT ER OP DEZE OFFERTE AL AAN AANBETALINGEN IS GEFACTUREERD.
  *
  * WAAROM DIT NIET UIT offerte.factuur KOMT

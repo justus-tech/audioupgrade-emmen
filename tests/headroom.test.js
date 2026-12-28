@@ -21,6 +21,7 @@ import {
   stuklijst, soortenIn, aanbetaling, eindafrekening, kortingNaarExcl, factuurnummer,
   STANDAARD_INSTELLINGEN, SOORTEN, BTW_PCT, btwVan, datumVeld, toebehorenVan, jaarwissel,
   nummerOfNiets, tekstOfNiets, alBetaaldVan, alGefactureerdVan,
+  verschovenOffertes,
 } from '../src/lib/headroom/rekenen.js';
 import { nieuwPdf, naarPdfTekens, breedteVan, breekAf, A4 } from '../src/lib/headroom/pdf.js';
 import { ONDERGRENS } from '../src/lib/headroom/opmaak.js';
@@ -3564,6 +3565,106 @@ describe('je Google-agenda in beeld', () => {
  * die is verstuurd en nooit betaald valt in een lijst van veertig offertes
  * niet op, en hier hoort hij eruit te springen.
  */
+/**
+ * WAT EEN TARIEFWIJZIGING DOET MET OFFERTES DIE AL DE DEUR UIT ZIJN.
+ *
+ * Een offerteregel bewaart de inkoopprijs, de marge en de montage-uren — niet
+ * het bedrag. Het bedrag wordt elke keer opnieuw uitgerekend met het uurtarief
+ * en de marge van dat moment. Nagespeeld in de app: een offerte van € 1.661,84
+ * met drie montage-uren, al verstuurd. Uurtarief van € 116,00 naar € 135,00,
+ * dezelfde offerte opnieuw als pdf: € 1.730,81.
+ *
+ * Zijn eigen voorwaarden zeggen het tegenovergestelde: "Voor een aanvaarde
+ * offerte geldt de prijs uit die offerte, ook als de prijzen op de website
+ * daarna wijzigen" (artikel 4). De app hoort dat dus niet stil te doen.
+ */
+describe('offertes die verschuiven door een tariefwijziging', () => {
+  const oud = { ...INST, uurtariefCent: 11600, margePct: 58 };
+  const klus = (nummer, status, uren, extra = {}) => ({
+    id: nummer, nummer, status,
+    klant: { naam: `Klant ${nummer}` },
+    regels: [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine', aantal: 1, inkoopCent: 64900, margePct: 58, uren, toebehoren: [] }],
+    ...extra,
+  });
+
+  test('een hoger uurtarief verschuift een verstuurde offerte', () => {
+    const lijst = verschovenOffertes([klus('2026-900', 'verstuurd', 3)], oud, { ...oud, uurtariefCent: 13500 });
+    assert.equal(lijst.length, 1);
+    assert.equal(lijst[0].voorCent, 166184);
+    assert.equal(lijst[0].naCent, 173081);
+    assert.equal(lijst[0].verschilCent, 6897);
+    assert.equal(lijst[0].nummer, '2026-900');
+  });
+
+  test('een concept telt niet mee — dat is nog van jou', () => {
+    assert.deepEqual(verschovenOffertes([klus('2026-901', 'concept', 3)], oud, { ...oud, uurtariefCent: 13500 }), []);
+  });
+
+  test('een afgewezen offerte ook niet', () => {
+    assert.deepEqual(verschovenOffertes([klus('2026-902', 'afgewezen', 3)], oud, { ...oud, uurtariefCent: 13500 }), []);
+  });
+
+  /* Zonder montage-uren hangt de prijs niet aan het uurtarief. Die hoort dus
+     niet in de melding, anders waarschuw je over iets wat niet gebeurt. */
+  test('zonder montage-uren verschuift er niets van het uurtarief', () => {
+    assert.deepEqual(verschovenOffertes([klus('2026-903', 'gegund', 0)], oud, { ...oud, uurtariefCent: 13500 }), []);
+  });
+
+  test('een hogere standaardmarge verschuift alleen regels zonder eigen marge', () => {
+    const eigen = klus('2026-904', 'verstuurd', 1);
+    const zonder = klus('2026-905', 'verstuurd', 1);
+    zonder.regels[0].margePct = undefined;
+    const lijst = verschovenOffertes([eigen, zonder], oud, { ...oud, margePct: 70 });
+    assert.deepEqual(lijst.map((v) => v.nummer), ['2026-905']);
+  });
+
+  test('ook een btw-wijziging telt mee', () => {
+    const lijst = verschovenOffertes([klus('2026-906', 'betaald', 2)], oud, { ...oud, btwPct: 9 });
+    assert.equal(lijst.length, 1);
+    assert.ok(lijst[0].naCent < lijst[0].voorCent, 'minder btw hoort lager uit te komen');
+  });
+
+  test('de grootste verschuiving staat bovenaan', () => {
+    const lijst = verschovenOffertes(
+      [klus('2026-907', 'verstuurd', 1), klus('2026-908', 'verstuurd', 9), klus('2026-909', 'verstuurd', 4)],
+      oud, { ...oud, uurtariefCent: 13500 },
+    );
+    assert.deepEqual(lijst.map((v) => v.nummer), ['2026-908', '2026-909', '2026-907']);
+  });
+
+  test('verandert er niets aan de instellingen, dan is de lijst leeg', () => {
+    assert.deepEqual(verschovenOffertes([klus('2026-910', 'verstuurd', 3)], oud, { ...oud }), []);
+  });
+
+  test('het bedrijf staat er als het er is, anders de naam', () => {
+    const metBedrijf = klus('2026-911', 'verstuurd', 3);
+    metBedrijf.klant = { naam: 'Jan Jansen', bedrijf: 'Garage Jansen B.V.' };
+    const naamloos = klus('2026-912', 'verstuurd', 3);
+    naamloos.klant = {};
+    const lijst = verschovenOffertes([metBedrijf, naamloos], oud, { ...oud, uurtariefCent: 13500 });
+    const wie = Object.fromEntries(lijst.map((v) => [v.nummer, v.wie]));
+    assert.equal(wie['2026-911'], 'Garage Jansen B.V.');
+    assert.equal(wie['2026-912'], 'zonder naam');
+  });
+
+  test('rare invoer levert geen rommel op', () => {
+    const lijst = verschovenOffertes(
+      [null, {}, { status: 'verstuurd' }, { status: 'verstuurd', nummer: {}, klant: { naam: [] }, regels: [] }],
+      oud, { ...oud, uurtariefCent: 13500 },
+    );
+    for (const v of lijst) {
+      assert.doesNotMatch(`${v.nummer} ${v.wie}`, /undefined|NaN|\[object/);
+    }
+  });
+
+  /* De korting telt mee: die zit in het bedrag dat de klant heeft gekregen. */
+  test('een offerte met korting wordt met korting vergeleken', () => {
+    const metKorting = klus('2026-913', 'verstuurd', 3, { kortingExclCent: 10000 });
+    const lijst = verschovenOffertes([metKorting], oud, { ...oud, uurtariefCent: 13500 });
+    assert.equal(lijst[0].voorCent, 166184 - Math.round(10000 * 1.21));
+  });
+});
+
 describe('het rapport', () => {
   const inst = { ...INST, uurtariefCent: 7500, margePct: 60 };
   const vandaag = new Date(2026, 8, 20);   // 20 september 2026

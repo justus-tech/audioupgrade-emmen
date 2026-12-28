@@ -842,6 +842,7 @@ import { APP } from '../data/app.js';
         Het uurtarief en de marge gebruikt de app om uit te rekenen wat de klant betaalt.
         Ze staan nooit op de offerte — de klant ziet één bedrag per regel.
       </p>
+      <p class="wb-waarschuwing" id="wb-tariefmelding" hidden></p>
       <!--
         Staat er alleen in de eerste weken van een nieuw jaar, zodra het laatste
         vergeven nummer nog van vorig jaar is. De tekst komt uit jaarwissel()
@@ -976,6 +977,7 @@ import { APP } from '../data/app.js';
   import { APP, TABBLADEN } from '../data/app.js';
   import {
     SOORTEN, STANDAARD_INSTELLINGEN, euro, naarCent, getalOfNiets, toebehorenVan,
+    verschovenOffertes,
     regelPrijs, totalen, marge,
     offertenummer, geldigTot, stuklijst, aanbetaling, eindafrekening,
     factuurnummer, kortingNaarExcl, datumNl, datumVeld, soortenIn, jaarwissel,
@@ -3289,13 +3291,63 @@ import { APP } from '../data/app.js';
 
   for (const [kies, sleutel, naarWaarde] of instellingVelden) {
     $(kies).addEventListener('change', (e) => {
+      /* Even onthouden wat het wás: hieronder rekenen we uit of hierdoor het
+         bedrag verschuift van offertes die al bij een klant liggen. */
+      const oudeInst = { ...staat.instellingen };
       staat.instellingen[sleutel] = naarWaarde(e.target.value);
       opslaan();
       tekenInstellingen();
       tekenCatalogus();
       tekenGoogleAgenda();
       tekenAlles();
+      /* Ook de opgeslagen offertes en het rapport. Die rekenen met dezelfde
+         instellingen, dus zonder dit stond er een ander bedrag op het scherm
+         dan er op de pdf kwam. */
+      tekenOpgeslagen();
+      meldVerschovenOffertes(oudeInst);
     });
+  }
+
+  /**
+   * ZEGGEN WELKE VERSTUURDE OFFERTES VAN BEDRAG VERANDEREN.
+   *
+   * Een offerteregel bewaart de inkoopprijs, de marge en de uren — niet het
+   * bedrag. Dat wordt elke keer opnieuw uitgerekend met het uurtarief en de
+   * marge van dat moment. Zet je het uurtarief omhoog, dan verandert daarmee
+   * het bedrag van elke offerte die je al verstuurd hebt.
+   *
+   * Nagespeeld in de app: een offerte van € 1.661,84, uurtarief van € 116,00
+   * naar € 135,00, dezelfde offerte opnieuw als pdf → € 1.730,81. Zelfde
+   * nummer, ander bedrag dan de klant heeft gekregen.
+   *
+   * De app verandert hier niets aan de offertes: of een verstuurde offerte
+   * zijn oude prijs moet houden is een beslissing over de boekhouding. Maar
+   * het hoort niet stilletjes te gebeuren, dus staat het er nu bij.
+   */
+  function meldVerschovenOffertes(oudeInst) {
+    const vak = $('#wb-tariefmelding');
+    const lijst = verschovenOffertes(staat.offertes, oudeInst, staat.instellingen);
+    if (!lijst.length) {
+      vak.hidden = true;
+      vak.textContent = '';
+      return;
+    }
+
+    const grootste = lijst[0];
+    const omhoog = grootste.verschilCent > 0;
+    vak.hidden = false;
+    vak.innerHTML =
+      `<strong>Let op: dit verandert ${telling(lijst.length, 'offerte', 'offertes')} `
+      + `die al de deur uit ${lijst.length === 1 ? 'is' : 'zijn'}.</strong> `
+      + `Een offerte bewaart de inkoopprijs, de marge en de uren — niet het bedrag. `
+      + `Dat wordt elke keer opnieuw uitgerekend. `
+      + `${grootste.nummer ? `Offerte ${ontsnap(grootste.nummer)}` : 'Een offerte'} `
+      + `van ${ontsnap(grootste.wie)} gaat van <strong>${euro(grootste.voorCent)}</strong> `
+      + `naar <strong>${euro(grootste.naCent)}</strong> — `
+      + `${euro(Math.abs(grootste.verschilCent))} ${omhoog ? 'hoger' : 'lager'} `
+      + `dan wat de klant heeft gekregen. `
+      + `Maak je zo'n offerte opnieuw als pdf, dan staat er een ander bedrag op `
+      + `dan de eerste keer. Zet het tarief terug als dat niet de bedoeling is.`;
   }
 
   /**

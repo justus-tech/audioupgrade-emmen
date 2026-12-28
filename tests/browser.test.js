@@ -3991,6 +3991,93 @@ describe('de balk onderaan', alsGebouwd, () => {
  * moest je dan zelf tussen gaan zoeken wie er niet betaald heeft. Nu staan ze
  * er gewoon bij, de oudste bovenaan.
  */
+/**
+ * EEN TARIEFWIJZIGING EN DE OFFERTES DIE AL DE DEUR UIT ZIJN.
+ *
+ * Twee dingen die hier misgingen. Het scherm liep achter op de pdf: de lijst
+ * met opgeslagen offertes werd na een tariefwijziging niet opnieuw getekend,
+ * dus stond er € 1.661,84 terwijl de pdf van diezelfde offerte € 1.730,81 zei.
+ * En nergens stond dat een tariefwijziging het bedrag van verstuurde offertes
+ * verschuift — terwijl zijn eigen voorwaarden zeggen dat een aanvaarde offerte
+ * zijn prijs houdt.
+ */
+describe('een tariefwijziging en verstuurde offertes', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  async function metTarief(nieuwTarief, status = 'verstuurd') {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=offerte`);
+    await pagina.evaluate((st) => {
+      const s = JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}');
+      s.offertes = [{
+        id: 'o-t', nummer: '2026-900', datum: '2026-12-01T10:00:00.000Z', status: st,
+        klant: { naam: 'Mark de Vries' }, auto: { kenteken: 'XX99XX' },
+        regels: [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine', aantal: 1, inkoopCent: 64900, margePct: 58, uren: 3, toebehoren: [] }],
+      }];
+      s.instellingen = { ...(s.instellingen || {}), uurtariefCent: 11600, margePct: 58, btwPct: 21 };
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    }, status);
+    await pagina.reload();
+    const voor = await pagina.evaluate(() => document.querySelector('#wb-bewaard .wb-regel')?.innerText.replace(/\s+/g, ' ') || '');
+    await pagina.evaluate((t) => {
+      document.querySelector('[data-tab="instellingen"]').click();
+      const el = document.querySelector('#wb-i-uurtarief');
+      el.value = t;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, nieuwTarief);
+    const uit = await pagina.evaluate(() => {
+      const m = document.querySelector('#wb-tariefmelding');
+      const r = m && !m.hidden ? m.getBoundingClientRect() : null;
+      document.querySelector('[data-tab="offerte"]').click();
+      return {
+        melding: m && !m.hidden ? m.innerText.replace(/\s+/g, ' ').trim() : '',
+        rechts: r ? Math.round(r.right) : 0,
+        breed: document.documentElement.scrollWidth,
+        na: document.querySelector('#wb-bewaard .wb-regel')?.innerText.replace(/\s+/g, ' ') || '',
+      };
+    });
+    await pagina.close();
+    return { voor, ...uit, fouten };
+  }
+
+  test('de lijst loopt niet meer achter op de pdf', async () => {
+    const uit = await metTarief('135,00');
+    assert.match(uit.voor, /1\.661,84/, `vooraf stond er: ${uit.voor}`);
+    assert.match(uit.na, /1\.730,81/,
+      `de lijst toont nog het oude bedrag terwijl de pdf 1.730,81 zegt: ${uit.na}`);
+    assert.deepEqual(uit.fouten, []);
+  });
+
+  test('de melding noemt het oude en het nieuwe bedrag', async () => {
+    const uit = await metTarief('135,00');
+    assert.match(uit.melding, /1 offerte die al de deur uit is/);
+    assert.match(uit.melding, /2026-900/);
+    assert.match(uit.melding, /Mark de Vries/);
+    assert.match(uit.melding, /1\.661,84/);
+    assert.match(uit.melding, /1\.730,81/);
+    assert.match(uit.melding, /68,97 hoger/);
+  });
+
+  test('en past op een telefoon', async () => {
+    const uit = await metTarief('135,00');
+    assert.ok(uit.rechts > 0 && uit.rechts <= 390, `de melding loopt tot ${uit.rechts} pixels`);
+    assert.equal(uit.breed, 390, `de pagina is ${uit.breed} pixels breed geworden`);
+  });
+
+  /* De tegenhanger: bij een concept hoort er geen melding te komen. */
+  test('bij een concept blijft de melding weg', async () => {
+    const uit = await metTarief('135,00', 'concept');
+    assert.equal(uit.melding, '', `er staat tóch een melding: ${uit.melding}`);
+  });
+
+  test('en een lager tarief meldt dat het lager wordt', async () => {
+    const uit = await metTarief('100,00');
+    assert.match(uit.melding, /lager/);
+  });
+});
+
 describe('de openstaande facturen op het rapport', alsGebouwd, () => {
   const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
   const F = (nummer, soort, inclCent, datum) => ({ nummer, soort, inclCent, datum });
