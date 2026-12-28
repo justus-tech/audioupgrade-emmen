@@ -139,6 +139,61 @@ async function open(pad, { voertuig = SAAB, brandstof = [{ brandstof_omschrijvin
 
 const alsGebouwd = { skip: existsSync(DIST) ? false : 'nog niet gebouwd — draai npm run build' };
 
+/**
+ * WACHTEN TOT EEN DOORSTUUR ECHT GELAND IS.
+ *
+ * Drie adressen sturen door: /werkbak en /deck naar /headroom met een
+ * meta-refresh, en /headroom zet zelf het tabblad in het adres (dat is
+ * `history.replaceState`, dus dat springt niet).
+ *
+ * Eerder wachtte deze test tot het adres twee keer hetzelfde was, met 90 ms
+ * ertussen. Dat is niet genoeg: een meta-refresh begint meteen, maar het adres
+ * verandert pas als de doelpagina binnen is. Duurt dat langer dan die 90 ms —
+ * en op een drukke bouwmachine duurt het langer — dan ziet de lus twee keer
+ * het oude adres, stopt hij, en valt het venster daarna alsnog onder je handen
+ * weg: "Execution context was destroyed". Dat is op 28 december één keer
+ * gebeurd, bij een test die er verder niets mee te maken had.
+ *
+ * Dus kijken we nu of er een meta-refresh in de pagina staat, en zo ja, waar
+ * hij heen wijst, en wachten we tot we daar zijn. Geen gok meer over hoe lang
+ * iets mag duren.
+ */
+async function landVoorbijDoorstuur(pagina) {
+  const doel = await pagina
+    .evaluate(() => {
+      const m = document.querySelector('meta[http-equiv="refresh" i]');
+      const t = (m?.getAttribute('content') || '').match(/url=(.+)$/i)?.[1]?.trim();
+      return t ? new URL(t, location.href).href : null;
+    })
+    /* Sprong hij al tijdens het kijken, dan zijn we er al. */
+    .catch(() => null);
+  if (doel) {
+    await pagina.waitForURL((u) => u.href.startsWith(doel.split('#')[0]), { timeout: 15000 });
+  }
+  await pagina.waitForLoadState('domcontentloaded');
+  /* Wachten tot de letters er zijn: zolang de terugvalletter nog in gebruik
+     is, meet je een andere breedte dan de bezoeker uiteindelijk ziet. */
+  await metVensterGeduld(pagina, () => pagina.evaluate(() => document.fonts.ready));
+}
+
+/**
+ * Nog één keer proberen als het venster onder je handen wegviel.
+ *
+ * Het vangnet onder het wachten hierboven: welke sprong dan ook, de meting is
+ * daarna gewoon opnieuw te doen op de pagina waar je bent beland. Alleen deze
+ * ene fout wordt opgevangen — een echte fout in de app moet gewoon omvallen.
+ */
+async function metVensterGeduld(pagina, doen) {
+  try {
+    return await doen();
+  } catch (fout) {
+    if (!/Execution context was destroyed|Target closed|frame was detached/i.test(String(fout))) throw fout;
+    await pagina.waitForLoadState('domcontentloaded');
+    return doen();
+  }
+}
+
+
 describe('de kenteken-check op de homepage', alsGebouwd, () => {
   test('een bekend model stuurt door naar zijn eigen pagina', async () => {
     const p = await open('');
@@ -704,23 +759,10 @@ describe('op een telefoon', alsGebouwd, () => {
       const pagina = await browser.newPage({ ...telefoon, viewport: { width: breedte, height: 844 } });
       for (const pad of allePaginas()) {
         await pagina.goto(paginaUrl(pad));
-        /* Wachten tot het adres stilstaat. Drie adressen sturen namelijk
-           door: /werkbak en /deck naar /headroom, en /headroom naar het
-           eerste tabblad. Meet je tijdens die sprong, dan is het venster
-           alweer weg en krijg je "execution context was destroyed" in plaats
-           van een breedte. */
-        let vorig = null;
-        while (pagina.url() !== vorig) {
-          vorig = pagina.url();
-          await pagina.waitForTimeout(90);
-        }
-        // Wachten tot de letters er zijn: zolang de terugvalletter nog in
-        // gebruik is, meet je een andere breedte dan de bezoeker uiteindelijk
-        // ziet. Zonder dit slaat deze test af en toe zomaar aan.
-        await pagina.evaluate(() => document.fonts.ready);
-        const overloop = await pagina.evaluate(
+        await landVoorbijDoorstuur(pagina);
+        const overloop = await metVensterGeduld(pagina, () => pagina.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-        );
+        ));
         assert.ok(overloop <= 1, `${pad} op ${breedte}px loopt ${overloop}px over`);
       }
       await pagina.close();
