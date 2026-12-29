@@ -22,6 +22,7 @@ import {
   STANDAARD_INSTELLINGEN, SOORTEN, BTW_PCT, btwVan, datumVeld, toebehorenVan, jaarwissel,
   nummerOfNiets, tekstOfNiets, alBetaaldVan, alGefactureerdVan,
   verschovenOffertes,
+  geoffreerdVerschil,
 } from '../src/lib/headroom/rekenen.js';
 import { nieuwPdf, naarPdfTekens, breedteVan, breekAf, A4 } from '../src/lib/headroom/pdf.js';
 import { ONDERGRENS } from '../src/lib/headroom/opmaak.js';
@@ -3578,6 +3579,82 @@ describe('je Google-agenda in beeld', () => {
  * offerte geldt de prijs uit die offerte, ook als de prijzen op de website
  * daarna wijzigen" (artikel 4). De app hoort dat dus niet stil te doen.
  */
+/**
+ * WAT DE KLANT GEKREGEN HEEFT, NAAST WAT DE OFFERTE NU KOST.
+ *
+ * Een offerte bewaart de inkoopprijs, de marge en de uren — niet het bedrag.
+ * Nagerekend: offerte aanvaard voor € 1.661,84, 30% aanbetaald (€ 498,55),
+ * daarna het uurtarief van € 116,00 naar € 135,00. De eindfactuur werd
+ * € 1.232,26, samen met de aanbetaling € 1.730,81 — € 68,97 meer dan de klant
+ * heeft aanvaard. Zijn voorwaarden zeggen in artikel 4 dat een aanvaarde
+ * offerte zijn prijs houdt.
+ */
+describe('wat de klant geoffreerd kreeg', () => {
+  const oud = { ...INST, uurtariefCent: 11600, margePct: 58, btwPct: 21 };
+  const regels = [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine', aantal: 1, inkoopCent: 64900, margePct: 58, uren: 3, toebehoren: [] }];
+  const verstuurd = { regels, geoffreerdInclCent: 166184, geoffreerdOp: '2026-12-01T10:00:00.000Z' };
+
+  test('zonder wijziging komt er niets uit', () => {
+    assert.equal(geoffreerdVerschil(verstuurd, oud), null);
+  });
+
+  test('een hoger uurtarief levert het verschil op', () => {
+    const v = geoffreerdVerschil(verstuurd, { ...oud, uurtariefCent: 13500 });
+    assert.equal(v.geoffreerdInclCent, 166184);
+    assert.equal(v.nuInclCent, 173081);
+    assert.equal(v.verschilCent, 6897);
+    assert.equal(v.geoffreerdOp, '2026-12-01T10:00:00.000Z');
+  });
+
+  test('een lager uurtarief ook, met een min ervoor', () => {
+    const v = geoffreerdVerschil(verstuurd, { ...oud, uurtariefCent: 10000 });
+    assert.ok(v.verschilCent < 0, 'een lager tarief hoort een lager bedrag te geven');
+  });
+
+  /* Een offerte die nooit verstuurd is heeft geen bedrag bij de klant liggen,
+     dus valt er niets te vergelijken. */
+  test('een offerte die nooit verstuurd is geeft niets', () => {
+    assert.equal(geoffreerdVerschil({ regels }, oud), null);
+    assert.equal(geoffreerdVerschil({ regels, geoffreerdInclCent: 0 }, oud), null);
+  });
+
+  test('een regel erbij telt ook als verschil', () => {
+    const groter = {
+      ...verstuurd,
+      regels: [...regels, { id: 'r2', soort: 'demping', omschrijving: 'Deurdemping', aantal: 1, inkoopCent: 12000, margePct: 50, uren: 2, toebehoren: [] }],
+    };
+    const v = geoffreerdVerschil(groter, oud);
+    assert.ok(v.verschilCent > 0, 'een regel erbij hoort het bedrag te verhogen');
+  });
+
+  test('de korting telt mee', () => {
+    const v = geoffreerdVerschil({ ...verstuurd, kortingExclCent: 10000 }, oud);
+    assert.equal(v.nuInclCent, 166184 - Math.round(10000 * 1.21));
+  });
+
+  test('rare invoer maakt het niet stuk', () => {
+    for (const raar of [null, {}, { regels: null, geoffreerdInclCent: 'veel' },
+      { regels, geoffreerdInclCent: Infinity }, { regels, geoffreerdInclCent: {} }]) {
+      const v = geoffreerdVerschil(raar, oud);
+      if (v) {
+        assert.ok(Number.isFinite(v.nuInclCent), `nuInclCent is ${v.nuInclCent}`);
+        assert.ok(Number.isFinite(v.verschilCent), `verschilCent is ${v.verschilCent}`);
+      }
+    }
+  });
+
+  /* De som uit de melding: dit is wat de klant in totaal zou betalen. */
+  test('de eindfactuur na een tariefwijziging brengt meer in rekening', () => {
+    const geoffreerd = totalen(regels, oud).inclCent;
+    const aanbetaald = Math.round(geoffreerd * 0.3);
+    const eind = eindafrekening(regels, { ...oud, uurtariefCent: 13500 }, 0, aanbetaald);
+    assert.equal(geoffreerd, 166184);
+    assert.equal(aanbetaald + eind.teBetalenInclCent, 173081,
+      'samen hoort dit het nieuwe totaal te zijn');
+    assert.equal(aanbetaald + eind.teBetalenInclCent - geoffreerd, 6897);
+  });
+});
+
 describe('offertes die verschuiven door een tariefwijziging', () => {
   const oud = { ...INST, uurtariefCent: 11600, margePct: 58 };
   const klus = (nummer, status, uren, extra = {}) => ({

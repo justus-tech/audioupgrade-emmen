@@ -640,6 +640,46 @@ export function kortingNaarExcl(invoer, exclCent, zakelijk = false, btwPct = BTW
 }
 
 /**
+ * WAT DE KLANT GEOFFREERD KREEG, NAAST WAT DE OFFERTE NU KOST.
+ *
+ * WAAROM DIT BESTAAT
+ * Een offerte bewaart de inkoopprijs, de marge en de uren — niet het bedrag.
+ * Dat wordt elke keer opnieuw uitgerekend. Gaat het uurtarief daarna omhoog,
+ * of pas je een regel aan, dan verandert daarmee het bedrag van een offerte
+ * die de klant al aanvaard heeft.
+ *
+ * Nagerekend: offerte aanvaard voor € 1.661,84, 30% aanbetaald (€ 498,55),
+ * daarna het uurtarief van € 116,00 naar € 135,00. De eindfactuur werd
+ * € 1.232,26, samen met de aanbetaling € 1.730,81 — € 68,97 meer dan de klant
+ * heeft aanvaard, zonder dat iets er iets over zei.
+ *
+ * Zijn eigen voorwaarden zeggen het tegenovergestelde, artikel 4: "Voor een
+ * aanvaarde offerte geldt de prijs uit die offerte, ook als de prijzen op de
+ * website daarna wijzigen."
+ *
+ * HOE
+ * Bij het versturen legt de app vast welk bedrag er op de pdf stond. Deze
+ * functie zet dat naast het bedrag van nu. Komt er niets uit, dan is er niets
+ * aan de hand: de offerte is nooit verstuurd, of hij kost nog hetzelfde.
+ *
+ * Blokkeren doet de app niet. Is de klus gróter geworden, dan hoort het
+ * bedrag juist te verschillen — maar dan weet je het, en niet pas als de klant
+ * belt.
+ */
+export function geoffreerdVerschil(offerte, inst = STANDAARD_INSTELLINGEN) {
+  const geoffreerd = Math.round(Number(offerte?.geoffreerdInclCent) || 0);
+  if (!Number.isFinite(geoffreerd) || geoffreerd <= 0) return null;
+  const nu = totalen(offerte?.regels || [], inst, offerte?.kortingExclCent || 0).inclCent;
+  if (nu === geoffreerd) return null;
+  return {
+    geoffreerdInclCent: geoffreerd,
+    nuInclCent: nu,
+    verschilCent: nu - geoffreerd,
+    geoffreerdOp: typeof offerte?.geoffreerdOp === 'string' ? offerte.geoffreerdOp : '',
+  };
+}
+
+/**
  * WELKE OFFERTES VAN BEDRAG VERANDEREN ALS JE EEN INSTELLING AANPAST.
  *
  * WAAROM DIT BESTAAT

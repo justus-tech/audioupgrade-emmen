@@ -4043,6 +4043,110 @@ describe('de balk onderaan', alsGebouwd, () => {
  * verschuift — terwijl zijn eigen voorwaarden zeggen dat een aanvaarde offerte
  * zijn prijs houdt.
  */
+/**
+ * FACTUREREN VOOR EEN ANDER BEDRAG DAN DE KLANT HEEFT GEKREGEN.
+ *
+ * De hele gang nagespeeld: offerte van € 1.661,84 versturen, daarna het
+ * uurtarief van € 116,00 naar € 135,00, en dan de factuur maken. Zonder deze
+ * melding ging er € 1.730,81 de deur uit — € 68,97 meer dan de klant heeft
+ * aanvaard, en zijn voorwaarden zeggen in artikel 4 dat een aanvaarde offerte
+ * zijn prijs houdt.
+ */
+describe('factureren voor een ander bedrag dan geoffreerd', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  async function gang({ nieuwTarief = null, zegJa = true } = {}) {
+    const pagina = await browser.newPage(telefoon);
+    const fouten = [];
+    const vragen = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    pagina.on('dialog', (d) => { vragen.push(d.message()); return zegJa ? d.accept() : d.dismiss(); });
+    await pagina.goto(`${paginaUrl('headroom')}?tab=offerte`);
+    await pagina.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}');
+      s.offertes = [{
+        id: 'o-g', nummer: '2026-900', datum: '2026-12-01T10:00:00.000Z', status: 'verstuurd',
+        klant: { naam: 'Mark de Vries', adres: 'Hoofdstraat 1, 7811 AA Emmen' },
+        auto: { kenteken: 'XX99XX' },
+        regels: [{ id: 'r1', soort: 'carplay', omschrijving: 'Alpine', aantal: 1, inkoopCent: 64900, margePct: 58, uren: 3, toebehoren: [] }],
+        /* Dit legt de app vast bij het versturen: wat er op de pdf stond. */
+        geoffreerdInclCent: 166184,
+        geoffreerdOp: '2026-12-01T10:00:00.000Z',
+      }];
+      s.instellingen = { ...(s.instellingen || {}), uurtariefCent: 11600, margePct: 58, btwPct: 21, iban: 'NL00BANK0123456789', factuurVolgnummer: 1 };
+      localStorage.setItem('aue-werkbak-v1', JSON.stringify(s));
+    });
+    await pagina.reload();
+    await pagina.evaluate(() => document.querySelectorAll('.wb-open-offerte')[0]?.click());
+    if (nieuwTarief) {
+      await pagina.evaluate((t) => {
+        document.querySelector('[data-tab="instellingen"]').click();
+        const el = document.querySelector('#wb-i-uurtarief');
+        el.value = t;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        document.querySelector('[data-tab="offerte"]').click();
+      }, nieuwTarief);
+    }
+    const opScherm = await pagina.evaluate(() => {
+      const m = [...document.querySelectorAll('#wb-aanbetaling .wb-waarschuwing')]
+        .filter((el) => /gekregen/.test(el.innerText));
+      return {
+        tekst: m.map((el) => el.innerText.replace(/\s+/g, ' ').trim()),
+        rechts: m.map((el) => Math.round(el.getBoundingClientRect().right)),
+        breed: document.documentElement.scrollWidth,
+      };
+    });
+    vragen.length = 0;
+    await pagina.evaluate(() => document.querySelector('#wb-factuur')?.click());
+    await pagina.waitForTimeout(400);
+    const na = await pagina.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('aue-werkbak-v1') || '{}');
+      const o = (s.offertes || []).find((x) => x.nummer === '2026-900') || {};
+      return { facturen: (o.facturen || []).length, teller: s.instellingen?.factuurVolgnummer };
+    });
+    await pagina.close();
+    return { ...opScherm, vragen, na, fouten };
+  }
+
+  test('op het scherm staat wat de klant heeft gekregen', async () => {
+    const uit = await gang({ nieuwTarief: '135,00' });
+    assert.equal(uit.tekst.length, 1, `er staan ${uit.tekst.length} meldingen`);
+    assert.match(uit.tekst[0], /1\.661,84/);
+    assert.match(uit.tekst[0], /1\.730,81/);
+    assert.match(uit.tekst[0], /68,97 hoger/);
+    assert.match(uit.tekst[0], /artikel 4/);
+    assert.deepEqual(uit.fouten, []);
+  });
+
+  test('en past op een telefoon', async () => {
+    const uit = await gang({ nieuwTarief: '135,00' });
+    assert.ok(uit.rechts[0] > 0 && uit.rechts[0] <= 390, `de melding loopt tot ${uit.rechts[0]} pixels`);
+    assert.equal(uit.breed, 390, `de pagina is ${uit.breed} pixels breed geworden`);
+  });
+
+  test('de app vraagt het nog eens voor hij factureert', async () => {
+    const uit = await gang({ nieuwTarief: '135,00' });
+    const samen = uit.vragen.join(' ');
+    assert.match(samen, /niet meer wat de klant heeft gekregen/);
+    assert.match(samen, /1\.661,84/);
+    assert.match(samen, /1\.730,81/);
+  });
+
+  test('zeg je nee, dan gaat er geen factuur de deur uit', async () => {
+    const uit = await gang({ nieuwTarief: '135,00', zegJa: false });
+    assert.equal(uit.na.facturen, 0, 'er is tóch een factuur gemaakt');
+    assert.equal(uit.na.teller, 1, 'de factuurteller is tóch opgeschoven');
+  });
+
+  /* De tegenhanger: verandert er niets, dan hoort er geen melding en geen
+     extra vraag te zijn. Anders staat hij straks bij elke factuur in de weg. */
+  test('zonder wijziging blijft alles stil', async () => {
+    const uit = await gang({});
+    assert.deepEqual(uit.tekst, [], `er staat tóch een melding: ${uit.tekst.join(' | ')}`);
+    assert.doesNotMatch(uit.vragen.join(' '), /niet meer wat de klant heeft gekregen/);
+  });
+});
+
 describe('een tariefwijziging en verstuurde offertes', alsGebouwd, () => {
   const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 

@@ -977,7 +977,7 @@ import { APP } from '../data/app.js';
   import { APP, TABBLADEN } from '../data/app.js';
   import {
     SOORTEN, STANDAARD_INSTELLINGEN, euro, naarCent, getalOfNiets, toebehorenVan,
-    verschovenOffertes,
+    verschovenOffertes, geoffreerdVerschil,
     regelPrijs, totalen, marge,
     offertenummer, geldigTot, stuklijst, aanbetaling, eindafrekening,
     factuurnummer, kortingNaarExcl, datumNl, datumVeld, soortenIn, jaarwissel,
@@ -2673,6 +2673,7 @@ import { APP } from '../data/app.js';
     }
     const korting = offerte.kortingExclCent || 0;
     const alGefactureerd = alGefactureerdVan(offerte);
+    const anders = geoffreerdVerschil(offerte, staat.instellingen);
     let rijen;
 
     if (factuurSoort === 'aanbetaling') {
@@ -2717,6 +2718,19 @@ import { APP } from '../data/app.js';
            ${alGefactureerd.nummers.length > 1 ? 'voor samen' : 'van'}
            ${euro(alGefactureerd.inclCent)}. Nog een factuur erbij betekent dat
            de klant twee keer betaalt — tenzij de klus daarna groter is geworden.</p>`
+        : '') +
+      /* De offerte kost niet meer wat er op de verstuurde pdf stond. Dat
+         gebeurt vanzelf als het uurtarief of de marge verandert, want een
+         offerte bewaart de inkoop, de marge en de uren — niet het bedrag. */
+      (anders
+        ? `<p class="wb-waarschuwing">De klant heeft
+           <strong>${euro(anders.geoffreerdInclCent)}</strong> gekregen${anders.geoffreerdOp
+             ? ` op ${datumNl(anders.geoffreerdOp)}` : ''}, maar deze offerte kost nu
+           <strong>${euro(anders.nuInclCent)}</strong> —
+           ${euro(Math.abs(anders.verschilCent))}
+           ${anders.verschilCent > 0 ? 'hoger' : 'lager'}. Is de klus niet groter
+           geworden, dan houdt een aanvaarde offerte zijn prijs (je voorwaarden,
+           artikel 4).</p>`
         : '');
   }
 
@@ -4121,6 +4135,37 @@ import { APP } from '../data/app.js';
       if (!toch) return;
     }
     /**
+     * FACTUREER JE EEN ANDER BEDRAG DAN DE KLANT HEEFT GEKREGEN, DAN EERST VRAGEN.
+     *
+     * Een offerte bewaart de inkoopprijs, de marge en de uren — niet het
+     * bedrag. Dat wordt elke keer opnieuw uitgerekend met het uurtarief en de
+     * marge van dat moment. Nagerekend: offerte aanvaard voor € 1.661,84, 30%
+     * aanbetaald, daarna het uurtarief van € 116,00 naar € 135,00 — de
+     * eindfactuur werd € 1.232,26, samen € 1.730,81. Dat is € 68,97 meer dan
+     * de klant heeft aanvaard, en zijn eigen voorwaarden zeggen in artikel 4
+     * dat een aanvaarde offerte zijn prijs houdt.
+     *
+     * Blokkeren doen we niet: is de klus groter geworden, dan hoort het te
+     * verschillen. Maar dan weet je het, en niet pas als de klant belt.
+     */
+    const anders = geoffreerdVerschil(offerte, staat.instellingen);
+    if (anders) {
+      const omhoog = anders.verschilCent > 0;
+      const toch = confirm(
+        'Deze offerte kost nu niet meer wat de klant heeft gekregen.\n\n'
+        + `Verstuurd${anders.geoffreerdOp ? ` op ${datumNl(anders.geoffreerdOp)}` : ''}:  ${euro(anders.geoffreerdInclCent)}\n`
+        + `Nu:  ${euro(anders.nuInclCent)}\n`
+        + `Verschil:  ${euro(Math.abs(anders.verschilCent))} ${omhoog ? 'hoger' : 'lager'}\n\n`
+        + (omhoog
+          ? 'Is de klus groter geworden, dan klopt dit. Zo niet, dan betaalt de '
+            + 'klant meer dan hij heeft aanvaard — en volgens je eigen voorwaarden '
+            + '(artikel 4) houdt een aanvaarde offerte zijn prijs.\n\n'
+          : 'Is er werk af gegaan, dan klopt dit.\n\n')
+        + 'Toch versturen?'
+      );
+      if (!toch) return;
+    }
+    /**
      * Het adres is boven de honderd euro wettelijk verplicht op een factuur.
      * Daaronder mag een vereenvoudigde factuur. We blokkeren niet — Justus
      * kent zijn klant — maar we zeggen het wel, één keer, met het bedrag erbij.
@@ -4246,6 +4291,13 @@ import { APP } from '../data/app.js';
    */
   function bewaarNaVersturen() {
     if (!offerte.status || offerte.status === 'concept') offerte.status = 'verstuurd';
+    /* Vastleggen welk bedrag er op de pdf stond die nu de deur uit gaat. Een
+       offerte bewaart de inkoopprijs, de marge en de uren — niet het bedrag,
+       dus zonder dit is later niet meer na te gaan wat de klant heeft gekregen.
+       Elke keer bijwerken: de laatste pdf is wat de klant in handen heeft. */
+    offerte.geoffreerdInclCent =
+      totalen(offerte.regels, staat.instellingen, offerte.kortingExclCent || 0).inclCent;
+    offerte.geoffreerdOp = new Date().toISOString();
     /* De teller schuift niet meer hier op maar in bewaarOfferte, en alleen als
        de offerte er nog niet stond. Deed hij het hier ook, dan sprong hij bij
        elke verstuurde offerte twee nummers verder. */
