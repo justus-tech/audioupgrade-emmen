@@ -175,7 +175,7 @@ export default [
       },
       {
         q: "Hoe lang duurt zo'n inbouw bij een GLA?",
-        a: 'Voor de meeste GLA-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
+        a: 'Een geluidsupgrade in de GLA duurt minimaal twee werkdagen. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],
   },
@@ -259,7 +259,7 @@ export default [
       },
       {
         q: 'Hoe lang staat zo\'n auto bij jullie?',
-        a: 'Vaak langer dan een dag. Bij een GLE met volledige demping en een meerkanaals opbouw plannen we meerdere dagen. Wij zeggen vooraf precies hoeveel.',
+        a: 'Minimaal twee werkdagen. Bij een GLE met volledige demping en een meerkanaals opbouw plannen we meerdere dagen. Wij zeggen vooraf precies hoeveel.',
       },
     ],
   },
@@ -385,7 +385,7 @@ export default [
       },
       {
         q: 'Kan ik de auto dezelfde dag weer meenemen?',
-        a: 'Voor de meeste B-klasse-opdrachten één werkdag. Je brengt de auto \'s ochtends en rijdt aan het eind van de dag weg met een afgestemd systeem.',
+        a: 'Alleen bij draadloze CarPlay, die is in een dagdeel klaar. Voor een geluidsupgrade staat je B-klasse minimaal twee werkdagen bij ons.',
       },
     ],
   },

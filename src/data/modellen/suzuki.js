@@ -48,7 +48,7 @@ export default [
       },
       {
         q: "Kan ik hem 's avonds weer ophalen?",
-        a: 'Voor de meeste Swift-opdrachten één werkdag. Je brengt de auto \'s ochtends en rijdt er aan het eind van de dag mee weg.',
+        a: 'Nee, reken op minimaal twee werkdagen. Je brengt de Swift \'s ochtends en hij blijft staan tot alles is ingebouwd en nagekeken. Alleen CarPlay is in een dagdeel klaar.',
       },
     ],
   },

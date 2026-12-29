@@ -90,7 +90,7 @@ export default [
       },
       {
         q: 'Hoeveel tijd kost de inbouw in een Micra?',
-        a: 'Voor de meeste Micra-opdrachten één werkdag.',
+        a: 'Minimaal twee werkdagen. De Micra is compact, dus alles moet er zorgvuldig in en weer netjes dicht.',
       },
     ],
   },

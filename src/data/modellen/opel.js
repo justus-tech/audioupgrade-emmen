@@ -48,7 +48,7 @@ export default [
       },
       {
         q: 'Hoeveel tijd moet ik vrijhouden?',
-        a: 'Voor de meeste Corsa-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer, en dat zeggen we vooraf.',
+        a: 'Minimaal twee werkdagen voor een geluidsupgrade in de Corsa. Bij uitgebreide isolatie plannen we langer, en dat zeggen we vooraf.',
       },
     ],
   },
@@ -132,7 +132,7 @@ export default [
       },
       {
         q: 'Is dit een klus van een dag?',
-        a: 'Voor de meeste Astra-opdrachten één werkdag.',
+        a: 'Nee, je Astra staat minimaal twee werkdagen bij ons. Alleen draadloze CarPlay is in een dagdeel klaar.',
       },
     ],
   },
@@ -216,7 +216,7 @@ export default [
       },
       {
         q: 'Hoe lang duurt het bij een Karl?',
-        a: 'Voor de meeste Karl-opdrachten één werkdag.',
+        a: 'Voor nieuwe speakers en demping minimaal twee werkdagen. Ook in een kleine auto moeten de deurpanelen eraf en weer netjes terug.',
       },
     ],
   },

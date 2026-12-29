@@ -172,7 +172,7 @@ export default [
       },
       {
         q: 'Kost het afwerken van de raamloze deuren extra tijd?',
-        a: 'Voor de meeste 4-serie-opdrachten één werkdag. Bij raamloze deuren plannen we wat extra tijd in voor het zorgvuldig afwerken.',
+        a: 'Ja. Een 4-serie staat minimaal twee werkdagen bij ons, en voor raamloze deuren plannen we wat extra tijd in om ze zorgvuldig af te werken.',
       },
     ],
   },
@@ -382,7 +382,7 @@ export default [
       },
       {
         q: 'Hoeveel tijd moet ik ervoor uittrekken?',
-        a: 'Voor de meeste X1-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
+        a: 'Houd minimaal twee werkdagen vrij waarop je de X1 kunt missen. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],
   },
@@ -634,7 +634,7 @@ export default [
       },
       {
         q: 'Hoe lang staat zo\'n auto bij jullie?',
-        a: 'Langer dan een dag. Bij een X7 met volledige demping en een meerkanaals opbouw plannen we meerdere dagen. Wij zeggen vooraf precies hoeveel, zodat je vervoer kunt regelen.',
+        a: 'Minimaal twee werkdagen. Bij een X7 met volledige demping en een meerkanaals opbouw plannen we meerdere dagen. Wij zeggen vooraf precies hoeveel, zodat je vervoer kunt regelen.',
       },
     ],
   },

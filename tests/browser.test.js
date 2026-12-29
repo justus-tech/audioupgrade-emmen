@@ -6553,6 +6553,38 @@ describe('een bewaarde offerte openen', alsGebouwd, () => {
     totaal: document.querySelector('#wb-totaal')?.textContent.trim() || '',
   }));
 
+  /**
+   * DE INBOUWTIJD STAAT VANZELF OP EEN NIEUWE OFFERTE, NOOIT OP EEN OUDE.
+   *
+   * Bij een nieuwe offerte moet de klant altijd lezen hoe lang hij zijn auto
+   * kwijt is. Een offerte die al bij de klant ligt mag er bij het openen geen
+   * zin bij krijgen die hij nooit gezien heeft.
+   */
+  test('de inbouwtijd: standaard op een nieuwe, niet bij op een oude', async () => {
+    const { pagina, fouten } = await metOffertes('offerte', [COMPLEET]);
+    const tijd = () => pagina.inputValue('#wb-inbouwduur');
+    assert.equal(await tijd(), 'Minimaal twee werkdagen');
+
+    await pagina.click('#wb-bewaard .wb-open-offerte');
+    assert.equal(await tijd(), '', 'een oude offerte kreeg er een inbouwtijd bij');
+
+    await pagina.click('#wb-nieuw');
+    assert.equal(await tijd(), 'Minimaal twee werkdagen', 'een nieuwe offerte begint zonder inbouwtijd');
+
+    /* Een kortere klus vul je zelf in, en dat blijft staan. */
+    await pagina.click('#wb-pakketten .wb-toevoeg >> nth=0');
+    await pagina.fill('#wb-naam', 'Mark de Vries');
+    await pagina.fill('#wb-inbouwduur', 'Een dagdeel');
+    await pagina.click('#wb-bewaar');
+    await pagina.click('#wb-nieuw');
+    await pagina.locator('#wb-bewaard .wb-regel', { hasText: 'Mark de Vries' })
+      .first().locator('.wb-open-offerte').click();
+    assert.equal(await tijd(), 'Een dagdeel');
+
+    assert.deepEqual(fouten, []);
+    await pagina.close();
+  });
+
   test('uit de lijst eronder, ook zonder autoveld', async () => {
     const { pagina, fouten } = await metOffertes('offerte', [ZONDER_AUTO]);
     await pagina.click('#wb-bewaard .wb-open-offerte');

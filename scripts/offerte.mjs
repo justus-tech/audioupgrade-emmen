@@ -14,6 +14,7 @@
  *   - het weigert een bedrag dat door de afronding een cent verschuift, en
  *     stelt meteen een splitsing over twee regels voor;
  *   - het zet de aanbetalingszin met de echte bedragen erin;
+ *   - het zet de inbouwtijd erop, standaard "Minimaal twee werkdagen";
  *   - het controleert dat het totaal is wat jij verwacht;
  *   - het geeft de pdf de naam met het offertenummer en het kenteken erin.
  *
@@ -35,6 +36,7 @@ import {
   kortingNaarExcl, BTW_PCT,
 } from '../src/lib/headroom/rekenen.js';
 import { btwTerugrekenen, splitsExact, euroKort } from '../src/lib/headroom/prijsbepaling.js';
+import { STANDAARD_INBOUWDUUR, noemtEenDuur } from '../src/lib/headroom/inbouwduur.js';
 
 const WORTEL = fileURLToPath(new URL('../', import.meta.url));
 
@@ -204,6 +206,30 @@ export function bouwOfferte(invoer) {
     );
   }
 
+  /**
+   * DE INBOUWTIJD STAAT OP ELKE OFFERTE, EN OP ÉÉN PLEK.
+   *
+   * Laat je het veld weg, dan staat er "Minimaal twee werkdagen". Voor een
+   * klus die echt korter is schrijf je het zelf op, bijvoorbeeld "Een
+   * dagdeel". Leeg laten mag niet: dan weet de klant het weer niet.
+   *
+   * Noemt de opmerking ook een duur, dan stopt het script. Twee tijden op één
+   * blad is precies hoe een klant op "één werkdag" gaat rekenen.
+   */
+  const inbouwduur = invoer.inbouwduur == null ? STANDAARD_INBOUWDUUR : String(invoer.inbouwduur).trim();
+  if (!inbouwduur) {
+    throw new Error(
+      `"inbouwduur" is leeg. Laat het veld weg voor "${STANDAARD_INBOUWDUUR}", `
+      + 'of schrijf op hoe lang het wel duurt.'
+    );
+  }
+  if (noemtEenDuur(invoer.opmerking)) {
+    throw new Error(
+      `de opmerking noemt zelf hoe lang de inbouw duurt, en op de offerte staat al "${inbouwduur}".`
+      + '\n  Haal het uit de opmerking en zet het in "inbouwduur", dan staat er maar één tijd op.'
+    );
+  }
+
   const offerte = {
     nummer: invoer.nummer,
     datum,
@@ -219,6 +245,7 @@ export function bouwOfferte(invoer) {
     opAfstand: invoer.opAfstand !== false,
     startDirect: Boolean(invoer.startDirect),
     alleenWerk: Boolean(invoer.alleenWerk),
+    inbouwduur,
     voorwaardenBijlage: invoer.voorwaardenBijlage !== false,
   };
 
@@ -289,6 +316,7 @@ function main() {
   console.log(`  totaal       ${euro(t.inclCent)} incl. btw`);
   if (offerte.kortingExclCent) console.log(`  korting      ${euro(t.kortingInclCent)} incl. btw`);
   console.log(`  aanbetaling  ${euro(a.inclCent)}, restant ${euro(a.restInclCent)}`);
+  console.log(`  inbouwtijd   ${offerte.inbouwduur}`);
   console.log(`  geldig tot   ${offerte.geldigTot.toLocaleDateString('nl-NL')}`);
   console.log(`  regels       ${offerte.regels.length}`);
 }

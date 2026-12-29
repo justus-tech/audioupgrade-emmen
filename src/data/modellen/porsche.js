@@ -131,7 +131,7 @@ export default [
       },
       {
         q: 'Hoeveel dagen moet ik rekenen?',
-        a: 'Voor de meeste Macan-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
+        a: 'Minimaal twee werkdagen voor een Macan. Bij uitgebreide isolatie worden het er meer, en dat hoor je voordat je akkoord geeft.',
       },
     ],
   },

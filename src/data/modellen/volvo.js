@@ -131,7 +131,7 @@ export default [
       },
       {
         q: 'Staat de XC60 er een dag of langer?',
-        a: 'Voor de meeste XC60-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
+        a: 'Langer: reken op minimaal twee werkdagen. Bij uitgebreide isolatie van je XC60 komt daar tijd bij, en dat zeggen we vooraf.',
       },
     ],
   },
@@ -256,7 +256,7 @@ export default [
       },
       {
         q: 'Hoe lang staat zo\'n auto bij jullie?',
-        a: 'Vaak langer dan een dag. Bij volledige demping en een meerkanaals opbouw plannen we meerdere dagen, en dat zeggen we vooraf.',
+        a: 'Minimaal twee werkdagen. Bij volledige demping en een meerkanaals opbouw plannen we meerdere dagen, en dat zeggen we vooraf.',
       },
     ],
   },

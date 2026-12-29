@@ -423,7 +423,7 @@ export default [
       },
       {
         q: 'Kan ik de Q5 dezelfde dag weer ophalen?',
-        a: 'Voor de meeste Q5-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
+        a: 'Voor een geluidsupgrade niet: de Q5 staat dan minimaal twee werkdagen bij ons. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],
   },
@@ -465,7 +465,7 @@ export default [
       },
       {
         q: 'Hoe lang staat zo\'n auto bij jullie?',
-        a: 'Vaak langer dan een dag. Bij een Q7 met volledige demping en een meerkanaals opbouw plannen we meerdere dagen, en dat zeggen we vooraf.',
+        a: 'Minimaal twee werkdagen. Bij een Q7 met volledige demping en een meerkanaals opbouw plannen we meerdere dagen, en dat zeggen we vooraf.',
       },
     ],
   },

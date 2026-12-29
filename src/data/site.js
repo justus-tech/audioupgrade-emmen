@@ -415,7 +415,7 @@ export const PACKAGES = [
       '100% onzichtbare OEM-integratie.',
     ],
     cta: 'Kies Basis',
-    duur: 'Klaar in een halve dag',
+    duur: 'Je auto staat minimaal twee werkdagen bij ons',
     /**
      * Deze drie zijn door Justus zelf bepaald, en per onderdeel om een reden:
      *
@@ -466,7 +466,7 @@ export const PACKAGES = [
      */
     populair: true,
     cta: 'Kies Executive',
-    duur: 'Je auto staat twee werkdagen bij ons',
+    duur: 'Je auto staat minimaal twee werkdagen bij ons',
     /* Vier over de hele linie: een DSP-versterker, een verstopte subwoofer
        en een volledige afstemming. De vijf blijft voor de Reference. */
     scores: [

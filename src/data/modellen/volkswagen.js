@@ -19,7 +19,7 @@ export default [
     matchers: { merk: 'VOLKSWAGEN', model: /GOLF/ },
     title: 'VW Golf audio upgrade & CarPlay | Audio Upgrade Emmen',
     description:
-      'Betere speakers, echte bas en draadloos CarPlay in je VW Golf. All-in prijzen, inbouw in één dag, fabrieksgarantie blijft behouden.',
+      'Betere speakers, echte bas en draadloos CarPlay in je VW Golf. All-in prijzen inclusief inbouw, en je fabrieksgarantie blijft behouden.',
     intro:
       'De Golf is de meest verkochte auto van Nederland. Precies daarom bezuinigt Volkswagen op het geluid. Wat er af fabriek in zit is niet kapot, het is bewust goedkoop.',
     problems: [
@@ -142,7 +142,7 @@ export default [
     matchers: { merk: 'VOLKSWAGEN', model: /TIGUAN/ },
     title: 'VW Tiguan audio upgrade & CarPlay | Audio Upgrade Emmen',
     description:
-      'Meer body en echte bas in je VW Tiguan. Premium speakers, deurdemping, DSP en draadloos CarPlay. All-in prijs, inbouw in één dag.',
+      'Meer body en echte bas in je VW Tiguan. Premium speakers, deurdemping, DSP en draadloos CarPlay. All-in prijs, inclusief inbouw.',
     intro:
       'Een Tiguan heeft een groter interieur dan een Golf, maar krijgt in de basis vrijwel dezelfde audiocomponenten mee. Datzelfde geluid moet dus een veel grotere ruimte vullen. Dat hoor je.',
     problems: [
@@ -170,7 +170,7 @@ export default [
       },
       {
         q: 'Hoe lang ben ik mijn Tiguan kwijt?',
-        a: 'Voor de meeste Tiguan-opdrachten één werkdag. Je brengt de auto \'s ochtends en rijdt aan het eind van de dag weg met een afgestemd systeem. Bij uitgebreide isolatie of een Reference-opbouw plannen we langer, en dat zeggen we vooraf.',
+        a: 'Minimaal twee werkdagen. Je brengt de Tiguan de eerste dag \'s ochtends en krijgt hem terug als het systeem is ingebouwd en afgestemd. Bij uitgebreide isolatie of een Reference-opbouw plannen we langer, en dat zeggen we vooraf.',
       },
     ],
   },
@@ -226,7 +226,7 @@ export default [
     matchers: { merk: 'VOLKSWAGEN', model: /T-ROC/ },
     title: 'VW T-Roc audio upgrade & CarPlay | Audio Upgrade Emmen',
     description:
-      'Meer body en echte bas in je VW T-Roc. Premium speakers, deurdemping, DSP en draadloos CarPlay. All-in prijs, inbouw in één dag.',
+      'Meer body en echte bas in je VW T-Roc. Premium speakers, deurdemping, DSP en draadloos CarPlay. All-in prijs, inclusief inbouw.',
     intro:
       'De T-Roc is populair om zijn hoge zit en zijn formaat. Precies die twee dingen werken tegen het geluid dat er af fabriek in zit.',
     problems: [
@@ -338,7 +338,7 @@ export default [
       },
       {
         q: 'Hoeveel tijd kost dit bij een Touran?',
-        a: 'Voor de meeste Touran-opdrachten één werkdag. Bij uitgebreide isolatie plannen we langer.',
+        a: 'Je Touran staat minimaal twee werkdagen bij ons. Dempen we meer dan de voordeuren, dan plannen we langer.',
       },
     ],
   },

@@ -48,7 +48,7 @@ export default [
       },
       {
         q: "Breng ik hem 's ochtends en rijd ik er 's avonds mee weg?",
-        a: 'Voor de meeste Fiesta-opdrachten één werkdag. Je brengt hem \'s ochtends en rijdt aan het eind van de dag weg met een afgestemd systeem.',
+        a: 'Brengen \'s ochtends klopt, maar je Fiesta blijft minimaal twee werkdagen bij ons. Zo is er ook tijd om het systeem rustig af te stemmen.',
       },
     ],
   },

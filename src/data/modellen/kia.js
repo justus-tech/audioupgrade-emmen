@@ -174,7 +174,7 @@ export default [
       },
       {
         q: 'Hoe lang staat de Rio bij jullie?',
-        a: 'Voor de meeste Rio-opdrachten één werkdag.',
+        a: 'Reken op minimaal twee werkdagen. Regel dus even ander vervoer; binnen vijftien kilometer rond Emmen brengen we je thuis.',
       },
     ],
   },

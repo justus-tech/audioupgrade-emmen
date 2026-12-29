@@ -27,6 +27,7 @@ import { kernpunten, annuleertermijn } from './voorwaarden.js';
    mis, en dan staat er op een werkbon een ander kenteken dan op de site. */
 import { formatteerKenteken } from '../match.js';
 import { autoNaam } from './autos.js';
+import { inbouwduurVan, inbouwUitleg } from './inbouwduur.js';
 import { euro, regelPrijs, totalen, datumNl, btwVan, STANDAARD_INSTELLINGEN, nummerOfNiets, tekstOfNiets} from './rekenen.js';
 
 /**
@@ -196,11 +197,40 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
 
   /* ---- de totalen ----------------------------------------------------- */
   const t = totalen(regels, inst, offerte.kortingExclCent || 0);
-  const totaalHoogte = zakelijk ? 78 : 62;
+  const labelX = RECHTS - 132;
+
+  /**
+   * HOE LANG DE AUTO BLIJFT STAAN, LINKS NAAST HET TOTAAL.
+   *
+   * Niet tussen de kleine lettertjes eronder, want die leest niemand. Naast
+   * het bedrag kijkt iedereen, en die ruimte stond toch leeg: de offerte wordt
+   * er geen regel langer van. Zie inbouwduur.js.
+   */
+  const duur = inbouwduurVan(offerte);
+  /* Rechts staan de labels van de totalen; "Subtotaal excl. btw" steekt het
+     verst naar links uit, en daar mag deze tekst niet doorheen lopen. */
+  const duurBreedte = labelX - breedteVan('Subtotaal excl. btw', 9.5) - 16 - LINKS;
+  const duurRegels = duur ? breekAf(duur, duurBreedte, 11, true) : [];
+  const duurUitleg = duur && inbouwUitleg(duur) ? breekAf(inbouwUitleg(duur), duurBreedte, 8.5) : [];
+  const duurHoogte = duur ? 8 + 16 + duurRegels.length * 14 + duurUitleg.length * 11 : 0;
+
+  const totaalHoogte = Math.max(zakelijk ? 78 : 62, duurHoogte);
   if (y + totaalHoogte > ONDERGRENS) nieuweBladzijde({ metTabelkop: false });
 
   y += 8;
-  const labelX = RECHTS - 132;
+  let duurOnder = y;
+  if (duur) {
+    blokkop(doc, 'Inbouwtijd', LINKS, y);
+    duurOnder += 16;
+    for (const stuk of duurRegels) {
+      doc.tekst(stuk, LINKS, duurOnder, { grootte: 11, vet: true, kleur: KLEUR.inkt });
+      duurOnder += 14;
+    }
+    for (const stuk of duurUitleg) {
+      doc.tekst(stuk, LINKS, duurOnder, { grootte: 8.5, kleur: KLEUR.zacht });
+      duurOnder += 11;
+    }
+  }
 
   /**
    * De korting staat er als eigen regel op, en met het bedrag dat de klant
@@ -241,7 +271,7 @@ export function offertePdf(offerte, inst = STANDAARD_INSTELLINGEN) {
       : `Inclusief montage en ${btwVan(inst)}% btw (${euro(t.btwCent)}).`,
     RECHTS, y, { grootte: 8, kleur: KLEUR.zacht, uitlijnen: 'rechts' }
   );
-  y += 30;
+  y = Math.max(y + 30, duurOnder + 14);
 
   /* ---- de afspraken --------------------------------------------------- */
   /**
