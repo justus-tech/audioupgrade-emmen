@@ -192,11 +192,15 @@ import { APP } from '../data/app.js';
       </div>
 
       <label class="wb-breed wb-opmerking">Inbouwtijd op de offerte
-        <input type="text" id="wb-inbouwduur" placeholder="Minimaal twee werkdagen" />
+        <input type="text" id="wb-inbouwduur" placeholder="Bijvoorbeeld: Een dagdeel" />
       </label>
       <p class="wb-uitleg">
         Staat groot naast het totaal, zodat de klant weet hoe lang hij zijn auto kwijt is.
-        Is de klus echt korter, schrijf dan bijvoorbeeld "Een dagdeel".
+        Bij een pakket vult de app hem zelf in. Je kunt hem altijd aanpassen.
+      </p>
+      <p class="wb-waarschuwing" id="wb-inbouwduur-leeg" hidden>
+        Er staat nog geen inbouwtijd op deze offerte. Vul in hoe lang de auto bij je staat.
+        Een grote klus is "Minimaal twee werkdagen".
       </p>
 
       <label class="wb-breed wb-opmerking">Opmerking op de offerte (optioneel)
@@ -992,7 +996,7 @@ import { APP } from '../data/app.js';
     alBetaaldVan, alGefactureerdVan,
   } from '../lib/headroom/rekenen.js';
   import { offertePdf, pdfBestandsnaam } from '../lib/headroom/offerte-pdf.js';
-  import { STANDAARD_INBOUWDUUR, inbouwduurVan, inbouwZin } from '../lib/headroom/inbouwduur.js';
+  import { duurVoorRegels, inbouwduurVan, inbouwZin } from '../lib/headroom/inbouwduur.js';
   import {
     herroepingPdf, herroepingBestandsnaam, hoortErBij,
   } from '../lib/headroom/herroeping.js';
@@ -1427,8 +1431,11 @@ import { APP } from '../data/app.js';
     auto: {},
     regels: [],
     opmerking: '',
-    /* Staat vanzelf op elke nieuwe offerte. Zie inbouwduur.js. */
-    inbouwduur: STANDAARD_INBOUWDUUR,
+    /* Hoort bij de regels en wordt daar vanzelf uit gehaald. `inbouwduurBij`
+       onthoudt bij welke regels; `null` betekent: zelf ingevuld, afblijven.
+       Zie werkInbouwduurBij(). */
+    inbouwduur: '',
+    inbouwduurBij: '',
     /* De afspraken die anders per WhatsApp gingen. Standaard aan: verreweg de
        meeste offertes gaan via WhatsApp de deur uit, en dat is een afspraak op
        afstand. `startDirect` staat uit, want dat moet de klant zelf vragen. */
@@ -1495,6 +1502,7 @@ import { APP } from '../data/app.js';
       /* Een offerte van vóór dit veld houdt geen inbouwtijd. Anders kwam er bij
          het openen een zin bij die de klant nooit gekregen heeft. */
       inbouwduur: typeof kopie.inbouwduur === 'string' ? kopie.inbouwduur : '',
+      inbouwduurBij: typeof kopie.inbouwduurBij === 'string' ? kopie.inbouwduurBij : null,
     };
   }
 
@@ -1749,8 +1757,16 @@ import { APP } from '../data/app.js';
   });
   $('#wb-opmerking').addEventListener('input', (e) => { offerte.opmerking = e.target.value; });
   $('#wb-opmerking').addEventListener('change', bewaarConcept);
-  $('#wb-inbouwduur').addEventListener('input', (e) => { offerte.inbouwduur = e.target.value; });
-  $('#wb-inbouwduur').addEventListener('change', bewaarConcept);
+  $('#wb-inbouwduur').addEventListener('input', (e) => {
+    offerte.inbouwduur = e.target.value;
+    /* Zelf getypt blijft staan. Maak je het veld leeg, dan mag de app het weer
+       invullen. */
+    offerte.inbouwduurBij = e.target.value.trim() ? null : '';
+  });
+  $('#wb-inbouwduur').addEventListener('change', () => {
+    werkInbouwduurBij();
+    bewaarConcept();
+  });
 
   /* ================= DE AFSPRAAK EN DE AGENDA ================= */
   ['inbouwdatum', 'inbouwtijd'].forEach((veld) => {
@@ -2753,7 +2769,25 @@ import { APP } from '../data/app.js';
 
   $('#wb-aanbetaling-pct').addEventListener('input', tekenAanbetaling);
 
+  /**
+   * DE INBOUWTIJD LOOPT MEE MET WAT ER OP DE OFFERTE STAAT.
+   *
+   * Alleen als de regels echt veranderd zijn. Een offerte die je alleen maar
+   * opent houdt dus de tijd die de klant gelezen heeft, ook als die op de site
+   * intussen anders is.
+   */
+  function werkInbouwduurBij() {
+    const bij = offerte.regels.map((r) => r?.omschrijving ?? '').join(' | ');
+    if (offerte.inbouwduurBij !== null && offerte.inbouwduurBij !== bij) {
+      offerte.inbouwduur = duurVoorRegels(offerte.regels);
+      offerte.inbouwduurBij = bij;
+      $('#wb-inbouwduur').value = offerte.inbouwduur;
+    }
+    $('#wb-inbouwduur-leeg').hidden = !offerte.regels.length || !!inbouwduurVan(offerte);
+  }
+
   function tekenAlles() {
+    werkInbouwduurBij();
     bewaarConcept();
     tekenAfspraak();
     tekenKorting();

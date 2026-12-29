@@ -68,6 +68,7 @@ describe('de offerte opbouwen', () => {
     datum: '2026-09-18',
     klant: { naam: 'Voorbeeld' },
     regels: [regel('895,00'), regel('495,00'), regel('205,00')],
+    inbouwduur: 'Minimaal twee werkdagen',
   };
 
   test('het totaal is precies de som van de bedragen zoals je ze opschreef', () => {

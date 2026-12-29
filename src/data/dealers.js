@@ -91,7 +91,7 @@ export const DEALERS = {
       {
         kop: 'Wij bouwen in',
         tekst:
-          'De auto komt naar de Charles Darwinstraat in Emmen, of wij halen hem op binnen vijftien kilometer. Reken op minimaal twee werkdagen, en op twee tot drie dagen voor het grootste pakket.',
+          'De auto komt naar de Charles Darwinstraat in Emmen, of wij halen hem op binnen vijftien kilometer. Eén werkdag voor het instappakket, minimaal twee voor een compleet systeem en twee tot drie voor het grootste.',
       },
       {
         kop: 'De auto staat op tijd terug',
@@ -138,7 +138,7 @@ export const DEALERS = {
     },
     {
       q: 'Hoe lang staat de auto bij jullie?',
-      a: 'Minimaal twee werkdagen, en twee à drie dagen voor het grootste pakket. Draadloze CarPlay is in een dagdeel klaar. We plannen het zo dat de auto terug is vóór je afleverdatum, en die datum spreken we van tevoren af.',
+      a: 'Van één werkdag voor het instappakket tot twee à drie dagen voor de grootste. Een compleet systeem met DSP en subwoofer duurt minimaal twee werkdagen. Draadloze CarPlay is in een dagdeel klaar. We plannen het zo dat de auto terug is vóór je afleverdatum, en die datum spreken we van tevoren af.',
     },
     {
       q: 'Werken jullie met elk merk?',

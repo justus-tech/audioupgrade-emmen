@@ -48,7 +48,7 @@ export default [
       },
       {
         q: 'Hoeveel tijd moet ik vrijhouden?',
-        a: 'Minimaal twee werkdagen voor een geluidsupgrade in de Corsa. Bij uitgebreide isolatie plannen we langer, en dat zeggen we vooraf.',
+        a: 'Minimaal twee werkdagen als er een DSP en een subwoofer in je Corsa komen, minder voor een kleinere klus. Bij uitgebreide isolatie plannen we langer, en dat zeggen we vooraf.',
       },
     ],
   },
@@ -132,7 +132,7 @@ export default [
       },
       {
         q: 'Is dit een klus van een dag?',
-        a: 'Nee, je Astra staat minimaal twee werkdagen bij ons. Alleen draadloze CarPlay is in een dagdeel klaar.',
+        a: 'Dat ligt aan het pakket. Draadloze CarPlay is in een dagdeel klaar; voor een compleet systeem staat je Astra minimaal twee werkdagen bij ons.',
       },
     ],
   },
@@ -216,7 +216,7 @@ export default [
       },
       {
         q: 'Hoe lang duurt het bij een Karl?',
-        a: 'Voor nieuwe speakers en demping minimaal twee werkdagen. Ook in een kleine auto moeten de deurpanelen eraf en weer netjes terug.',
+        a: 'Komt er ook een DSP en een subwoofer in, dan minimaal twee werkdagen. Ook in een kleine auto moeten de deurpanelen eraf en weer netjes terug.',
       },
     ],
   },

@@ -447,6 +447,7 @@ describe('het offertescript levert de bijlage mee', () => {
       auto: { kenteken: 'XX99XX', merk: 'Ford', model: 'Focus' },
       regels: [{ omschrijving: 'Werk', incl: '345,00' }],
       verwachtTotaalIncl: '345,00',
+      inbouwduur: 'Een dagdeel',
       ...extra,
     }));
     execFileSync(process.execPath, [script, '--invoer', blad, '--uit', map], { encoding: 'utf8' });

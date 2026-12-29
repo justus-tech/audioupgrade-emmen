@@ -66,7 +66,7 @@ const PAKKETTEN_DE = {
       '100% unsichtbare Integration ins Werkssystem.',
     ],
     cta: 'Basis anfragen',
-    duur: 'Ihr Auto bleibt mindestens zwei Werktage bei uns',
+    duur: 'Fertig an einem Werktag',
   },
   'oem-plus-executive': {
     naam: "The OEM+ Executive",
@@ -220,7 +220,7 @@ const PAKKETTEN_EN = {
        "Acoustic Foundation" is. De knop wees dus naar een naam die nergens
        op de pagina stond. */
     cta: 'Ask about the Foundation',
-    duur: 'Your car stays with us for at least two working days',
+    duur: 'Ready in one working day',
   },
   'oem-plus-executive': {
     naam: "The OEM+ Executive",
@@ -410,7 +410,7 @@ const DE = {
           /* Tekst van main, met één verandering: aan het eind van de dag
              opgehaald worden kan niet als de auto twee tot drie dagen
              blijft staan. Dat was juist de tegenspraak. */
-          'Das hängt vom Paket ab. Eine kabellose CarPlay-Aufrüstung ist an einem Vormittag oder Nachmittag fertig. Für Akustische Basis und The OEM+ Executive bleibt Ihr Auto mindestens zwei Werktage bei uns. The Reference Edition dauert zwei bis drei Tage, denn die Abstimmung braucht Zeit. Bleibt Ihr Auto stehen, fahren wir Sie im Umkreis von fünfzehn Kilometern um Emmen nach Hause und holen Sie wieder ab, sobald es fertig ist.',
+          'Das hängt vom Paket ab. Eine kabellose CarPlay-Aufrüstung ist an einem Vormittag oder Nachmittag fertig. Akustische Basis ist an einem Werktag fertig. Für The OEM+ Executive bleibt Ihr Auto mindestens zwei Werktage bei uns. The Reference Edition dauert zwei bis drei Tage, denn die Abstimmung braucht Zeit. Bleibt Ihr Auto stehen, fahren wir Sie im Umkreis von fünfzehn Kilometern um Emmen nach Hause und holen Sie wieder ab, sobald es fertig ist.',
       },
       {
         vraag: 'Passt das auch in mein Auto?',
@@ -631,7 +631,7 @@ const EN = {
           /* Tekst van main, met één verandering: aan het eind van de dag
              opgehaald worden kan niet als de auto twee tot drie dagen
              blijft staan. Dat was juist de tegenspraak. */
-          'It depends on the package. A wireless CarPlay upgrade is done within a morning or an afternoon. For Acoustic Basis and The OEM+ Executive your car stays with us for at least two working days. The Reference Edition takes two to three days, because the tuning needs time. If your car stays, we drive you home within fifteen kilometres of Emmen and pick you up once it is ready.',
+          'It depends on the package. A wireless CarPlay upgrade is done within a morning or an afternoon. Acoustic Basis takes one working day. For The OEM+ Executive your car stays with us for at least two working days. The Reference Edition takes two to three days, because the tuning needs time. If your car stays, we drive you home within fifteen kilometres of Emmen and pick you up once it is ready.',
       },
       {
         vraag: 'Will it fit my car?',

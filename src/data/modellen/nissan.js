@@ -90,7 +90,7 @@ export default [
       },
       {
         q: 'Hoeveel tijd kost de inbouw in een Micra?',
-        a: 'Minimaal twee werkdagen. De Micra is compact, dus alles moet er zorgvuldig in en weer netjes dicht.',
+        a: 'Dat hangt af van wat je kiest. Met een DSP en een subwoofer minimaal twee werkdagen: de Micra is compact, dus alles moet er zorgvuldig in en weer netjes dicht.',
       },
     ],
   },

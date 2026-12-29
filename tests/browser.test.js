@@ -6554,32 +6554,45 @@ describe('een bewaarde offerte openen', alsGebouwd, () => {
   }));
 
   /**
-   * DE INBOUWTIJD STAAT VANZELF OP EEN NIEUWE OFFERTE, NOOIT OP EEN OUDE.
+   * DE INBOUWTIJD HOORT BIJ DE KLUS, EN KOMT NOOIT BIJ OP EEN OUDE OFFERTE.
    *
-   * Bij een nieuwe offerte moet de klant altijd lezen hoe lang hij zijn auto
-   * kwijt is. Een offerte die al bij de klant ligt mag er bij het openen geen
+   * Een grote klus krijgt vanzelf twee dagen, klein werk zijn eigen tijd. Een offerte die al bij de klant ligt mag er bij het openen geen
    * zin bij krijgen die hij nooit gezien heeft.
    */
-  test('de inbouwtijd: standaard op een nieuwe, niet bij op een oude', async () => {
+  test('de inbouwtijd volgt het pakket, en komt niet bij op een oude offerte', async () => {
     const { pagina, fouten } = await metOffertes('offerte', [COMPLEET]);
     const tijd = () => pagina.inputValue('#wb-inbouwduur');
-    assert.equal(await tijd(), 'Minimaal twee werkdagen');
+    const pakket = (naam) => pagina.locator('#wb-pakketten .wb-toevoeg', { hasText: naam }).click();
+    const melding = () => pagina.isVisible('#wb-inbouwduur-leeg');
+    assert.equal(await tijd(), '');
 
     await pagina.click('#wb-bewaard .wb-open-offerte');
     assert.equal(await tijd(), '', 'een oude offerte kreeg er een inbouwtijd bij');
 
     await pagina.click('#wb-nieuw');
-    assert.equal(await tijd(), 'Minimaal twee werkdagen', 'een nieuwe offerte begint zonder inbouwtijd');
+    assert.equal(await melding(), false, 'een lege offerte hoeft nog geen inbouwtijd');
 
-    /* Een kortere klus vul je zelf in, en dat blijft staan. */
-    await pagina.click('#wb-pakketten .wb-toevoeg >> nth=0');
+    await pakket('CarPlay');
+    assert.equal(await tijd(), 'Een dagdeel', 'een kleine klus kreeg niet zijn eigen tijd');
+    await pakket('Executive');
+    assert.equal(await tijd(), 'Minimaal twee werkdagen');
+
+    /* Eigen werk kan de app niet raden: dan vraagt hij erom. */
+    await pagina.click('#wb-nieuw');
+    await pagina.click('#wb-eigen-regel');
+    assert.equal(await tijd(), '');
+    assert.equal(await melding(), true, 'zonder inbouwtijd hoort er een melding te staan');
+
+    /* Wat je zelf typt blijft staan, ook als er een pakket bij komt. */
     await pagina.fill('#wb-naam', 'Mark de Vries');
-    await pagina.fill('#wb-inbouwduur', 'Een dagdeel');
+    await pagina.fill('#wb-inbouwduur', 'Drie werkdagen');
+    await pakket('CarPlay');
+    assert.equal(await melding(), false);
     await pagina.click('#wb-bewaar');
     await pagina.click('#wb-nieuw');
     await pagina.locator('#wb-bewaard .wb-regel', { hasText: 'Mark de Vries' })
       .first().locator('.wb-open-offerte').click();
-    assert.equal(await tijd(), 'Een dagdeel');
+    assert.equal(await tijd(), 'Drie werkdagen');
 
     assert.deepEqual(fouten, []);
     await pagina.close();

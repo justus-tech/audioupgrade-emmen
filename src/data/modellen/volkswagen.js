@@ -170,7 +170,7 @@ export default [
       },
       {
         q: 'Hoe lang ben ik mijn Tiguan kwijt?',
-        a: 'Minimaal twee werkdagen. Je brengt de Tiguan de eerste dag \'s ochtends en krijgt hem terug als het systeem is ingebouwd en afgestemd. Bij uitgebreide isolatie of een Reference-opbouw plannen we langer, en dat zeggen we vooraf.',
+        a: 'Voor een compleet systeem met DSP en subwoofer minimaal twee werkdagen. Je brengt de Tiguan de eerste dag \'s ochtends en krijgt hem terug als het systeem is ingebouwd en afgestemd. Bij uitgebreide isolatie of een Reference-opbouw plannen we langer, en dat zeggen we vooraf.',
       },
     ],
   },
@@ -338,7 +338,7 @@ export default [
       },
       {
         q: 'Hoeveel tijd kost dit bij een Touran?',
-        a: 'Je Touran staat minimaal twee werkdagen bij ons. Dempen we meer dan de voordeuren, dan plannen we langer.',
+        a: 'Met een DSP en een subwoofer erin staat je Touran minimaal twee werkdagen bij ons. Dempen we meer dan de voordeuren, dan plannen we langer.',
       },
     ],
   },

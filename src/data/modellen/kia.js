@@ -174,7 +174,7 @@ export default [
       },
       {
         q: 'Hoe lang staat de Rio bij jullie?',
-        a: 'Reken op minimaal twee werkdagen. Regel dus even ander vervoer; binnen vijftien kilometer rond Emmen brengen we je thuis.',
+        a: 'Met een DSP en een subwoofer erbij minimaal twee werkdagen. Regel dan even ander vervoer; binnen vijftien kilometer rond Emmen brengen we je thuis.',
       },
     ],
   },

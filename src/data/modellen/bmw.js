@@ -172,7 +172,7 @@ export default [
       },
       {
         q: 'Kost het afwerken van de raamloze deuren extra tijd?',
-        a: 'Ja. Een 4-serie staat minimaal twee werkdagen bij ons, en voor raamloze deuren plannen we wat extra tijd in om ze zorgvuldig af te werken.',
+        a: 'Ja, daar plannen we wat extra tijd voor in, want ze moeten zorgvuldig worden afgewerkt. Een complete opbouw met DSP en subwoofer in een 4-serie duurt minimaal twee werkdagen.',
       },
     ],
   },
@@ -382,7 +382,7 @@ export default [
       },
       {
         q: 'Hoeveel tijd moet ik ervoor uittrekken?',
-        a: 'Houd minimaal twee werkdagen vrij waarop je de X1 kunt missen. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
+        a: 'Kies je een systeem met DSP en subwoofer, houd dan minimaal twee werkdagen vrij waarop je de X1 kunt missen. Een kleinere klus is sneller klaar. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],
   },
@@ -634,7 +634,7 @@ export default [
       },
       {
         q: 'Hoe lang staat zo\'n auto bij jullie?',
-        a: 'Minimaal twee werkdagen. Bij een X7 met volledige demping en een meerkanaals opbouw plannen we meerdere dagen. Wij zeggen vooraf precies hoeveel, zodat je vervoer kunt regelen.',
+        a: 'Voor een compleet systeem minimaal twee werkdagen. Bij een X7 met volledige demping en een meerkanaals opbouw plannen we meerdere dagen. Wij zeggen vooraf precies hoeveel, zodat je vervoer kunt regelen.',
       },
     ],
   },

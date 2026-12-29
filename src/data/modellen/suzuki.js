@@ -48,7 +48,7 @@ export default [
       },
       {
         q: "Kan ik hem 's avonds weer ophalen?",
-        a: 'Nee, reken op minimaal twee werkdagen. Je brengt de Swift \'s ochtends en hij blijft staan tot alles is ingebouwd en nagekeken. Alleen CarPlay is in een dagdeel klaar.',
+        a: 'Bij CarPlay wel, dat is in een dagdeel klaar. Komt er een subwoofer met DSP in, reken dan op minimaal twee werkdagen: de Swift blijft staan tot alles is ingebouwd en nagekeken.',
       },
     ],
   },

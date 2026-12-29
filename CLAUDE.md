@@ -206,11 +206,13 @@ de aanbetalingszin met de echte bedragen erin, controleren dat het totaal klopt
 met wat je hebt afgesproken, en de pdf de naam geven met het offertenummer en het
 kenteken erin. `offerte.voorbeeld.json` laat zien hoe zo'n invulblad eruitziet.
 
-**De inbouwtijd staat op elke offerte.** Geluidsinbouw duurt minimaal twee
-werkdagen, en de klant moet dat vooraf weten. Laat je `inbouwduur` weg, dan
-staat dat er vanzelf. Voor een kortere klus vul je hem in ("Een dagdeel"). Zet
-de duur nooit in de opmerking: dan stopt het script, want twee tijden op één
-blad levert een teleurgestelde klant op.
+**De inbouwtijd staat op elke offerte.** Een grote klus duurt minimaal twee
+werkdagen, en de klant moet dat vooraf weten. Dat geldt alleen voor de grote
+klussen: CarPlay en ander klein werk houden hun eigen tijd. Bij een pakket van
+de site vult het script de tijd zelf in (`inbouwduur` en `grooteKlus` in
+`src/data/site.js`). Bij ander werk vul je `inbouwduur` in, anders stopt het
+script. Zet de duur nooit in de opmerking: twee tijden op één blad levert een
+teleurgestelde klant op.
 
 ### WhatsApp-berichten ophalen
 

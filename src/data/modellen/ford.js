@@ -48,7 +48,7 @@ export default [
       },
       {
         q: "Breng ik hem 's ochtends en rijd ik er 's avonds mee weg?",
-        a: 'Brengen \'s ochtends klopt, maar je Fiesta blijft minimaal twee werkdagen bij ons. Zo is er ook tijd om het systeem rustig af te stemmen.',
+        a: 'Bij een kleine klus wel. Krijgt je Fiesta ook een DSP en een subwoofer, dan blijft hij minimaal twee werkdagen bij ons. Zo is er tijd om het systeem rustig af te stemmen.',
       },
     ],
   },

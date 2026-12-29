@@ -131,7 +131,7 @@ export default [
       },
       {
         q: 'Hoeveel dagen moet ik rekenen?',
-        a: 'Minimaal twee werkdagen voor een Macan. Bij uitgebreide isolatie worden het er meer, en dat hoor je voordat je akkoord geeft.',
+        a: 'Minimaal twee werkdagen voor een compleet systeem in je Macan. Bij uitgebreide isolatie worden het er meer, en dat hoor je voordat je akkoord geeft.',
       },
     ],
   },

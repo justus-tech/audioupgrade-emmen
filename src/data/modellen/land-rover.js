@@ -134,7 +134,7 @@ export default [
       },
       {
         q: 'Hoe lang heb ik de Evoque niet?',
-        a: 'Minimaal twee werkdagen, van de ochtend dat je hem brengt tot alles is nagekeken. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
+        a: 'Voor een systeem met DSP en subwoofer minimaal twee werkdagen, van de ochtend dat je hem brengt tot alles is nagekeken. Bij uitgebreide isolatie plannen we langer en zeggen we dat vooraf.',
       },
     ],
   },
@@ -267,7 +267,7 @@ export default [
       },
       {
         q: 'Hoe lang staat zo\'n auto bij jullie?',
-        a: 'Minimaal twee werkdagen. Bij een Discovery met volledige demping en een meerkanaals opbouw plannen we meerdere dagen, en dat zeggen we vooraf.',
+        a: 'Voor een compleet systeem minimaal twee werkdagen. Bij een Discovery met volledige demping en een meerkanaals opbouw plannen we meerdere dagen, en dat zeggen we vooraf.',
       },
     ],
   },

@@ -14,7 +14,7 @@
  *   - het weigert een bedrag dat door de afronding een cent verschuift, en
  *     stelt meteen een splitsing over twee regels voor;
  *   - het zet de aanbetalingszin met de echte bedragen erin;
- *   - het zet de inbouwtijd erop, standaard "Minimaal twee werkdagen";
+ *   - het zet de inbouwtijd erop: vanzelf bij een pakket, anders vul je hem in;
  *   - het controleert dat het totaal is wat jij verwacht;
  *   - het geeft de pdf de naam met het offertenummer en het kenteken erin.
  *
@@ -36,7 +36,7 @@ import {
   kortingNaarExcl, BTW_PCT,
 } from '../src/lib/headroom/rekenen.js';
 import { btwTerugrekenen, splitsExact, euroKort } from '../src/lib/headroom/prijsbepaling.js';
-import { STANDAARD_INBOUWDUUR, noemtEenDuur } from '../src/lib/headroom/inbouwduur.js';
+import { GROTE_KLUS, duurVoorRegels, noemtEenDuur } from '../src/lib/headroom/inbouwduur.js';
 
 const WORTEL = fileURLToPath(new URL('../', import.meta.url));
 
@@ -209,18 +209,19 @@ export function bouwOfferte(invoer) {
   /**
    * DE INBOUWTIJD STAAT OP ELKE OFFERTE, EN OP ÉÉN PLEK.
    *
-   * Laat je het veld weg, dan staat er "Minimaal twee werkdagen". Voor een
-   * klus die echt korter is schrijf je het zelf op, bijvoorbeeld "Een
-   * dagdeel". Leeg laten mag niet: dan weet de klant het weer niet.
+   * Bij een pakket van de site weet het script de tijd zelf. Alleen de grote
+   * klussen krijgen "Minimaal twee werkdagen". Bij ander werk is het niet te
+   * raden, dus dan schrijf je het op en stopt het script zolang het er niet
+   * staat: anders weet de klant het weer niet.
    *
    * Noemt de opmerking ook een duur, dan stopt het script. Twee tijden op één
    * blad is precies hoe een klant op "één werkdag" gaat rekenen.
    */
-  const inbouwduur = invoer.inbouwduur == null ? STANDAARD_INBOUWDUUR : String(invoer.inbouwduur).trim();
+  const inbouwduur = String(invoer.inbouwduur ?? '').trim() || duurVoorRegels(invoer.regels);
   if (!inbouwduur) {
     throw new Error(
-      `"inbouwduur" is leeg. Laat het veld weg voor "${STANDAARD_INBOUWDUUR}", `
-      + 'of schrijf op hoe lang het wel duurt.'
+      '"inbouwduur" ontbreekt, en uit de regels is niet te halen hoe lang deze klus duurt.'
+      + `\n  Grote klus: "${GROTE_KLUS}". Kleine klus: de echte tijd, bijvoorbeeld "Een dagdeel".`
     );
   }
   if (noemtEenDuur(invoer.opmerking)) {

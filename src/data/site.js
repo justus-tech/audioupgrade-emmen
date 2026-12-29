@@ -362,6 +362,9 @@ export const POSTADRES = `${SITE.postStreet}, ${SITE.postPostalCode} ${SITE.city
  *   scores     de balkjes van de oude site, op een schaal van 5
  *   populair   het label "Meest Gekozen"
  *   duur       hoe lang de auto bij ons staat
+ *   inbouwduur dezelfde tijd, zoals hij op een offerte komt
+ *   grooteKlus duurt minimaal twee werkdagen (Justus, 29 december 2026:
+ *              "alleen de grote klussen"). Zie lib/headroom/inbouwduur.js
  *
  * De tijden bij `duur` zijn door Justus nagelopen en bevestigd op 24 augustus
  * 2026. Het blijft een belofte aan de klant: verandert er iets aan de manier
@@ -388,6 +391,7 @@ export const PACKAGES = [
     ],
     cta: 'Kies CarPlay',
     duur: 'Klaar in een dagdeel',
+    inbouwduur: 'Een dagdeel',
     /* Audio op 2 en niet op 3. Dit pakket raakt je speakers niet aan; het
        enige dat je wint is een betere bron. Stond het hoger, dan leek CarPlay
        op een modelpagina beter te klinken dan de Akoestische Basis ernaast —
@@ -415,7 +419,8 @@ export const PACKAGES = [
       '100% onzichtbare OEM-integratie.',
     ],
     cta: 'Kies Basis',
-    duur: 'Je auto staat minimaal twee werkdagen bij ons',
+    duur: 'Klaar in één werkdag',
+    inbouwduur: 'Eén werkdag',
     /**
      * Deze drie zijn door Justus zelf bepaald, en per onderdeel om een reden:
      *
@@ -467,6 +472,8 @@ export const PACKAGES = [
     populair: true,
     cta: 'Kies Executive',
     duur: 'Je auto staat minimaal twee werkdagen bij ons',
+    inbouwduur: 'Minimaal twee werkdagen',
+    grooteKlus: true,
     /* Vier over de hele linie: een DSP-versterker, een verstopte subwoofer
        en een volledige afstemming. De vijf blijft voor de Reference. */
     scores: [
@@ -516,6 +523,8 @@ export const PACKAGES = [
        plaats van een knop die overlegt. */
     cta: 'Kies Reference',
     duur: 'Twee tot drie dagen, inclusief tuning',
+    inbouwduur: 'Twee tot drie werkdagen',
+    grooteKlus: true,
     scores: [
       { label: 'Volume', waarde: 5 },
       { label: 'Bas', waarde: 5 },
@@ -579,6 +588,8 @@ export const PACKAGES = [
     ],
     cta: 'Bespreek je project',
     duur: 'Een week of langer — in overleg',
+    inbouwduur: 'Een week of langer, in overleg',
+    grooteKlus: true,
     /**
      * GEEN SCOREBALKJES, MAAR DRIE REGELS OVER WAT HET ÁNDERS MAAKT.
      *
@@ -644,6 +655,7 @@ export const PACKAGES = [
     ],
     cta: 'Kies Accu & Voeding',
     duur: 'Klaar in ± 2 uur',
+    inbouwduur: 'Ongeveer twee uur',
     scores: [],
   },
   {
