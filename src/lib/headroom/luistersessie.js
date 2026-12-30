@@ -21,7 +21,7 @@
  * weet — geen verzonnen looptijd, geen beloftes over wat hij gaat horen.
  */
 import { SITE, ADRES } from '../../data/site.js';
-import { formatteerKenteken } from '../match.js';
+import { formatteerKenteken, normaliseerKenteken } from '../match.js';
 import { kaalNummer } from './klanten.js';
 import {
   icsTekst, icsStempel, icsNu, icsBestand, opMiddernacht, dagenTussen, hoeLangNog,
@@ -104,6 +104,52 @@ export function bevestiging({
 }
 
 /**
+ * HET KENMERK VAN DE AFSPRAAK.
+ *
+ * Een agenda herkent een afspraak aan zijn UID. Komt er een tweede bestand
+ * binnen met dezelfde UID, dan is dat voor de agenda geen tweede afspraak maar
+ * een wijziging van de eerste.
+ *
+ * WAT ER MIS WAS
+ * Hier stond `id = 'nieuw'` als terugval, en het formulier geeft helemaal geen
+ * id mee: dat krijgt een sessie pas bij "Noteren". Nagemeten: de afspraak van
+ * Mark op 8 januari en die van Sanne op 9 januari, andere auto, andere tijd,
+ * kregen allebei `UID:luistersessie-nieuw@audioupgradeemmen.nl`. De bestanden
+ * heten wél verschillend, dus op je telefoon zie je niets raars — pas in je
+ * agenda staat er nog maar één van de twee.
+ *
+ * WAARAAN WE HEM NU HERKENNEN: DE AUTO
+ * Een luistersessie gaat over één auto, dus het kenteken is wat die afspraak
+ * is. Daarmee klopt het in allebei de richtingen:
+ *
+ *   twee klanten            twee kentekens, dus twee afspraken
+ *   afspraak verzet         zelfde kenteken, dus de agenda werkt de bestaande
+ *                           afspraak bij in plaats van er eentje naast te zetten
+ *
+ * Dat tweede is het belangrijkste. Verzet je een afspraak van donderdag naar
+ * vrijdag en stuurt de app een nieuw kenmerk mee, dan staan ze allebei in de
+ * agenda van de klant en komt hij op de verkeerde dag.
+ *
+ * Daarom kijken we hier niet naar `sessie.id`: de knop in het formulier en de
+ * knop in de lijst zouden dan verschillende kenmerken geven voor dezelfde
+ * afspraak, en dan staat hij alsnog dubbel.
+ *
+ * Geen kenteken? Dan de voornaam. Geen van beide? Dan de dag en de tijd — twee
+ * luistersessies op dezelfde dag om dezelfde tijd bestaan niet, er past één
+ * auto tegelijk.
+ */
+function kenmerkVan(sessie = {}) {
+  const plaat = normaliseerKenteken(sessie.kenteken);
+  if (plaat) return plaat;
+  const naam = String(sessie.voornaam || '').trim().split(/\s+/)[0]
+    .toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (naam) return naam;
+  const dag = datumVeld(sessie.datum) || '';
+  const tijd = String(sessie.tijd || '').replace(/[^0-9]/g, '');
+  return [dag, tijd].filter(Boolean).join('-') || 'zonder-dag';
+}
+
+/**
  * De afspraak als agendabestand, voor de klant én voor Justus.
  *
  * Met een wekker een dag en een uur van tevoren. Het hek en het nummer staan
@@ -111,7 +157,7 @@ export function bevestiging({
  * moet daar alles kunnen vinden zonder terug te scrollen in WhatsApp.
  */
 export function icsLuistersessie(sessie = {}) {
-  const { id = 'nieuw', voornaam = '', kenteken = '', datum, tijd = '10:00', duurMinuten = 45 } = sessie;
+  const { voornaam = '', kenteken = '', datum, tijd = '10:00', duurMinuten = 45 } = sessie;
   /* Zonder dag is er geen afspraak. De app vraagt er al om voordat je op de
      knop kunt drukken; dit is het vangnet eronder. */
   if (!opMiddernacht(datum)) return '';
@@ -129,7 +175,7 @@ export function icsLuistersessie(sessie = {}) {
 
   return icsBestand([
     'BEGIN:VEVENT',
-    `UID:luistersessie-${id}@audioupgradeemmen.nl`,
+    `UID:luistersessie-${kenmerkVan(sessie)}@audioupgradeemmen.nl`,
     `DTSTAMP:${icsNu()}`,
     `DTSTART:${icsStempel(datum, tijd)}`,
     `DTEND:${icsStempel(datum, tijdPlus(tijd, duurMinuten))}`,

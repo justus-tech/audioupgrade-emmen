@@ -4052,6 +4052,78 @@ describe('de balk onderaan', alsGebouwd, () => {
  * aanvaard, en zijn voorwaarden zeggen in artikel 4 dat een aanvaarde offerte
  * zijn prijs houdt.
  */
+/**
+ * DE KNOP DIE HET AGENDABESTAND VAN EEN LUISTERSESSIE MAAKT.
+ *
+ * Die knop werkt met wat er in het formulier staat, en dat heeft nog geen id —
+ * dat krijgt een sessie pas bij "Noteren". Daardoor kregen twee afspraken voor
+ * twee verschillende klanten dezelfde UID, en dan houdt een agenda er maar
+ * één van over.
+ */
+describe('het agendabestand uit het luistersessieformulier', alsGebouwd, () => {
+  const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  async function haalOp(klanten) {
+    const pagina = await browser.newPage({ ...telefoon, acceptDownloads: true });
+    const fouten = [];
+    pagina.on('pageerror', (e) => fouten.push(e.message));
+    await pagina.goto(`${paginaUrl('headroom')}?tab=agenda`);
+    const uit = [];
+    for (const k of klanten) {
+      await pagina.evaluate((s) => {
+        const zet = (kies, waarde) => {
+          const el = document.querySelector(kies);
+          if (!el) return;
+          el.value = waarde;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        zet('#wb-ls-voornaam', s.voornaam);
+        zet('#wb-ls-kenteken', s.kenteken);
+        zet('#wb-ls-datum', s.datum);
+        zet('#wb-ls-tijd', s.tijd);
+      }, k);
+      const [download] = await Promise.all([
+        pagina.waitForEvent('download', { timeout: 8000 }).catch(() => null),
+        pagina.evaluate(() => document.querySelector('#wb-ls-ics')?.click()),
+      ]);
+      if (!download) { uit.push({ naam: '(geen bestand)', uid: '' }); continue; }
+      const tekst = readFileSync(await download.path(), 'utf8');
+      uit.push({
+        naam: download.suggestedFilename(),
+        uid: (tekst.match(/UID:(.*)/)?.[1] || '').trim(),
+      });
+    }
+    await pagina.close();
+    return { uit, fouten };
+  }
+
+  test('twee klanten krijgen twee verschillende afspraken', async () => {
+    const { uit, fouten } = await haalOp([
+      { voornaam: 'Mark', kenteken: 'XX99XX', datum: '2027-01-08', tijd: '10:00' },
+      { voornaam: 'Sanne', kenteken: 'YY11YY', datum: '2027-01-09', tijd: '14:00' },
+    ]);
+    assert.equal(uit.length, 2);
+    assert.ok(uit[0].uid, `er kwam geen UID uit: ${JSON.stringify(uit[0])}`);
+    assert.notEqual(uit[0].uid, uit[1].uid,
+      `allebei ${uit[0].uid}: in de agenda blijft er dan één van de twee over`);
+    assert.doesNotMatch(uit[0].uid, /nieuw/, `de UID is ${uit[0].uid}`);
+    assert.notEqual(uit[0].naam, uit[1].naam, 'de bestandsnamen horen ook te verschillen');
+    assert.deepEqual(fouten, []);
+  });
+
+  /* De tegenhanger: dezelfde afspraak op een andere dag hoort de bestaande bij
+     te werken, niet er eentje naast te zetten. */
+  test('dezelfde auto op een andere dag blijft dezelfde afspraak', async () => {
+    const { uit } = await haalOp([
+      { voornaam: 'Mark', kenteken: 'XX99XX', datum: '2027-01-08', tijd: '10:00' },
+      { voornaam: 'Mark', kenteken: 'XX-99-XX', datum: '2027-01-09', tijd: '16:30' },
+    ]);
+    assert.equal(uit[0].uid, uit[1].uid,
+      'een verzette afspraak krijgt een nieuwe UID, dus staat hij dubbel in de agenda');
+  });
+});
+
 describe('factureren voor een ander bedrag dan geoffreerd', alsGebouwd, () => {
   const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 

@@ -3009,6 +3009,86 @@ describe('het adres in de agenda-afspraak', () => {
   });
 });
 
+/**
+ * TWEE LUISTERSESSIES MOETEN TWEE AFSPRAKEN ZIJN.
+ *
+ * Een agenda herkent een afspraak aan zijn UID. Dezelfde UID betekent: dit is
+ * niet een tweede afspraak maar een wijziging van de eerste.
+ *
+ * Hier stond `id = 'nieuw'` als terugval, en de knop in het formulier geeft
+ * geen id mee — dat krijgt een sessie pas bij "Noteren". Nagemeten: Mark op
+ * 8 januari en Sanne op 9 januari, andere auto en andere tijd, kregen allebei
+ * `UID:luistersessie-nieuw@audioupgradeemmen.nl`. De bestandsnamen verschillen
+ * wél, dus je ziet het niet aankomen.
+ */
+describe('het kenmerk van een luistersessie', () => {
+  const uid = (sessie) => (icsLuistersessie(sessie).match(/UID:(.*)/)?.[1] || '').trim();
+  const mark = { voornaam: 'Mark', kenteken: 'XX99XX', datum: '2027-01-08', tijd: '10:00' };
+  const sanne = { voornaam: 'Sanne', kenteken: 'YY11YY', datum: '2027-01-09', tijd: '14:00' };
+
+  test('twee klanten krijgen twee verschillende afspraken', () => {
+    assert.notEqual(uid(mark), uid(sanne),
+      'allebei dezelfde UID: in de agenda blijft er dan één van de twee over');
+    assert.ok(uid(mark).includes('XX99XX'), `de UID is ${uid(mark)}`);
+  });
+
+  test('er staat geen "nieuw" meer in', () => {
+    assert.doesNotMatch(uid(mark), /nieuw/, `de UID is ${uid(mark)}`);
+    assert.doesNotMatch(uid({ datum: '2027-01-08' }), /nieuw/);
+  });
+
+  /* Het belangrijkste geval: een verzette afspraak hoort de bestaande bij te
+     werken. Krijgt hij een nieuw kenmerk, dan staan ze allebei in de agenda
+     van de klant en komt hij op de verkeerde dag. */
+  test('een verzette afspraak werkt de bestaande bij', () => {
+    assert.equal(uid({ ...mark, datum: '2027-01-09' }), uid(mark), 'andere dag');
+    assert.equal(uid({ ...mark, tijd: '16:30' }), uid(mark), 'andere tijd');
+    assert.equal(uid({ ...mark, duurMinuten: 90 }), uid(mark), 'andere duur');
+  });
+
+  test('het kenteken met of zonder streepjes is dezelfde afspraak', () => {
+    assert.equal(uid({ ...mark, kenteken: 'XX-99-XX' }), uid(mark));
+    assert.equal(uid({ ...mark, kenteken: 'xx99xx' }), uid(mark));
+  });
+
+  /* De knop in het formulier en de knop in de lijst moeten hetzelfde kenmerk
+     geven: alleen de tweede heeft een id, en anders staat dezelfde afspraak
+     alsnog dubbel in de agenda. */
+  test('uit het formulier en uit de lijst is dezelfde afspraak', () => {
+    assert.equal(uid({ ...mark, id: 'abc123' }), uid(mark));
+  });
+
+  test('zonder kenteken telt de voornaam', () => {
+    const zonder = { voornaam: 'Pieter', datum: '2027-01-10', tijd: '09:00' };
+    assert.ok(uid(zonder).includes('pieter'), `de UID is ${uid(zonder)}`);
+    assert.notEqual(uid(zonder), uid({ voornaam: 'Sanne', datum: '2027-01-10', tijd: '09:00' }));
+  });
+
+  test('zonder naam en zonder kenteken tellen de dag en de tijd', () => {
+    const a = uid({ datum: '2027-01-11', tijd: '09:00' });
+    const b = uid({ datum: '2027-01-11', tijd: '13:00' });
+    assert.ok(a, 'er komt helemaal geen UID uit');
+    assert.notEqual(a, b, 'twee tijden op dezelfde dag geven dezelfde UID');
+  });
+
+  test('rare invoer levert geen rommel op', () => {
+    for (const raar of [
+      { kenteken: {}, voornaam: [], datum: '2027-01-12' },
+      { kenteken: '  ', voornaam: '  ', datum: '2027-01-12', tijd: '' },
+      { kenteken: 'XX 99 XX!', voornaam: 'M@rk', datum: '2027-01-12' },
+    ]) {
+      const u = uid(raar);
+      assert.ok(u, `geen UID bij ${JSON.stringify(raar)}`);
+      assert.doesNotMatch(u, /undefined|NaN|\[object|,|;/, `de UID is ${u}`);
+    }
+  });
+
+  /* Zonder dag is er geen afspraak, en dan hoort er ook geen bestand te komen. */
+  test('zonder datum komt er nog steeds geen bestand', () => {
+    assert.equal(icsLuistersessie({ voornaam: 'Mark', kenteken: 'XX99XX' }), '');
+  });
+});
+
 describe('het agendabestand van een luistersessie', () => {
   const sessie = {
     id: 'a1', voornaam: 'Mark', kenteken: 'XX99XX',
