@@ -653,9 +653,9 @@ export function kortingNaarExcl(invoer, exclCent, zakelijk = false, btwPct = BTW
  * € 1.232,26, samen met de aanbetaling € 1.730,81 — € 68,97 meer dan de klant
  * heeft aanvaard, zonder dat iets er iets over zei.
  *
- * Zijn eigen voorwaarden zeggen het tegenovergestelde, artikel 4: "Voor een
- * aanvaarde offerte geldt de prijs uit die offerte, ook als de prijzen op de
- * website daarna wijzigen."
+ * Zijn eigen voorwaarden zeggen het tegenovergestelde, bij Prijzen en betaling:
+ * "Voor een aanvaarde offerte geldt de prijs uit die offerte, ook als de prijzen
+ * op de website daarna wijzigen."
  *
  * HOE
  * Bij het versturen legt de app vast welk bedrag er op de pdf stond. Deze

@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { MODELS, merkSlug, modelPerSlug } from '../src/data/models.js';
 import { MERKEN, merkenPerSlug, MERKEN_MET_MODELLEN } from '../src/data/merken.js';
 import { PACKAGES, SITE, AUDIOMERKEN, AUDIOPAKKETTEN, LOSSE_OPTIES, pakkettenVan, FEESTDAGEN, komendeFeestdagen, vandaagInEmmen, feestdagDatum } from '../src/data/site.js';
-import { ALGEMENE_VOORWAARDEN } from '../src/data/juridisch.js';
+import { ALGEMENE_VOORWAARDEN, ARTIKEL_PRIJSAFSPRAAK } from '../src/data/juridisch.js';
 import { STANDAARD_PAKKETTEN } from '../src/data/generiek.js';
 import { AUTOS, autoTabel } from '../src/data/autos.js';
 import { REVIEWS, reviewsOpDatum, maandVan, GOOGLE_REVIEWS } from '../src/data/reviews.js';
@@ -22,7 +22,7 @@ import { PAGINAS } from '../src/i18n/paginas.js';
 import { TEKSTEN } from '../src/i18n/teksten.js';
 import { VRAGEN } from '../src/data/vragen.js';
 import { WERK } from '../src/data/werk.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -1028,6 +1028,48 @@ describe('de algemene voorwaarden', () => {
       return Number(m[1]);
     });
     assert.deepEqual(nummers, nummers.map((_, i) => i + 1));
+  });
+
+  /**
+   * WAAR DE APP NAAR VERWIJST MOET KLOPPEN.
+   *
+   * Headroom waarschuwt als een factuur niet meer klopt met wat de klant
+   * geoffreerd kreeg, en zegt erbij in welk artikel staat dat een aanvaarde
+   * offerte zijn prijs houdt. Dat nummer stond er met de hand ingetikt, en toen
+   * stond er "artikel 4" terwijl de regel in artikel 5 staat — artikel 4 gaat
+   * over de bedenktijd, dus wie het nakeek kwam bij het verkeerde stuk uit.
+   *
+   * De test die hierboven de nummering bewaakt ving dat niet: die kijkt of de
+   * artikelen doorlopen, niet of een verwijzing van buiten klopt.
+   */
+  test('het artikel waar de app naar verwijst is het artikel over prijzen', () => {
+    assert.ok(ARTIKEL_PRIJSAFSPRAAK, 'er komt geen artikelnummer uit');
+    const artikel = ALGEMENE_VOORWAARDEN.artikelen[ARTIKEL_PRIJSAFSPRAAK - 1];
+    assert.ok(artikel, `er is geen artikel ${ARTIKEL_PRIJSAFSPRAAK}`);
+    assert.match(artikel.kop, /Prijzen/i,
+      `de app verwijst naar "${artikel.kop}" — dat gaat niet over prijzen`);
+    assert.ok(
+      (artikel.lijst || []).some((r) => /aanvaarde offerte geldt de prijs uit die offerte/.test(r)),
+      'de regel staat niet in het artikel waar de app naar verwijst',
+    );
+  });
+
+  /* Het nummer hoort nergens los te staan: verschuift er een artikel, dan moet
+     de verwijzing meeschuiven. Zelfde idee als de straatnaam in agenda.js. */
+  test('het artikelnummer staat nergens los in de app', () => {
+    const bron = readFileSync(
+      fileURLToPath(new URL('../src/pages/headroom.astro', import.meta.url)), 'utf8'
+    );
+    /* Alles op één regel, want zo'n zin staat in de bron over twee regels
+       verdeeld en dan ziet een controle per regel hem niet. Dat overkwam deze
+       test zelf: hij liet de fout die hij moest vangen gewoon door. */
+    const plat = bron.replace(/\s+/g, ' ');
+    const losse = plat.match(/(?:je voorwaarden, )?\(?artikel \d+\)?/gi) || [];
+    assert.deepEqual(losse, [],
+      `hier staat een artikelnummer met de hand ingetikt: ${losse.join(', ')}`);
+    /* En de verwijzing hoort er wél te staan, uit de voorwaarden zelf. */
+    assert.match(plat, /ARTIKEL_PRIJSAFSPRAAK/,
+      'de app verwijst nergens meer naar het artikel over prijzen');
   });
 
   test('het herroepingsrecht staat erin, met de termijn erbij', () => {

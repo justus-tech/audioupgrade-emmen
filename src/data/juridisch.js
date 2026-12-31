@@ -172,6 +172,30 @@ export const ALGEMENE_VOORWAARDEN = {
   ],
 };
 
+/**
+ * NAAR WELK ARTIKEL DE APP VERWIJST.
+ *
+ * Headroom waarschuwt als een factuur niet meer klopt met wat de klant
+ * geoffreerd heeft gekregen, en zegt erbij in welk artikel dat staat. Dat
+ * nummer stond er met de hand ingetikt, en dan ging het mis: ik schreef
+ * "artikel 4" terwijl de regel in artikel 5 staat. Artikel 4 gaat over de
+ * bedenktijd, dus wie het nakeek kwam bij het verkeerde stuk uit.
+ *
+ * Nu wordt het nummer opgezocht in de voorwaarden zelf — één bron, net als bij
+ * de kleuren en het adres. Verschuift er een artikel, dan verschuift de
+ * verwijzing mee.
+ */
+function artikelOver(zoek) {
+  const i = ALGEMENE_VOORWAARDEN.artikelen
+    .findIndex((a) => (a.lijst || []).some((regel) => String(regel).includes(zoek)));
+  /* Niet gevonden: dan liever geen verwijzing dan een verkeerde. Het stuk
+     tekst eromheen klopt zonder het nummer ook. */
+  return i < 0 ? null : i + 1;
+}
+
+/** Het artikel waarin staat dat een aanvaarde offerte zijn prijs houdt. */
+export const ARTIKEL_PRIJSAFSPRAAK = artikelOver('Voor een aanvaarde offerte geldt de prijs uit die offerte');
+
 export const PRIVACYBELEID = {
   slug: 'privacybeleid',
   titel: 'Privacybeleid | Audio Upgrade Emmen',

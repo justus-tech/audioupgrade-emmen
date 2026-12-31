@@ -17,6 +17,7 @@ import { createServer } from 'node:http';
 import { join, extname, relative } from 'node:path';
 import { chromium } from 'playwright';
 import { APP } from '../src/data/app.js';
+import { ARTIKEL_PRIJSAFSPRAAK } from '../src/data/juridisch.js';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 
@@ -4186,7 +4187,9 @@ describe('factureren voor een ander bedrag dan geoffreerd', alsGebouwd, () => {
     assert.match(uit.tekst[0], /1\.661,84/);
     assert.match(uit.tekst[0], /1\.730,81/);
     assert.match(uit.tekst[0], /68,97 hoger/);
-    assert.match(uit.tekst[0], /artikel 4/);
+    /* Het artikelnummer komt uit de voorwaarden zelf, niet uit deze test:
+       hier stond /artikel 4/, en dat was precies het verkeerde artikel. */
+    assert.match(uit.tekst[0], new RegExp(`artikel ${ARTIKEL_PRIJSAFSPRAAK}\\b`));
     assert.deepEqual(uit.fouten, []);
   });
 

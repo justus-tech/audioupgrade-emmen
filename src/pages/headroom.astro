@@ -975,6 +975,9 @@ import { APP } from '../data/app.js';
      wit vlak in een donkere app staat. Uit brand.js, niet met de hand. */
   import { BRAND } from '../data/brand.js';
   import { APP, TABBLADEN } from '../data/app.js';
+  /* Naar welk artikel van de voorwaarden de app verwijst — opgezocht in de
+     voorwaarden zelf, niet met de hand ingetikt. Zie juridisch.js. */
+  import { ARTIKEL_PRIJSAFSPRAAK } from '../data/juridisch.js';
   import {
     SOORTEN, STANDAARD_INSTELLINGEN, euro, naarCent, getalOfNiets, toebehorenVan,
     verschovenOffertes, geoffreerdVerschil,
@@ -2729,8 +2732,8 @@ import { APP } from '../data/app.js';
            <strong>${euro(anders.nuInclCent)}</strong> —
            ${euro(Math.abs(anders.verschilCent))}
            ${anders.verschilCent > 0 ? 'hoger' : 'lager'}. Is de klus niet groter
-           geworden, dan houdt een aanvaarde offerte zijn prijs (je voorwaarden,
-           artikel 4).</p>`
+           geworden, dan houdt een aanvaarde offerte zijn prijs${ARTIKEL_PRIJSAFSPRAAK
+             ? ` (je voorwaarden, artikel ${ARTIKEL_PRIJSAFSPRAAK})` : ''}.</p>`
         : '');
   }
 
@@ -4142,8 +4145,10 @@ import { APP } from '../data/app.js';
      * marge van dat moment. Nagerekend: offerte aanvaard voor € 1.661,84, 30%
      * aanbetaald, daarna het uurtarief van € 116,00 naar € 135,00 — de
      * eindfactuur werd € 1.232,26, samen € 1.730,81. Dat is € 68,97 meer dan
-     * de klant heeft aanvaard, en zijn eigen voorwaarden zeggen in artikel 4
-     * dat een aanvaarde offerte zijn prijs houdt.
+     * de klant heeft aanvaard, en zijn eigen voorwaarden zeggen bij Prijzen en
+     * betaling dat een aanvaarde offerte zijn prijs houdt. Welk artikelnummer
+     * dat is zoekt ARTIKEL_PRIJSAFSPRAAK op in de voorwaarden zelf: hier stond
+     * een nummer met de hand ingetikt, en dat wees naar de bedenktijd.
      *
      * Blokkeren doen we niet: is de klus groter geworden, dan hoort het te
      * verschillen. Maar dan weet je het, en niet pas als de klant belt.
@@ -4158,8 +4163,9 @@ import { APP } from '../data/app.js';
         + `Verschil:  ${euro(Math.abs(anders.verschilCent))} ${omhoog ? 'hoger' : 'lager'}\n\n`
         + (omhoog
           ? 'Is de klus groter geworden, dan klopt dit. Zo niet, dan betaalt de '
-            + 'klant meer dan hij heeft aanvaard — en volgens je eigen voorwaarden '
-            + '(artikel 4) houdt een aanvaarde offerte zijn prijs.\n\n'
+            + 'klant meer dan hij heeft aanvaard — en volgens je eigen voorwaarden'
+            + `${ARTIKEL_PRIJSAFSPRAAK ? ` (artikel ${ARTIKEL_PRIJSAFSPRAAK})` : ''}`
+            + ' houdt een aanvaarde offerte zijn prijs.\n\n'
           : 'Is er werk af gegaan, dan klopt dit.\n\n')
         + 'Toch versturen?'
       );
