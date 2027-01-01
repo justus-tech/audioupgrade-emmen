@@ -11,7 +11,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODELS, merkSlug, modelPerSlug } from '../src/data/models.js';
 import { MERKEN, merkenPerSlug, MERKEN_MET_MODELLEN } from '../src/data/merken.js';
-import { PACKAGES, SITE, AUDIOMERKEN, AUDIOPAKKETTEN, LOSSE_OPTIES, pakkettenVan, FEESTDAGEN, komendeFeestdagen, vandaagInEmmen, feestdagDatum } from '../src/data/site.js';
+import { PACKAGES, SITE, AUDIOMERKEN, AUDIOPAKKETTEN, LOSSE_OPTIES, pakkettenVan, FEESTDAGEN, komendeFeestdagen, vandaagInEmmen, feestdagDatum, OPENINGSTIJDEN } from '../src/data/site.js';
 import { ALGEMENE_VOORWAARDEN, ARTIKEL_PRIJSAFSPRAAK } from '../src/data/juridisch.js';
 import { STANDAARD_PAKKETTEN } from '../src/data/generiek.js';
 import { AUTOS, autoTabel } from '../src/data/autos.js';
@@ -903,7 +903,76 @@ describe('feestdagen', () => {
     assert.deepEqual(op('2026-12-11T12:00:00Z'), FEESTDAGEN.map((f) => f.datum));
     assert.ok(op('2026-12-25T12:00:00Z').includes('2026-12-25'));
     assert.ok(!op('2026-12-25T12:00:00Z').includes('2026-12-24'));
-    assert.deepEqual(op('2027-01-02T12:00:00Z'), []);
+    assert.ok(!op('2027-01-02T12:00:00Z').includes('2027-01-01'));
+    /* Voorbij de laatste dag in de lijst blijft er niets over. */
+    const laatste = FEESTDAGEN[FEESTDAGEN.length - 1].datum;
+    assert.deepEqual(op(`${laatste}T12:00:00Z`), [laatste]);
+    const erna = new Date(Date.parse(`${laatste}T12:00:00Z`) + 86400000);
+    assert.deepEqual(komendeFeestdagen(erna), []);
+  });
+
+  /**
+   * EEN JAAR IN DE LIJST MOET AF ZIJN.
+   *
+   * De lijst bestaat omdat de site anders op eerste kerstdag gewoon "09:00\u201317:30"
+   * laat zien. Op 1 januari 2027 liep hij af: de laatste dag erin was
+   * nieuwjaarsdag, en voor de rest van 2027 stond er niets. Dan staat er op
+   * tweede paasdag weer dat je open bent.
+   *
+   * Deze test kijkt per jaar dat in de lijst stáát of de landelijke feestdagen
+   * die op een gewone werkdag vallen er allemaal in staan. Een half ingevuld
+   * jaar valt daarmee om. Over een jaar dat er nog helemaal niet in staat zegt
+   * hij niets: dan zou hij elk jaar op 1 januari vanzelf omvallen, en een test
+   * die afgaat op de kalender is geen bewaking maar een wekker.
+   *
+   * Pasen wordt uitgerekend, niet uit het hoofd opgeschreven.
+   */
+  test('de feestdagen van een jaar staan er compleet in', () => {
+    const pasen = (jaar) => {
+      const a = jaar % 19, b = Math.floor(jaar / 100), c = jaar % 100;
+      const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      return new Date(Date.UTC(jaar, Math.floor((h + l - 7 * m + 114) / 31) - 1,
+        ((h + l - 7 * m + 114) % 31) + 1));
+    };
+    const iso = (d) => d.toISOString().slice(0, 10);
+    const plus = (d, n) => new Date(d.getTime() + n * 86400000);
+    /* Welke dagen is hij volgens de gewone tijden sowieso dicht? Die hoeven
+       niet in de lijst: zondag staat al als gesloten in OPENINGSTIJDEN. */
+    const SCHEMA = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const dichtOp = (d) => {
+      const dag = OPENINGSTIJDEN.find((x) => x.schema === SCHEMA[d.getUTCDay()]);
+      return !dag || dag.gesloten;
+    };
+
+    const jaren = [...new Set(FEESTDAGEN.map((f) => Number(f.datum.slice(0, 4))))];
+    for (const jaar of jaren) {
+      const p = pasen(jaar);
+      const moeten = [
+        [`${jaar}-01-01`, 'Nieuwjaarsdag'],
+        [iso(plus(p, 1)), 'Tweede paasdag'],
+        [`${jaar}-04-27`, 'Koningsdag'],
+        [iso(plus(p, 39)), 'Hemelvaartsdag'],
+        [iso(plus(p, 50)), 'Tweede pinksterdag'],
+        [`${jaar}-12-25`, 'Eerste kerstdag'],
+        [`${jaar}-12-26`, 'Tweede kerstdag'],
+      ];
+      /* Alleen het deel van het jaar dat de lijst beslaat: 2026 begint pas bij
+         kerst, dus over pasen 2026 valt niets te zeggen. */
+      const [vanaf] = FEESTDAGEN.map((f) => f.datum)
+        .filter((d) => d.startsWith(String(jaar)))
+        .sort();
+      for (const [datum, naam] of moeten) {
+        if (datum < vanaf) continue;
+        const [j, m, dag] = datum.split('-').map(Number);
+        if (dichtOp(new Date(Date.UTC(j, m - 1, dag)))) continue;
+        assert.ok(FEESTDAGEN.some((f) => f.datum === datum),
+          `${naam} (${datum}) valt op een dag dat je volgens de gewone tijden open bent, `
+          + 'maar staat niet in FEESTDAGEN');
+      }
+    }
   });
 
   test('de dag gaat om middernacht in Emmen om, niet op de server', () => {

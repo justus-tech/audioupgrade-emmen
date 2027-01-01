@@ -125,8 +125,26 @@ after(async () => {
  * Opent een pagina met een nagebootste RDW.
  * `voertuig` en `brandstof` mogen ook een status zijn: { status: 500 }.
  */
-async function open(pad, { voertuig = SAAB, brandstof = [{ brandstof_omschrijving: 'Benzine' }] } = {}) {
+/**
+ * EEN VASTE DAG VOOR TESTS DIE OVER DE KALENDER GAAN.
+ *
+ * Een paar tests leggen een jaartal vast: de leeftijd van een auto van 1999,
+ * en het offertenummer dat de app zelf maakt. Die gingen op 1 januari 2027
+ * allemaal tegelijk om: "27 jaar oud" werd 28, en 2026-001 werd 2027-001.
+ *
+ * Dat is geen fout in de app — die rekent goed — maar in de test, die de
+ * uitkomst aan de echte kalender ophing. Een test die één keer per jaar omvalt
+ * is geen bewaking: hij gaat juist af op het moment dat niemand kijkt.
+ *
+ * Daarom krijgen die tests een vaste dag. Dan blijft de verwachting kloppen en
+ * controleren ze nog steeds echt of de app goed rekent, alleen op een dag die
+ * wij kiezen in plaats van de dag van vandaag.
+ */
+const VASTE_DAG = new Date('2026-11-15T10:00:00');
+
+async function open(pad, { voertuig = SAAB, brandstof = [{ brandstof_omschrijving: 'Benzine' }], klok = null } = {}) {
   const pagina = await browser.newPage();
+  if (klok) await pagina.clock.install({ time: klok });
   const antwoord = (data) => (route) =>
     data && data.status
       ? route.fulfill({ status: data.status, body: 'stuk' })
@@ -270,7 +288,7 @@ describe('de kenteken-check op de homepage', alsGebouwd, () => {
 
 describe('de upgradepagina', alsGebouwd, () => {
   test('toont de auto, het kenteken met streepjes en de inzichten', async () => {
-    const p = await open('upgrades');
+    const p = await open('upgrades', { klok: VASTE_DAG });
     await p.fill('#upgrade-kenteken', '92DJHG');
     await p.click('#upgrade-form button[type=submit]');
     await p.waitForSelector('#auto-blok:not([hidden])', { timeout: 5000 });
@@ -329,7 +347,7 @@ describe('de upgradepagina', alsGebouwd, () => {
   });
 
   test('zonder brandstofgegevens valt alleen dat punt weg', async () => {
-    const p = await open('upgrades', { brandstof: { status: 500 } });
+    const p = await open('upgrades', { klok: VASTE_DAG, brandstof: { status: 500 } });
     await p.fill('#upgrade-kenteken', '92DJHG');
     await p.click('#upgrade-form button[type=submit]');
     await p.waitForSelector('#auto-blok:not([hidden])', { timeout: 5000 });
@@ -877,8 +895,10 @@ describe('Headroom', alsGebouwd, () => {
   const telefoon = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
   /** Headroom opent met een nagebootste RDW, net als de rest hierboven. */
-  async function openWerkbak() {
+  async function openWerkbak({ klok = null } = {}) {
     const pagina = await browser.newPage(telefoon);
+    /* Zie VASTE_DAG bovenaan: voor tests die een jaartal vastleggen. */
+    if (klok) await pagina.clock.install({ time: klok });
     const fouten = [];
     pagina.on('pageerror', (e) => fouten.push(e.message));
     pagina.on('console', (m) => {
@@ -1869,7 +1889,7 @@ describe('Headroom', alsGebouwd, () => {
      * dag — dan droegen ze allebei nummer 2026-001. Bewaren ging op nummer,
      * dus de tweede ging boven op de eerste. Die klant was weg, zonder melding.
      */
-    const { pagina, fouten } = await openWerkbak();
+    const { pagina, fouten } = await openWerkbak({ klok: VASTE_DAG });
     const bewaard = () => pagina.evaluate(() =>
       JSON.parse(localStorage.getItem('aue-werkbak-v1')).offertes
         .map((o) => `${o.nummer} ${o.klant?.naam || ''}`)
@@ -1899,7 +1919,7 @@ describe('Headroom', alsGebouwd, () => {
   test('dezelfde offerte nog eens bewaren verandert niets', async () => {
     // Anders staat hij dubbel in je lijst, of springt je nummerreeks vooruit
     // met nummers die nooit bij een offerte hebben gehoord.
-    const { pagina, fouten } = await openWerkbak();
+    const { pagina, fouten } = await openWerkbak({ klok: VASTE_DAG });
     await pagina.click('#wb-pakketten .wb-toevoeg >> nth=0');
     await pagina.fill('#wb-naam', 'Mark de Vries');
     await pagina.click('#wb-bewaar');
@@ -1916,7 +1936,7 @@ describe('Headroom', alsGebouwd, () => {
   });
 
   test('een bewaarde offerte openen en wijzigen houdt hetzelfde nummer', async () => {
-    const { pagina, fouten } = await openWerkbak();
+    const { pagina, fouten } = await openWerkbak({ klok: VASTE_DAG });
     for (const naam of ['Mark', 'Sanne']) {
       await pagina.click('#wb-nieuw');
       await pagina.click('#wb-pakketten .wb-toevoeg >> nth=0');

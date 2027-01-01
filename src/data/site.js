@@ -225,6 +225,22 @@ export const FEESTDAGEN = [
   { datum: '2026-12-26', naam: 'Tweede kerstdag', gesloten: true },
   { datum: '2026-12-31', naam: 'Oudejaarsdag', open: '09:00', dicht: '14:00' },
   { datum: '2027-01-01', naam: 'Nieuwjaarsdag', gesloten: true },
+  /* 2027. Alleen de dagen waarop de gewone tijden hierboven niet kloppen:
+     zondag is toch al gesloten, dus Eerste paasdag, Eerste pinksterdag en
+     Tweede kerstdag (die valt in 2027 op een zondag) hoeven er niet in.
+
+     Goede Vrijdag en Bevrijdingsdag staan er bewust niet bij: in Nederland
+     werken de meeste bedrijven dan gewoon, en 2027 is geen lustrumjaar. Werk
+     je die dagen niet, zet ze er dan bij.
+
+     Kerstavond en oudejaarsdag vallen in 2027 allebei op een vrijdag. Wat je
+     die dagen doet is jouw keuze en niet af te leiden uit vorig jaar, dus die
+     staan er nog niet in. */
+  { datum: '2027-03-29', naam: 'Tweede paasdag', gesloten: true },
+  { datum: '2027-04-27', naam: 'Koningsdag', gesloten: true },
+  { datum: '2027-05-06', naam: 'Hemelvaartsdag', gesloten: true },
+  { datum: '2027-05-17', naam: 'Tweede pinksterdag', gesloten: true },
+  { datum: '2027-12-25', naam: 'Eerste kerstdag', gesloten: true },
 ];
 
 /**
