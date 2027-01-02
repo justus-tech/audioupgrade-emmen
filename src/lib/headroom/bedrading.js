@@ -106,8 +106,24 @@ export const RENDEMENT = { D: 0.8, AB: 0.6 };
  */
 export const MAX_VERLIES = { hoofd: 0.4, tak: 0.15, enkel: 0.5 };
 
-/** De hoofdzekering zit uiterlijk zo ver van de pluspool. */
+/**
+ * Hoe ver de hoofdzekering van de pluspool mag zitten.
+ *
+ * TWEE GETALLEN, ALLEBEI ECHT.
+ *
+ * 45 cm is de grens die de branche aanhoudt (18 inch): verder weg is het
+ * onbeveiligde stuk kabel te lang. 30 cm is wat je in de praktijk nastreeft
+ * en wat op de werkbon stond.
+ *
+ * Ze stonden allebei los ingetikt op hun eigen plek: het bedradingsplan zei
+ * "max. 45 cm" en de werkbon "binnen 30 cm", bij een stap die daar "niet
+ * onderhandelbaar" heet. Twee harde grenzen voor dezelfde handeling, en je
+ * leest ze op dezelfde dag. Allebei de getallen mogen bestaan, maar dan met
+ * erbij wat ze betekenen en vanuit een plek -- net als de kleuren en het
+ * artikelnummer van de voorwaarden.
+ */
 export const HOOFDZEKERING_MAX_CM = 45;
+export const HOOFDZEKERING_DOEL_CM = 30;
 
 /** Vanaf deze stroom loont de "Big 3" en hoort de dynamo nagemeten. */
 export const BIG3_VANAF_A = 100;

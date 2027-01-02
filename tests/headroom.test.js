@@ -39,7 +39,7 @@ import {
   icsVoorKlus, icsBestandsnaam, icsTekst, vouwOp, ontvouw, werkBlok,
   googleAgendaLink, googleLinksVoorKlus, googleEmbedUrl,
 } from '../src/lib/headroom/agenda.js';
-import { voorbereiding, voorbereidingMetWaarom } from '../src/lib/headroom/voorbereiding.js';
+import { voorbereiding, voorbereidingMetWaarom, WEEK } from '../src/lib/headroom/voorbereiding.js';
 import {
   bevestiging, datumVoluit, icsLuistersessie, luistersessieBestandsnaam,
   luistersessieItems, whatsappBericht, googleLinkLuistersessie,
@@ -47,7 +47,7 @@ import {
 import { SITE, ADRES } from '../src/data/site.js';
 import { kaalNummer, klantenUit } from '../src/lib/headroom/klanten.js';
 import { herroepingPdf, herroepingBestandsnaam, hoortErBij } from '../src/lib/headroom/herroeping.js';
-import { planUitOfferte, bouwPlan, bedradingHtml } from '../src/lib/headroom/bedrading.js';
+import { planUitOfferte, bouwPlan, bedradingHtml, HOOFDZEKERING_DOEL_CM, HOOFDZEKERING_MAX_CM } from '../src/lib/headroom/bedrading.js';
 import { autoNaam } from '../src/lib/headroom/autos.js';
 import {
   RAPPORT_SOORTEN, ACCU_METINGEN, KORTE_PUNTEN, NAZORG_TIPS, MEETKOP,
@@ -2406,6 +2406,66 @@ describe('het agendabestand', () => {
  * en ruis is hoe je stopt met lezen.
  */
 describe('de voorbereiding', () => {
+  /**
+   * WAT DE WERKBLOKKEN WETEN, MOET DE VOORBEREIDING OOK WETEN.
+   *
+   * Een actieve subwoofer onder de stoel heeft een kabel vanaf de accu, een
+   * zekering bij de pluspool en een massapunt nodig -- net als een
+   * versterker. De werkblokken wisten dat (het blok 'accu-voor' en het
+   * versterkerblok staan allebei op 'subwoofer'), maar de voorbereiding niet:
+   * de stroomstap stond alleen op 'versterker' en 'dsp'.
+   *
+   * Stond er op de offerte alleen een sub, dan kwam "Stroomplan rond" nergens
+   * voor en lag de soldeerbout niet klaar, terwijl de werkbon je een week
+   * later wel afrekent op een zekering binnen de 30 cm.
+   *
+   * Deze test legt de twee lijsten naast elkaar in plaats van de soorten nog
+   * een keer op te schrijven: welk soort werk de werkblokken als stroomwerk
+   * zien, ziet de voorbereiding ook zo.
+   */
+  test('elk soort dat stroomwerk is, staat ook op de stroomstap vooraf', () => {
+    const stroomBlokken = WERKBLOKKEN.filter((b) =>
+      b.stappen.some((s) => /stroomkabel|zekering|massa/i.test(`${s.tekst} ${s.let || ''}`))
+    );
+    const soortenMetStroomwerk = new Set(
+      stroomBlokken.flatMap((b) => b.soorten).filter((s) => s !== '*')
+    );
+    assert.ok(soortenMetStroomwerk.size >= 3, 'geen stroomblokken gevonden -- deze test kijkt naar niets');
+
+    const stroomStap = WEEK.find((s) => /Stroomplan/.test(s.tekst));
+    assert.ok(stroomStap, 'de stroomstap staat niet meer in de weeklijst');
+    for (const soort of soortenMetStroomwerk) {
+      assert.ok(
+        stroomStap.soorten.includes(soort),
+        `${soort} is stroomwerk op de werkbon, maar staat niet op de stroomstap van de voorbereiding`
+      );
+    }
+  });
+
+  test('een klus met alleen een subwoofer krijgt het stroomplan en de soldeerbout', () => {
+    const v = voorbereiding({ regels: [{ naam: 'Actieve subwoofer', soort: 'subwoofer', aantal: 1 }] });
+    assert.ok(v.week.some((t) => /Stroomplan rond/.test(t)), 'geen stroomplan bij een sub-only klus');
+    assert.ok(v.dag.some((t) => /Soldeerbout/.test(t)), 'geen soldeerbout bij een sub-only klus');
+  });
+
+  /* De afstand van de hoofdzekering stond op twee plekken los ingetikt: het
+     plan zei 45 cm en de werkbon 30 cm, allebei als harde grens. Nu komen ze
+     uit bedrading.js. Deze test bewaakt dat er nergens weer een los getal
+     binnensluipt. */
+  test('de afstand van de hoofdzekering staat nergens los ingetikt', () => {
+    const bronnen = ['src/lib/headroom/stappen.js', 'src/lib/headroom/werkbon.js', 'src/pages/headroom.astro'];
+    for (const pad of bronnen) {
+      if (!existsSync(pad)) continue;
+      const bron = readFileSync(pad, 'utf8');
+      const losse = bron.match(/\b\d{2}\s*cm\b(?=[^\n]*(?:zekering|accupool|pluspool))/gi) || [];
+      assert.deepEqual(losse, [], `${pad}: hier staat de afstand met de hand ingetikt (${losse.join(', ')})`);
+    }
+    const lijst = stappenlijst(['versterker']);
+    const tekst = JSON.stringify(lijst);
+    assert.ok(tekst.includes(`${HOOFDZEKERING_DOEL_CM} cm`), 'het doel staat niet in de werkinstructie');
+    assert.ok(tekst.includes(`${HOOFDZEKERING_MAX_CM} cm`), 'de grens staat niet in de werkinstructie');
+  });
+
   test('altijd-stappen staan er bij elke klus op', () => {
     const v = voorbereiding({ regels: [] });
     assert.ok(v.week.some((t) => /Onderdelen besteld/.test(t)));

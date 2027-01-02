@@ -40,7 +40,13 @@ const WEEK = [
     waarom: 'Bij dezelfde auto zit soms een ander scherm; dan past de interface niet.',
   },
   {
-    soorten: ['versterker', 'dsp'],
+    /* Ook bij een subwoofer. Een actieve sub onder de stoel heeft net zo goed
+       een kabel vanaf de accu, een zekering bij de pluspool en een massapunt
+       nodig. De werkblokken weten dat al (zie 'accu-voor' en 'versterker' in
+       stappen.js, allebei met 'subwoofer' erbij); dit lijstje wist het niet.
+       Stond er op de offerte alleen een sub, dan kwam de stroomstap nergens
+       voor en stond je op de dag zelf de kabeldikte te bedenken. */
+    soorten: ['versterker', 'subwoofer', 'dsp'],
     tekst: 'Stroomplan rond: kabeldikte, zekeringwaarde en waar de massa komt.',
   },
   {
@@ -68,7 +74,7 @@ const DAG = [
     waarom: 'Bij een lange klus met contact aan loopt de accu leeg, en dan krijg je foutcodes.',
   },
   { soorten: ['speakers-voor', 'speakers-achter', 'demping'], tekst: 'Demontageset en clips voor de deurpanelen klaar.' },
-  { soorten: ['versterker', 'dsp'], tekst: 'Soldeerbout, krimpkous en kabelschoenen klaar.' },
+  { soorten: ['versterker', 'subwoofer', 'dsp'], tekst: 'Soldeerbout, krimpkous en kabelschoenen klaar.' },
   { soorten: ['dsp'], tekst: 'Laptop opgeladen en de tuningsoftware een keer geopend.' },
   {
     soorten: ['*'],

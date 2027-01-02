@@ -39,6 +39,10 @@
  *           altijd een lege regel op de werkbon, met dit woord ervoor. Nooit
  *           uit het dossier, want dan zou de vorige Golf je waarde bepalen.
  */
+/* De afstand van de hoofdzekering komt uit het bedradingsplan, niet uit
+   een getal hier. Zie HOOFDZEKERING_MAX_CM. */
+import { HOOFDZEKERING_DOEL_CM, HOOFDZEKERING_MAX_CM } from './bedrading.js';
+
 export const WERKBLOKKEN = [
   {
     id: 'voorbereiding',
@@ -177,8 +181,8 @@ export const WERKBLOKKEN = [
       { tekst: 'Montageplek bepalen: droog, geventileerd, bereikbaar voor onderhoud.' },
       { tekst: 'Stroomkabel vanaf de accu leggen via de vastgelegde doorvoer.', meet: 'stroom' },
       {
-        tekst: 'Zekering binnen 30 cm van de accupool plaatsen.',
-        let: 'Niet onderhandelbaar. Zonder die zekering is de kabel bij kortsluiting een lont.',
+        tekst: `Zekering zo dicht mogelijk bij de accupool: richt op ${HOOFDZEKERING_DOEL_CM} cm, uiterlijk ${HOOFDZEKERING_MAX_CM} cm.`,
+        let: 'Niet onderhandelbaar. Zonder die zekering is de kabel bij kortsluiting een lont. Het stuk tussen de accupool en de zekering is onbeveiligd, dus hoe korter hoe beter.',
       },
       { tekst: 'Massa op kaal, geschuurd plaatstaal; kabel zo kort mogelijk houden.' },
       { tekst: 'Signaalkabels langs de andere kant van de auto leggen dan de stroomkabel.', let: 'Naast elkaar leggen geeft brom die je er achteraf niet meer uit krijgt.' },
